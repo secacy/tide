@@ -24,6 +24,17 @@ go test ./internal/gateway -run '^TestGatewaySelectorNilContract$' -count=1
 
 当前没有基于 build tags 或 `testing.Short()` 的完整单元/集成分层。`make test-fast` 只是两个明确的包，`go test -short ./...` 不会自动跳过所有网络和进程测试。默认测试也包含短时保护探测，不能仅凭文件名中的 `experiment` 判断它是否运行。
 
+## 真实 SDK 多流可行性探针
+
+独立 `workers/sherpa` 模块中的 `TestRealMultistreamFeasibility` 默认跳过；普通根模块测试不包含该嵌套模块。显式 runner 才加载固定模型，在七种模式、三个顺序轮次中核对顺序复用、多流交错、ready 集合批解码和调用间取消/换流。工具验证入口：
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
+  -s experiments/asrmultistream -p 'test_*.py' -v
+```
+
+构建、执行与独立复核见 [asrmultistream](../experiments/asrmultistream/README.md)，实际结果和批解码输出差异见[首轮评审](worklog/2026-11-09-real-asr-multistream-feasibility.md)。全部原生调用由一个 goroutine 串行发起，非实时送入；不以这组结果证明任意并发安全、硬取消或稳定容量。阶段 RSS 需允许 `/bin/ps`，不能把读取失败写成零。
+
 ## 恢复内部组件与协调验收
 
 第六阶段内部恢复状态、身份、注册表、控制/期限、音频输入与上传协调，以及 Worker 接收任务可以单独验证：
