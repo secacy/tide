@@ -1,0 +1,76 @@
+{
+  "checks": {
+    "all_attempts_accounted": true,
+    "planned_slots": true,
+    "client_time_consistency": true,
+    "steady_membership": true,
+    "arrival_on_time": true,
+    "audio_on_time": true,
+    "full_completion": true,
+    "completion_counters_agree": true,
+    "latency": true,
+    "scrape_quality": true,
+    "initial_idle": true,
+    "natural_idle": true
+  },
+  "passed": true,
+  "measurement_start": 1795359720.5254028,
+  "measurement_end": 1795359889.742785,
+  "planned_first": 1795359727.025987,
+  "steady_start": 1795359747.025987,
+  "steady_end": 1795359867.025987,
+  "warmup_count": 56,
+  "steady_count": 336,
+  "total_rows": 392,
+  "warmup_completed": 56,
+  "steady_completed": 336,
+  "steady_first_text_p95_seconds": 0.407673625,
+  "steady_tail_p95_seconds": 0.003223542,
+  "max_audio_write_lag_seconds": 0.054277917,
+  "max_arrival_lag_seconds": 0.004577078,
+  "steady_gateway_active_samples": {
+    "54": 1,
+    "56": 119
+  },
+  "steady_resource": {
+    "gateway": {
+      "max_rss_bytes": 37142528.0,
+      "avg_cores": 0.1902980588235294
+    },
+    "loadgen": {
+      "max_rss_bytes": 26804224.0,
+      "avg_cores": 0.15648067226890755
+    },
+    "worker": {
+      "max_rss_bytes": 25673728.0,
+      "avg_cores": 0.07093544537815126
+    }
+  },
+  "reported_gateway_completed": 392.0,
+  "reported_client_completed": 392.0,
+  "initial_metrics": {
+    "tide_gateway_active_sessions": 0.0,
+    "tide_loadgen_v2_attempts_total": 0.0
+  },
+  "reaped_metrics": {
+    "tide_gateway_active_sessions": 0.0,
+    "tide_gateway_v2_audio_buffer_bytes": 0.0,
+    "tide_gateway_v2_audio_buffer_chunks": 0.0,
+    "tide_gateway_v2_result_buffer_entries": 0.0
+  },
+  "max_scrape_gap_seconds": {
+    "gateway": 2.003999948501587,
+    "loadgen": 2.003999948501587,
+    "worker": 2.009999990463257
+  },
+  "raw_clock_drift_seconds": 0.004042359621962532,
+  "clock_consistency": {
+    "passed": true,
+    "batch_drift_seconds": 0.004042359621962532,
+    "tolerance_seconds": 0.005042359621962532,
+    "max_difference_seconds": 0.0035506699999999997,
+    "invalid_sessions": []
+  },
+  "client_exit_code": 0,
+  "report_visible_at": 1795359886.733173
+}
