@@ -19,6 +19,7 @@ import (
 	"github.com/secacy/tide-artisan/internal/loadgen"
 	"github.com/secacy/tide-artisan/internal/telemetry"
 	"github.com/secacy/tide-artisan/internal/wsclient"
+	"github.com/secacy/tide-artisan/internal/wsprotocol"
 )
 
 type config struct {
@@ -83,36 +84,82 @@ func newObservations(registry *prometheus.Registry) observations {
 }
 
 type report struct {
-	Session        int      `json:"session"`
-	Outcome        string   `json:"outcome"`
-	First          *float64 `json:"first_text_seconds"`
-	Tail           *float64 `json:"end_to_completed_seconds"`
-	SendLag        *float64 `json:"max_audio_write_lag_seconds"`
-	AudioWrites    int      `json:"audio_write_samples"`
-	Offset         uint64   `json:"final_offset"`
-	ResumeAttempts int      `json:"resume_attempts"`
-	Resumed        int      `json:"resumes"`
+	Session        int        `json:"session"`
+	Outcome        string     `json:"outcome"`
+	FailureKind    string     `json:"failure_kind,omitempty"`
+	EntryErrorCode string     `json:"entry_error_code,omitempty"`
+	PlannedStartAt time.Time  `json:"planned_start_at"` // 原始绝对到达计划。
+	StartedAt      time.Time  `json:"started_at"`       // 开始该场尝试，含本地音频源准备。
+	RunStartedAt   *time.Time `json:"run_started_at"`   // 未进入客户端 Run 时为 null。
+	FinishedAt     time.Time  `json:"finished_at"`      // 客户端得出终态，还未写报告。
+	StartLag       float64    `json:"start_lag_seconds"`
+	First          *float64   `json:"first_text_seconds"`
+	Tail           *float64   `json:"end_to_completed_seconds"`
+	SendLag        *float64   `json:"max_audio_write_lag_seconds"`
+	AudioWrites    int        `json:"audio_write_samples"`
+	Offset         uint64     `json:"final_offset"`
+	ResumeAttempts int        `json:"resume_attempts"`
+	Resumed        int        `json:"resumes"`
 }
 
-func (m observations) record(id int, expected uint64, result wsclient.V2RunResult, err error) report {
-	outcome := "failed"
+// classify 维持已有 outcome 分类，另记录客户端能确定的细分原因。
+// 入场公开码只描述握手失败，服务端收尾错误仍以 Gateway 指标和日志为准。
+func (r *report) classify(expected uint64, result wsclient.V2RunResult, err error, sourceOpenFailed bool) {
+	r.Outcome = "failed"
 	var entry *wsclient.V2EntryError
 	switch {
+	case sourceOpenFailed:
+		r.FailureKind = "source_open"
 	case err == nil && result.Completed && result.FinalOffset == expected && result.CompletionAckWritten:
-		outcome = "completed"
-		m.complete.Inc()
+		r.Outcome = "completed"
 	case errors.As(err, &entry) && result.ResumeAttempts == 0:
-		outcome = "entry_rejected"
+		r.Outcome, r.FailureKind = "entry_rejected", "gateway_entry"
+		r.EntryErrorCode = publicEntryCode(entry.Code)
 	case errors.Is(err, context.DeadlineExceeded):
-		outcome = "timed_out"
+		r.Outcome, r.FailureKind = "timed_out", "deadline_exceeded"
 	case errors.Is(err, context.Canceled):
-		outcome = "canceled"
+		r.Outcome, r.FailureKind = "canceled", "canceled"
+	case errors.Is(err, wsclient.ErrV2RecoveryExhausted):
+		r.FailureKind = "recovery_exhausted"
+	case errors.Is(err, wsclient.ErrV2Incomplete):
+		r.FailureKind = "incomplete"
+	case err != nil:
+		r.FailureKind = "client_error"
+	case !result.Completed:
+		r.FailureKind = "completion_unverified"
+	case result.FinalOffset != expected:
+		r.FailureKind = "final_offset_mismatch"
+	default:
+		r.FailureKind = "completion_ack_missing"
 	}
-	m.outcomes.WithLabelValues(outcome).Inc()
+}
+
+func publicEntryCode(code wsprotocol.V2ErrorCode) string {
+	switch code {
+	case wsprotocol.V2ErrorServiceStopping, wsprotocol.V2ErrorHandshakeLimit, wsprotocol.V2ErrorSessionLimit,
+		wsprotocol.V2ErrorInvalidHandshake, wsprotocol.V2ErrorEntryTimeout, wsprotocol.V2ErrorResumeUnavailable,
+		wsprotocol.V2ErrorSessionBusy, wsprotocol.V2ErrorReplayGap, wsprotocol.V2ErrorInvalidResumePosition,
+		wsprotocol.V2ErrorWorkerUnavailable, wsprotocol.V2ErrorInternalError:
+		return string(code)
+	default:
+		return "unknown"
+	}
+}
+
+func (m observations) record(r report, result wsclient.V2RunResult) report {
+	if r.Outcome == "completed" {
+		m.complete.Inc()
+	}
+	m.outcomes.WithLabelValues(r.Outcome).Inc()
 	m.resumeAttempts.Add(float64(result.ResumeAttempts))
 	m.resumed.Add(float64(result.ResumedConnections))
 	t := result.Timings
-	r := report{Session: id, Outcome: outcome, Offset: result.FinalOffset, AudioWrites: t.AudioWriteSamples, ResumeAttempts: result.ResumeAttempts, Resumed: result.ResumedConnections}
+	if !t.RunStartedAt.IsZero() {
+		started := t.RunStartedAt.UTC()
+		r.RunStartedAt = &started
+	}
+	r.Offset, r.AudioWrites = result.FinalOffset, t.AudioWriteSamples
+	r.ResumeAttempts, r.Resumed = result.ResumeAttempts, result.ResumedConnections
 	r.First = observeBetween(m.firstText, t.RunStartedAt, t.FirstTextAt)
 	r.Tail = observeBetween(m.endToCompleted, t.EndWriteStartedAt, t.CompletedAt)
 	if t.AudioWriteSamples > 0 {
@@ -176,27 +223,35 @@ func run(ctx context.Context, c config, output io.Writer) error {
 	encoder := json.NewEncoder(output)
 	next := time.Now().Add(c.startDelay)
 	for id := 1; id <= c.sessions; id++ {
-		if err := waitUntil(ctx, next); err != nil {
+		planned := next
+		if err := waitUntil(ctx, planned); err != nil {
 			break
 		}
 		next = next.Add(c.interval)
-		m.started.Inc()
 		workers.Go(func() {
+			started := time.Now()
+			m.started.Inc()
 			source, err := openSource()
+			sourceOpenFailed := err != nil
 			var result wsclient.V2RunResult
-			if err == nil {
+			if !sourceOpenFailed {
 				sessionCtx, cancel := context.WithTimeout(ctx, c.timeout)
 				defer cancel()
 				result, err = client.Run(sessionCtx, source)
 			}
-			report := m.record(id, expected, result, err)
+			r := report{
+				Session: id, PlannedStartAt: planned.UTC(), StartedAt: started.UTC(),
+				FinishedAt: time.Now().UTC(), StartLag: started.Sub(planned).Seconds(),
+			}
+			r.classify(expected, result, err, sourceOpenFailed)
+			r = m.record(r, result)
 			outputMu.Lock()
 			defer outputMu.Unlock()
-			if writeErr := encoder.Encode(report); writeErr != nil && batchErr == nil {
+			if writeErr := encoder.Encode(r); writeErr != nil && batchErr == nil {
 				batchErr = writeErr
 			}
-			if report.Outcome != "completed" && batchErr == nil {
-				batchErr = fmt.Errorf("session %d: %s", id, report.Outcome)
+			if r.Outcome != "completed" && batchErr == nil {
+				batchErr = fmt.Errorf("session %d: %s", id, r.Outcome)
 			}
 		})
 	}

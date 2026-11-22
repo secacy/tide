@@ -25,6 +25,7 @@ go run ./cmd/v2-loadgen -sessions 6 -interval 2s -scrape-linger 12s > /tmp/tide-
 - 网关缓冲统计本地保留量。音频包含在途块，结果包含未确认的更新。按处理确认触发的 `processing_backlog` 属于另一类限制，gRPC Send 计时也只覆盖发送操作。
 - 客户端从 Run 开始计首条非空结果，从首次成功写出 end 的开始计到已核实 completed 的接收。客户端在一场结束后上报时延样本。观察到首条文字或 completed 的场次可以进入相应直方图，即使随后失败。缺失时长在 JSONL 为 null。
 - 发送落后按首次尝试写入的音频位置计算，每场报告最大值。重放不会重复计样本。恢复的拨号次数与接回次数均在整场退出后上报。
+- 逐场 JSONL 还记录 `planned_start_at`（到达计划）、`started_at`（开始此次尝试，含本地准备）、`run_started_at`（开始客户端 Run，未进入时为 null）及 `finished_at`（客户端已返回，尚未写报告）。`start_lag_seconds` 从同进程时钟计算实际发起晚点。失败场可带 `failure_kind` 和已知的 `entry_error_code`。按 `session` 核对计划，文件行顺序随各场完成次序变化。
 - 用逐场报告计算批次完整完成率。仪表盘上的滑动窗口发起和完成数可能包含不同批次。P50/P95/P99 基于直方图估算，结合样本量阅读。进程采集器可用字段依系统和构建环境而异。
 - 面板中的 `increase(...[1m])` 是一分钟窗口内的估算增量，可能是小数。比较两个很短的实验时，可让前一组的窗口结束与后一组的窗口开始至少相隔一分钟，精确事件数以原始计数器和 JSONL 为准。
 
