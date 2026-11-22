@@ -20,6 +20,7 @@ type Config struct {
 	TailTimeout          time.Duration // 限制协调者观察到合法 end 后，等待剩余结果转发和 Worker 响应流结束的时间
 	ResultWriteTimeout   time.Duration // 限制单条结果的 WebSocket Write 等待
 	MaxPendingAudioBytes int64         // 限制单会话未确认处理的音频字节数。0 表示关闭，正值启用，负值无效。
+	Metrics              *Metrics      // 可选的实例指标；与其他 Gateway 使用独立注册表。
 	V2                   *V2Config     // 非 nil 时显式启用可恢复实验入口；New 复制配置。
 }
 
@@ -155,10 +156,12 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// 登记会话
 	enterErr := g.tracker.tryEnter()
 	if errors.Is(enterErr, errGatewayStopping) {
+		g.cfg.Metrics.reject("v1", "service_stopping")
 		http.Error(w, "service is stopping", http.StatusServiceUnavailable)
 		return
 	}
 	if errors.Is(enterErr, errSessionLimit) {
+		g.cfg.Metrics.reject("v1", "session_limit")
 		http.Error(w, "session limit exceeded", http.StatusServiceUnavailable)
 		return
 	}

@@ -86,6 +86,9 @@ type v2ClientRun struct {
 	completionDeadline time.Time  // 第一次 end 授权设置，跨连接固定。
 	finalDeadline      time.Time  // Completed 后最终确认的固定总窗口。
 	resumed            int
+	timings            V2RunTimings // 只有协调者和其后的清理读取写回执。
+	sourceEpoch        time.Time
+	measuredAudioUntil uint64
 	ackWritten         bool // 实际 completed_ack Write 成功，不证明远端已处理。
 }
 
@@ -226,6 +229,9 @@ func (r *v2ClientRun) acceptSource(event v2SourceEvent) error {
 		return errors.New("v2 audio must align to PCM samples")
 	}
 	if len(event.data) > 0 {
+		if r.sourceEpoch.IsZero() {
+			r.sourceEpoch = event.plannedAt
+		}
 		if _, err := r.state.appendAudio(event.data); err != nil {
 			return err
 		}
@@ -272,10 +278,19 @@ func (r *v2ClientRun) acceptRead(event v2ReadEvent) error {
 		if err != nil {
 			return fmt.Errorf("apply v2 result: %w", err)
 		}
-		return r.state.commitApplied(generation, msg.result.Seq)
+		if err := r.state.commitApplied(generation, msg.result.Seq); err != nil {
+			return err
+		}
+		if r.client.cfg.ObserveTimings && r.timings.FirstTextAt.IsZero() && msg.result.Text != "" {
+			r.timings.FirstTextAt = event.receivedAt
+		}
+		return nil
 	case wsprotocol.MessageTypeCompleted:
 		if _, err := r.state.acceptCompleted(generation, msg.completed); err != nil {
 			return err
+		}
+		if r.client.cfg.ObserveTimings && r.timings.CompletedAt.IsZero() {
+			r.timings.CompletedAt = event.receivedAt
 		}
 		r.finalDeadline = time.Now().Add(r.client.cfg.WriteTimeout)
 		r.phase = v2Finishing
@@ -351,6 +366,7 @@ func (r *v2ClientRun) coordinate() error {
 				return err
 			}
 		case receipt := <-receipts:
+			r.observeWrite(receipt)
 			if receipt.kind == v2WriteCompletedAck && receipt.err == nil {
 				r.ackWritten = true
 			}
@@ -375,6 +391,11 @@ func (r *v2ClientRun) coordinate() error {
 				return err
 			}
 			closedConnection := r.current
+			select {
+			case receipt := <-closedConnection.writeReceipts:
+				r.observeWrite(receipt)
+			default:
+			}
 			r.current = nil
 			if closedConnection.closeErr != nil {
 				return closedConnection.closeErr
@@ -441,6 +462,7 @@ func (r *v2ClientRun) cleanup() error {
 		cleanupErr = errors.Join(cleanupErr, r.current.closeErr)
 		select {
 		case receipt := <-r.current.writeReceipts:
+			r.observeWrite(receipt)
 			if receipt.kind == v2WriteCompletedAck && receipt.err == nil {
 				r.ackWritten = true
 			}
@@ -452,9 +474,30 @@ func (r *v2ClientRun) cleanup() error {
 	return cleanupErr
 }
 
+// observeWrite uses actual writer timestamps. Replays do not resample audio scheduling lag.
+func (r *v2ClientRun) observeWrite(receipt v2WriteReceipt) {
+	if receipt.startedAt.IsZero() {
+		return
+	}
+	switch receipt.kind {
+	case v2WriteEnd:
+		if receipt.err == nil && r.timings.EndWriteStartedAt.IsZero() {
+			r.timings.EndWriteStartedAt = receipt.startedAt
+		}
+	case v2WriteAudio:
+		if !r.sourceEpoch.IsZero() && receipt.offset >= r.measuredAudioUntil {
+			seconds, remainder := receipt.offset/audio.BytesPerSecond, receipt.offset%audio.BytesPerSecond
+			planned := r.sourceEpoch.Add(time.Duration(seconds)*time.Second + audio.DurationFromBytes(int(remainder)))
+			r.timings.MaxAudioWriteLag = max(r.timings.MaxAudioWriteLag, receipt.startedAt.Sub(planned))
+			r.timings.AudioWriteSamples++
+			r.measuredAudioUntil = receipt.offset + uint64(receipt.audioBytes)
+		}
+	}
+}
+
 // result 仅在协调及清理完成后读取，保留已知业务完成和实际写出事实。
 func (r *v2ClientRun) result() V2RunResult {
-	result := V2RunResult{Completed: r.state.completed, AppliedSeq: r.state.appliedSeq, CompletionAckWritten: r.ackWritten, ResumeAttempts: r.recovery.attempts, ResumedConnections: r.resumed}
+	result := V2RunResult{Timings: r.timings, Completed: r.state.completed, AppliedSeq: r.state.appliedSeq, CompletionAckWritten: r.ackWritten, ResumeAttempts: r.recovery.attempts, ResumedConnections: r.resumed}
 	if result.Completed {
 		result.FinalOffset = r.state.audio.nextOffset
 	}

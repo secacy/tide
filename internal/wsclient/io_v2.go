@@ -22,9 +22,10 @@ type v2Connection interface {
 
 // v2SourceEvent 交付独立块或终态；EOF 可以与非空尾块一起出现。
 type v2SourceEvent struct {
-	data []byte
-	eof  bool
-	err  error
+	plannedAt time.Time // 仅在启用实时观测时设置。
+	data      []byte
+	eof       bool
+	err       error
 }
 
 // v2ReadEvent 按实际读取顺序交付消息及最后错误，避免 EOF 越过 completed。
@@ -54,9 +55,12 @@ type v2WriteJob struct {
 
 // v2WriteReceipt 记录实际 Write 结果；不含音频或凭据。
 type v2WriteReceipt struct {
-	kind v2WriteKind
-	seq  uint64
-	err  error
+	startedAt  time.Time // 观测开启时紧邻实际 conn.Write。
+	offset     uint64
+	audioBytes int
+	kind       v2WriteKind
+	seq        uint64
+	err        error
 }
 
 // collectV2Audio 不依赖网络进度读取，事件交付可取消，阻塞 Read 由 Run 关闭源解除。
@@ -79,6 +83,9 @@ func (c *V2Client) collectV2Audio(ctx context.Context, source io.Reader, events 
 		data := make([]byte, c.cfg.ChunkBytes)
 		n, err := io.ReadFull(source, data)
 		event := v2SourceEvent{data: data[:n]}
+		if c.cfg.ObserveTimings && c.cfg.Realtime && n > 0 {
+			event.plannedAt = planned
+		}
 		switch {
 		case err == nil:
 		case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
@@ -132,15 +139,22 @@ func (c *V2Client) writeV2Jobs(ctx context.Context, conn v2Connection, jobs <-ch
 			return
 		case job = <-jobs:
 		}
+		receipt := v2WriteReceipt{kind: job.kind, seq: job.seq}
 		typ, data, err := encodeV2Job(job)
+		audioBytes := len(job.data)
 		job.data = nil
 		if err == nil {
 			writeCtx, cancel := context.WithTimeout(ctx, c.cfg.WriteTimeout)
+			if c.cfg.ObserveTimings {
+				receipt.offset, receipt.audioBytes = job.offset, audioBytes
+				receipt.startedAt = time.Now()
+			}
 			err = conn.Write(writeCtx, typ, data)
 			cancel()
 		}
 		data = nil
-		receipts <- v2WriteReceipt{kind: job.kind, seq: job.seq, err: err}
+		receipt.err = err
+		receipts <- receipt
 		if err != nil {
 			return
 		}

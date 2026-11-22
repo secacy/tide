@@ -1,0 +1,221 @@
+// v2-loadgen sends a finite, optionally staggered v2 batch and publishes client timings.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"os"
+	"os/signal"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/secacy/tide-artisan/internal/loadgen"
+	"github.com/secacy/tide-artisan/internal/telemetry"
+	"github.com/secacy/tide-artisan/internal/wsclient"
+)
+
+type config struct {
+	url, addr, audioPath string
+	sessions             int
+	interval, timeout    time.Duration
+	startDelay, linger   time.Duration
+	resume               bool
+}
+
+func main() {
+	var c config
+	flag.StringVar(&c.url, "url", "ws://127.0.0.1:8080/v2/asr", "v2 WebSocket URL")
+	flag.StringVar(&c.addr, "metrics-listen", "127.0.0.1:9092", "Prometheus scrape address")
+	flag.StringVar(&c.audioPath, "pcm", "", "16 kHz mono S16LE raw PCM input; empty generates six seconds of silence")
+	flag.IntVar(&c.sessions, "sessions", 1, "number of planned session attempts")
+	flag.DurationVar(&c.interval, "interval", 0, "time between scheduled starts")
+	flag.DurationVar(&c.timeout, "timeout", time.Minute, "deadline per session, including setup and completion")
+	flag.DurationVar(&c.startDelay, "start-delay", 5*time.Second, "wait for an initial scrape before starting the batch")
+	flag.DurationVar(&c.linger, "scrape-linger", 10*time.Second, "keep serving metrics after the batch finishes")
+	flag.BoolVar(&c.resume, "resume", false, "enable finite same-session recovery")
+	flag.Parse()
+	if flag.NArg() != 0 || c.sessions <= 0 || c.interval < 0 || c.timeout <= 0 || c.linger < 0 || c.startDelay < 0 || c.addr == "" {
+		log.Fatal("invalid load configuration")
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx, c, os.Stdout); err != nil {
+		log.Fatal(err)
+	}
+}
+
+type observations struct {
+	started, complete, resumeAttempts, resumed prometheus.Counter
+	outcomes                                   *prometheus.CounterVec
+	firstText, endToCompleted, audioWriteLag   prometheus.Histogram
+}
+
+func newObservations(registry *prometheus.Registry) observations {
+	counter := func(name, help string) prometheus.Counter {
+		return prometheus.NewCounter(prometheus.CounterOpts{Name: "tide_loadgen_v2_" + name + "_total", Help: help})
+	}
+	histogram := func(name, help string, buckets []float64) prometheus.Histogram {
+		return prometheus.NewHistogram(prometheus.HistogramOpts{Name: "tide_loadgen_v2_" + name + "_seconds", Help: help, Buckets: buckets})
+	}
+	latency := []float64{.01, .025, .05, .1, .25, .5, .75, 1, 1.25, 1.5, 2, 3, 5, 10, 15, 30}
+	m := observations{
+		started:        counter("attempts", "V2 session attempts started by the load client."),
+		complete:       counter("completed", "Successful v2 sessions with the expected offset and completion ACK written."),
+		resumeAttempts: counter("resume_attempts", "Reconnect dials for an existing logical session."),
+		resumed:        counter("resumes", "Recovery handshakes accepted by the client."),
+		outcomes:       prometheus.NewCounterVec(prometheus.CounterOpts{Name: "tide_loadgen_v2_outcomes_total", Help: "Finished v2 attempts by client outcome."}, []string{"outcome"}),
+		firstText:      histogram("first_text", "Run start to first nonempty text received and successfully applied.", latency),
+		endToCompleted: histogram("end_to_completed", "First successfully written end start to verified completed receive time.", latency),
+		audioWriteLag:  histogram("max_audio_write_lag", "Maximum lag of first writes behind the audio source schedule, one observation per session.", []float64{.001, .005, .01, .025, .05, .1, .2, .5, 1, 2, 5, 10}),
+	}
+	for _, outcome := range []string{"completed", "entry_rejected", "timed_out", "canceled", "failed"} {
+		m.outcomes.WithLabelValues(outcome)
+	}
+	registry.MustRegister(m.started, m.complete, m.resumeAttempts, m.resumed, m.outcomes, m.firstText, m.endToCompleted, m.audioWriteLag)
+	return m
+}
+
+type report struct {
+	Session        int      `json:"session"`
+	Outcome        string   `json:"outcome"`
+	First          *float64 `json:"first_text_seconds"`
+	Tail           *float64 `json:"end_to_completed_seconds"`
+	SendLag        *float64 `json:"max_audio_write_lag_seconds"`
+	AudioWrites    int      `json:"audio_write_samples"`
+	Offset         uint64   `json:"final_offset"`
+	ResumeAttempts int      `json:"resume_attempts"`
+	Resumed        int      `json:"resumes"`
+}
+
+func (m observations) record(id int, expected uint64, result wsclient.V2RunResult, err error) report {
+	outcome := "failed"
+	var entry *wsclient.V2EntryError
+	switch {
+	case err == nil && result.Completed && result.FinalOffset == expected && result.CompletionAckWritten:
+		outcome = "completed"
+		m.complete.Inc()
+	case errors.As(err, &entry) && result.ResumeAttempts == 0:
+		outcome = "entry_rejected"
+	case errors.Is(err, context.DeadlineExceeded):
+		outcome = "timed_out"
+	case errors.Is(err, context.Canceled):
+		outcome = "canceled"
+	}
+	m.outcomes.WithLabelValues(outcome).Inc()
+	m.resumeAttempts.Add(float64(result.ResumeAttempts))
+	m.resumed.Add(float64(result.ResumedConnections))
+	t := result.Timings
+	r := report{Session: id, Outcome: outcome, Offset: result.FinalOffset, AudioWrites: t.AudioWriteSamples, ResumeAttempts: result.ResumeAttempts, Resumed: result.ResumedConnections}
+	r.First = observeBetween(m.firstText, t.RunStartedAt, t.FirstTextAt)
+	r.Tail = observeBetween(m.endToCompleted, t.EndWriteStartedAt, t.CompletedAt)
+	if t.AudioWriteSamples > 0 {
+		lag := t.MaxAudioWriteLag.Seconds()
+		m.audioWriteLag.Observe(lag)
+		r.SendLag = &lag
+	}
+	return r
+}
+
+func observeBetween(metric prometheus.Histogram, from, to time.Time) *float64 {
+	if from.IsZero() || to.IsZero() || to.Before(from) {
+		return nil
+	}
+	value := to.Sub(from).Seconds()
+	metric.Observe(value)
+	return &value
+}
+
+func run(ctx context.Context, c config, output io.Writer) error {
+	clientConfig := wsclient.V2Config{URL: c.url, Realtime: true, ObserveTimings: true}
+	if c.resume {
+		clientConfig.Resume = &wsclient.V2ResumeConfig{}
+	}
+	client, err := wsclient.NewV2(clientConfig)
+	if err != nil {
+		return err
+	}
+	const silenceBytes = 192000
+	expected := uint64(silenceBytes)
+	openSource := func() (io.ReadCloser, error) {
+		reader, err := loadgen.NewSilenceSource(silenceBytes)
+		if err != nil {
+			return nil, err
+		}
+		return io.NopCloser(reader), nil
+	}
+	if c.audioPath != "" {
+		info, err := os.Stat(c.audioPath)
+		if err != nil {
+			return err
+		}
+		if !info.Mode().IsRegular() || info.Size() <= 0 || info.Size()%2 != 0 {
+			return errors.New("PCM input must be a nonempty, sample-aligned regular file")
+		}
+		expected = uint64(info.Size())
+		openSource = func() (io.ReadCloser, error) { return os.Open(c.audioPath) }
+	}
+	registry := telemetry.NewRegistry()
+	m := newObservations(registry)
+	server, err := telemetry.Listen(c.addr, registry)
+	if err != nil {
+		return fmt.Errorf("listen for load client metrics: %w", err)
+	}
+	defer server.Close()
+	log.Printf("load client metrics listening on %s", server.Addr)
+
+	var workers sync.WaitGroup
+	var outputMu sync.Mutex
+	var batchErr error
+	encoder := json.NewEncoder(output)
+	next := time.Now().Add(c.startDelay)
+	for id := 1; id <= c.sessions; id++ {
+		if err := waitUntil(ctx, next); err != nil {
+			break
+		}
+		next = next.Add(c.interval)
+		m.started.Inc()
+		workers.Go(func() {
+			source, err := openSource()
+			var result wsclient.V2RunResult
+			if err == nil {
+				sessionCtx, cancel := context.WithTimeout(ctx, c.timeout)
+				defer cancel()
+				result, err = client.Run(sessionCtx, source)
+			}
+			report := m.record(id, expected, result, err)
+			outputMu.Lock()
+			defer outputMu.Unlock()
+			if writeErr := encoder.Encode(report); writeErr != nil && batchErr == nil {
+				batchErr = writeErr
+			}
+			if report.Outcome != "completed" && batchErr == nil {
+				batchErr = fmt.Errorf("session %d: %s", id, report.Outcome)
+			}
+		})
+	}
+	workers.Wait()
+	return errors.Join(batchErr, waitUntil(ctx, time.Now().Add(c.linger)))
+}
+
+func waitUntil(ctx context.Context, at time.Time) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if delay := time.Until(at); delay > 0 {
+		timer := time.NewTimer(delay)
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-timer.C:
+		}
+	}
+	return ctx.Err()
+}

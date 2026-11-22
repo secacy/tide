@@ -14,12 +14,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/secacy/tide-artisan/internal/telemetry"
 	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
 	"github.com/secacy/tide-artisan/workers/sherpa/internal/native"
 	"google.golang.org/grpc"
 )
 
 type config struct {
+	metricsListenAddr string        // 空字符串关闭 Prometheus 抓取入口。
 	listen            string        // 实际监听前仍由 net.Listen 校验地址。
 	model             native.Config // 仅参数值；解析不加载模型或访问文件。
 	maxAudioBytes     int           // 整场原始输入上限，默认 30 秒。
@@ -32,6 +34,7 @@ func parseConfig(args []string, output io.Writer) (config, error) {
 	cfg := config{}
 	fs := flag.NewFlagSet("sherpa-asr-worker", flag.ContinueOnError)
 	fs.SetOutput(output)
+	fs.StringVar(&cfg.metricsListenAddr, "metrics-listen", "", "Prometheus scrape address; empty disables it")
 	fs.StringVar(&cfg.listen, "listen", "127.0.0.1:50051", "gRPC TCP listen address")
 	fs.StringVar(&cfg.model.ModelDir, "model-dir", "", "required fixed int8 Zipformer asset directory")
 	fs.IntVar(&cfg.model.Threads, "threads", 2, "native CPU threads (1..16)")
@@ -86,6 +89,14 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 		return fmt.Errorf("listen for gRPC: %w", err)
 	}
 	defer listener.Close()
+
+	if cfg.metricsListenAddr != "" {
+		metricsServer, err := telemetry.Listen(cfg.metricsListenAddr, telemetry.NewRegistry())
+		if err != nil {
+			return fmt.Errorf("listen for worker metrics: %w", err)
+		}
+		defer metricsServer.Close()
+	}
 	logger.Info("listening", "address", listener.Addr().String(), "model_loaded", false,
 		"backend", "sherpa-onnx-go-macos@v1.13.8", "threads", cfg.model.Threads,
 		"max_audio_bytes", limits.MaxAudioBytes, "max_chunk_bytes", limits.MaxChunkBytes, "max_text_bytes", limits.MaxTextBytes,

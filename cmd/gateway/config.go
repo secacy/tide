@@ -20,7 +20,8 @@ type gatewayConfig struct {
 	WorkerStrategy string  // 已校验的选择策略，默认为普通轮询。
 	WorkerWeights  []int64 // 加权策略的正权重列表；普通轮询时为 nil。
 
-	Gateway gateway.Config // 会话处理与保护配置。
+	MetricsListenAddr string         // 空字符串关闭 Prometheus 抓取入口。
+	Gateway           gateway.Config // 会话处理与保护配置。
 }
 
 // parseGatewayConfig 解析启动参数，不创建连接或启动服务。
@@ -35,6 +36,7 @@ func parseGatewayConfig(args []string) (gatewayConfig, error) {
 	var workerWeights string
 	var enableV2 bool
 	fs := flag.NewFlagSet("gateway", flag.ContinueOnError)
+	fs.StringVar(&cfg.MetricsListenAddr, "metrics-listen", "", "Prometheus scrape address, e.g. 127.0.0.1:9091; empty disables it")
 	fs.BoolVar(&enableV2, "enable-v2", false, "enable the experimental resumable /v2/asr endpoint")
 	fs.Int64Var(
 		&cfg.Gateway.MaxPendingAudioBytes,

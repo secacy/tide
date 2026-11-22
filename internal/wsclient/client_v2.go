@@ -24,6 +24,7 @@ type V2Config struct {
 	ApplyTimeout      time.Duration   // 单次业务应用预算，默认 5s，回调须合作取消。
 	CompletionTimeout time.Duration   // 首次 end 授权到 completed 的固定预算，默认 30s。
 	Resume            *V2ResumeConfig // nil 保持单连接行为；NewV2 保存独立配置副本。
+	ObserveTimings    bool            // 收集本场实际读写的单调时钟时间及发送排期。
 	OnResult          V2ResultHandler // nil 表示有意消费并丢弃结果，仍推进连续应用位置。
 }
 
@@ -49,12 +50,23 @@ type V2ResultHandler func(ctx context.Context, result wsprotocol.SequencedResult
 
 // V2RunResult 保留已核实的完成事实，即使确认写入或清理随后失败。
 type V2RunResult struct {
-	Completed            bool   // 已核实本场 completed。
-	FinalOffset          uint64 // 仅 Completed=true 时有效，最终音频字节位置。
-	AppliedSeq           uint64 // 已连续成功应用的结果位置，允许 0。
-	ResumeAttempts       int    // 实际启动的恢复拨号数，包含失败尝试。
-	ResumedConnections   int    // 本地接纳的恢复 ready 数，不等于断网次数。
-	CompletionAckWritten bool   // completed_ack 的实际 Write 成功；不证明对端已处理。
+	Timings              V2RunTimings // 仅 ObserveTimings 启用时填写。
+	Completed            bool         // 已核实本场 completed。
+	FinalOffset          uint64       // 仅 Completed=true 时有效，最终音频字节位置。
+	AppliedSeq           uint64       // 已连续成功应用的结果位置，允许 0。
+	ResumeAttempts       int          // 实际启动的恢复拨号数，包含失败尝试。
+	ResumedConnections   int          // 本地接纳的恢复 ready 数，不等于断网次数。
+	CompletionAckWritten bool         // completed_ack 的实际 Write 成功；不证明对端已处理。
+}
+
+// V2RunTimings 记录本场同一进程的时间点。未到达的事件保留零值。
+type V2RunTimings struct {
+	RunStartedAt      time.Time     // 进入 Run，包含首次握手。
+	FirstTextAt       time.Time     // 首条成功应用的非空结果的接收时刻。
+	EndWriteStartedAt time.Time     // 首次成功写入 end 的开始时刻。
+	CompletedAt       time.Time     // 首次核实 completed 的消息接收时刻。
+	MaxAudioWriteLag  time.Duration // 各音频位置首次实际写入前的最大排期落后。
+	AudioWriteSamples int           // 实时模式下有计划时间的首次音频写入计数。
 }
 
 // V2Client 保存不可变配置；每个 Run 独占状态、连接和任务。
@@ -148,10 +160,15 @@ func (c *V2Client) Run(ctx context.Context, source io.ReadCloser) (result V2RunR
 	if source == nil {
 		return result, errors.New("audio source is nil")
 	}
+	var startedAt time.Time
+	if c.cfg.ObserveTimings {
+		startedAt = time.Now()
+	}
 	run, err := c.newV2Run(ctx, source)
 	if err != nil {
 		return result, errors.Join(err, source.Close())
 	}
+	run.timings.RunStartedAt = startedAt
 	defer func() {
 		runErr = errors.Join(runErr, run.cleanup())
 		result = run.result()

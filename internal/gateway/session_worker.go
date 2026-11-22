@@ -63,6 +63,7 @@ const (
 // sessionWorker 组合原 Worker RPC 的双向任务与协调者独占状态。
 // 通过构造器创建，以指针使用，一次运行；运行中禁止外部读取可变字段。
 type sessionWorker struct {
+	buffers         bufferMetrics           // 仅协调者和其退出后的清理访问。
 	lease           *workerpool.WorkerLease // Gateway 准备后绑定，只读；纯部件夹具允许 nil。
 	config          sessionWorkerConfig     // 构造后不变。
 	input           *audioInputBuffer       // 协调者独占；I/O 任务全退出后清理。
@@ -257,6 +258,10 @@ func (w *sessionWorker) waitIO() {
 
 // releaseBuffers 在所有仍可能使用数据的 Worker/连接任务退出后解除缓冲引用。
 func (w *sessionWorker) releaseBuffers() {
+	if w.buffers.metrics != nil && w.input != nil {
+		w.buffers.update(0, 0, 0)
+		w.buffers.metrics.peakAudioBytes.Observe(float64(w.buffers.peakBytes))
+	}
 	w.input = nil
 	w.results = nil
 }

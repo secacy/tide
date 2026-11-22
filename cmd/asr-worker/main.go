@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/secacy/tide-artisan/internal/mockasr"
+	"github.com/secacy/tide-artisan/internal/telemetry"
 	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
 	"google.golang.org/grpc"
 )
@@ -75,6 +76,14 @@ func run(ctx context.Context, cfg workerConfig) error {
 		return fmt.Errorf("listen for gRPC on %s: %w", cfg.ListenAddr, err)
 	}
 	defer grpcListener.Close()
+
+	if cfg.MetricsListenAddr != "" {
+		metricsServer, err := telemetry.Listen(cfg.MetricsListenAddr, telemetry.NewRegistry())
+		if err != nil {
+			return fmt.Errorf("listen for worker metrics: %w", err)
+		}
+		defer metricsServer.Close()
+	}
 
 	// HTTP 显式启用时，再取得 HTTP 监听器。
 	// 此时若绑定失败，上面的 defer 会释放 gRPC 端口，

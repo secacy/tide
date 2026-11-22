@@ -470,7 +470,13 @@ func (s *resumableSession) runCoordinator(
 		}
 	}
 
+	if worker != nil && worker.buffers.metrics != nil {
+		defer worker.observeBuffers()
+	}
 	for {
+		if worker != nil && worker.buffers.metrics != nil {
+			worker.observeBuffers()
+		}
 		if err := stopCause(); err != nil {
 			return err
 		}

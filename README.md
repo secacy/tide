@@ -76,6 +76,8 @@ cat /tmp/tide-smoke-001.json
 
 这个示例使用默认配置跑通基本链路。积压预算、多 Worker、状态查询与独立采样的配置见[运行命令](docs/command.md)。
 
+Prometheus 抓取配置、Grafana 仪表盘及 v2 压测示例见[流式链路观测](observability/README.md)。
+
 ## 已有实验结果
 
 以下实验通过可控 Mock Worker 固定下游处理条件，对比不同调度与恢复策略下的完成率、请求开销和延迟表现。各项结果对应独立的实验条件，具体配置与验证范围见关联报告。

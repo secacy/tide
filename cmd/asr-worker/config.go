@@ -12,9 +12,10 @@ import (
 // workerConfig 描述 Worker 的启动配置。
 // 监听地址由命令运行层使用，Mock 描述音频处理与响应行为。
 type workerConfig struct {
-	ListenAddr      string         // gRPC TCP 监听地址，不能为空。
-	DebugListenAddr string         // HTTP 状态查询监听地址；空字符串表示关闭。
-	Mock            mockasr.Config // 传给 mockasr.New 的行为配置。
+	MetricsListenAddr string         // 空字符串关闭 Prometheus 抓取入口。
+	ListenAddr        string         // gRPC TCP 监听地址，不能为空。
+	DebugListenAddr   string         // HTTP 状态查询监听地址；空字符串表示关闭。
+	Mock              mockasr.Config // 传给 mockasr.New 的行为配置。
 }
 
 // parseWorkerConfig 将命令行参数转换成 Worker 启动配置。
@@ -34,6 +35,7 @@ func parseWorkerConfig(args []string) (workerConfig, error) {
 	}
 
 	fs := flag.NewFlagSet("asr-worker", flag.ContinueOnError)
+	fs.StringVar(&cfg.MetricsListenAddr, "metrics-listen", "", "Prometheus scrape address; empty disables it")
 
 	fs.StringVar(
 		&cfg.ListenAddr,

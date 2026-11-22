@@ -47,6 +47,7 @@ func (g *Gateway) ServeV2HTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := g.gate.tryEnterHandshake(); err != nil {
+		g.cfg.Metrics.reject("v2", string(v2EntryError(err).Code))
 		writeV2EntryHTTPError(w, err)
 		return
 	}
@@ -61,6 +62,7 @@ func (g *Gateway) ServeV2HTTP(w http.ResponseWriter, r *http.Request) {
 		cancelBase(nil)
 	}()
 	if g.ctx.Err() != nil {
+		g.cfg.Metrics.reject("v2", string(v2EntryError(errGatewayStopping).Code))
 		writeV2EntryHTTPError(w, errGatewayStopping)
 		return
 	}
@@ -68,6 +70,7 @@ func (g *Gateway) ServeV2HTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if cause := context.Cause(entryCtx); cause != nil {
+		g.cfg.Metrics.reject("v2", string(v2EntryError(cause).Code))
 		writeV2EntryHTTPError(w, cause)
 		return
 	}
@@ -102,7 +105,9 @@ func (g *Gateway) ServeV2HTTP(w http.ResponseWriter, r *http.Request) {
 		// 仅未交接的入口写失败提示；期限已到仍有独立的有界收尾预算。
 		if g.ctx.Err() == nil && r.Context().Err() == nil && websocket.CloseStatus(err) == -1 {
 			writeCtx, cancel := context.WithTimeout(g.ctx, g.cfg.ResultWriteTimeout)
-			data, _ := json.Marshal(v2EntryError(err))
+			response := v2EntryError(err)
+			g.cfg.Metrics.reject("v2", string(response.Code))
+			data, _ := json.Marshal(response)
 			_ = conn.Write(writeCtx, websocket.MessageText, data)
 			cancel()
 		}
@@ -212,6 +217,8 @@ func (g *Gateway) prepareV2Worker(entryCtx context.Context) (prepared *sessionWo
 		return nil, err
 	}
 	worker.lease = lease
+	worker.buffers.metrics = g.cfg.Metrics
+	worker.uploader.metrics = g.cfg.Metrics
 	transferred = true
 	return worker, nil
 }
@@ -230,8 +237,9 @@ func (g *Gateway) resumeV2(entryCtx context.Context, candidate *connectionCandid
 // runV2Session 在新建提交后恰好启动一次；本地清理后撤销注册、归还 Lease 及总名额。
 // 本地任务退出不确认远端模型释放，Worker 仍负责最终模型准入。
 func (g *Gateway) runV2Session(s *resumableSession, worker *sessionWorker, initial *connectionCandidate) {
-	_ = s.runWithConnection(g.ctx, time.Now, worker, initial)
+	err := s.runWithConnection(g.ctx, time.Now, worker, initial)
 	g.registry.remove(s.identity.id, s)
 	worker.releaseLease()
+	g.cfg.Metrics.finish(worker.completion.acknowledged, err)
 	g.tracker.leave()
 }

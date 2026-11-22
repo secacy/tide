@@ -14,7 +14,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/secacy/tide-artisan/internal/gateway"
+	"github.com/secacy/tide-artisan/internal/telemetry"
 	"github.com/secacy/tide-artisan/internal/workerpool"
 	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
 	"golang.org/x/sync/errgroup"
@@ -89,9 +91,27 @@ func run(ctx context.Context, cfg gatewayConfig) error {
 
 	sessionCtx, cancelSessions := context.WithCancel(context.Background()) // sessionCtx 管理本 Gateway 所有会话的停止通知
 	defer cancelSessions()
+	var metricsRegistry *prometheus.Registry
+	if cfg.MetricsListenAddr != "" {
+		metricsRegistry = telemetry.NewRegistry()
+		cfg.Gateway.Metrics = gateway.NewMetrics(metricsRegistry)
+	}
 	wsGateway, err := gateway.New(sessionCtx, pool, cfg.Gateway)
 	if err != nil {
 		return fmt.Errorf("create gateway: %w", err)
+	}
+
+	if metricsRegistry != nil {
+		metricsRegistry.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{
+			Name: "tide_gateway_active_sessions",
+			Help: "Logical session slots held, including detach retention and cleanup.",
+		}, func() float64 { return float64(wsGateway.Snapshot().ActiveSessions) }))
+		metricsServer, err := telemetry.Listen(cfg.MetricsListenAddr, metricsRegistry)
+		if err != nil {
+			return fmt.Errorf("listen for gateway metrics: %w", err)
+		}
+		defer metricsServer.Close()
+		slog.Info("gateway metrics listening", "address", metricsServer.Addr)
 	}
 
 	server := &http.Server{

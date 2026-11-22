@@ -200,7 +200,7 @@ func TestV2ClientGatewayRecovery(t *testing.T) {
 				close(proxy.allowResume)
 			}
 			var applied []uint64
-			c, err := wsclient.NewV2(wsclient.V2Config{URL: proxy.url, ChunkBytes: 4, Resume: resume, OnResult: func(_ context.Context, r wsprotocol.SequencedResultMessage, _ time.Time) error {
+			c, err := wsclient.NewV2(wsclient.V2Config{URL: proxy.url, ChunkBytes: 4, Realtime: true, ObserveTimings: true, Resume: resume, OnResult: func(_ context.Context, r wsprotocol.SequencedResultMessage, _ time.Time) error {
 				applied = append(applied, r.Seq)
 				return nil
 			}})
@@ -210,6 +210,14 @@ func TestV2ClientGatewayRecovery(t *testing.T) {
 			result, err := c.Run(f.ctx, source)
 			if err != nil || !result.Completed || !result.CompletionAckWritten || result.FinalOffset != uint64(len(input)) || result.ResumedConnections != 1 || result.ResumeAttempts < 1 {
 				t.Fatalf("result=%+v err=%v", result, err)
+			}
+			timing := result.Timings
+			if timing.RunStartedAt.IsZero() || timing.FirstTextAt.IsZero() ||
+				timing.FirstTextAt.Before(timing.RunStartedAt) ||
+				timing.EndWriteStartedAt.IsZero() || timing.CompletedAt.IsZero() ||
+				timing.CompletedAt.Before(timing.EndWriteStartedAt) ||
+				timing.AudioWriteSamples != 3 {
+				t.Fatalf("timings incomplete or replay counted twice: %+v", timing)
 			}
 			if mode == "resume_ready_lost" && (!proxy.dropReady.Load() || result.ResumeAttempts < 2) {
 				t.Fatalf("lost-ready not recovered: %+v", result)
