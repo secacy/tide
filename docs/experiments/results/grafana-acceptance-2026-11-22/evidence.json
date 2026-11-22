@@ -1,0 +1,86 @@
+{
+  "versions": {
+    "grafana": "13.3.1",
+    "chrome": "Google Chrome 157.0.8103.79"
+  },
+  "dashboard_sha256": "32adfca831a417e808662d17d75a8f008ba1569cf52e66eb74082cd8aff5263a",
+  "panels": 16,
+  "targets": 25,
+  "ports": {
+    "grafana": 13000,
+    "prometheus": 19090,
+    "gateway_metrics": 9091,
+    "client_metrics": 9092,
+    "worker_metrics": 9093
+  },
+  "cases": {
+    "normal": {
+      "start": 1795349794.586255,
+      "end": 1795349808.781494,
+      "prometheus_samples": 24,
+      "expected_outcome": "completed",
+      "client": {
+        "session": 1,
+        "outcome": "completed",
+        "first_text_seconds": 0.460179083,
+        "end_to_completed_seconds": 0.051895625,
+        "max_audio_write_lag_seconds": 0.003487916,
+        "audio_write_samples": 60,
+        "final_offset": 192000,
+        "resume_attempts": 0,
+        "resumes": 0
+      },
+      "grafana_tail_p95_samples": 1,
+      "ui": {
+        "dashboardTitle": "Tide ASR",
+        "checkedPanelTitles": [
+          "活跃会话",
+          "客户端尝试与完整完成",
+          "输入结束至整场完成",
+          "延迟样本量",
+          "接纳后的会话终态"
+        ],
+        "queries": 12,
+        "responsesWithData": 21,
+        "queryErrors": [],
+        "backlogLegend": true,
+        "tailLegend": true,
+        "currentUrl": "http://127.0.0.1:13000/d/tide-streaming/tide-asr-e6b581-e5bc8f-e993be-e8b7af?from=2026-11-22T12:16:34.586Z&to=2026-11-22T12:16:48.781Z&tz=Asia%2FTaipei&timezone=browser&refresh=5s"
+      }
+    },
+    "slow": {
+      "start": 1795349872.57014,
+      "end": 1795349884.441449,
+      "prometheus_samples": 18,
+      "expected_outcome": "processing_backlog",
+      "client": {
+        "session": 1,
+        "outcome": "failed",
+        "first_text_seconds": 1.063563791,
+        "end_to_completed_seconds": null,
+        "max_audio_write_lag_seconds": 0.004709875,
+        "audio_write_samples": 19,
+        "final_offset": 0,
+        "resume_attempts": 0,
+        "resumes": 0
+      },
+      "grafana_tail_p95_samples": 0,
+      "ui": {
+        "dashboardTitle": "Tide ASR",
+        "checkedPanelTitles": [
+          "活跃会话",
+          "客户端尝试与完整完成",
+          "输入结束至整场完成",
+          "延迟样本量",
+          "接纳后的会话终态"
+        ],
+        "queries": 12,
+        "responsesWithData": 21,
+        "queryErrors": [],
+        "backlogLegend": true,
+        "tailLegend": true,
+        "currentUrl": "http://127.0.0.1:13000/d/tide-streaming/tide-asr-e6b581-e5bc8f-e993be-e8b7af?from=2026-11-22T12:17:52.570Z&to=2026-11-22T12:18:04.441Z&tz=Asia%2FTaipei&timezone=browser&refresh=5s"
+      }
+    }
+  }
+}
