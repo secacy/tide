@@ -1,0 +1,99 @@
+{
+  "checks": {
+    "all_attempts_accounted": true,
+    "planned_slots": true,
+    "client_time_consistency": true,
+    "steady_membership": true,
+    "arrival_on_time": true,
+    "audio_on_time": true,
+    "full_completion": true,
+    "completion_counters_agree": true,
+    "latency": true,
+    "scrape_quality": true,
+    "natural_idle": true
+  },
+  "passed": true,
+  "measurement_start": 1795350988.634057,
+  "measurement_end": 1795351153.3065012,
+  "planned_first": 1795350995.250709,
+  "steady_start": 1795351015.250709,
+  "steady_end": 1795351135.250709,
+  "warmup_count": 4,
+  "steady_count": 24,
+  "total_rows": 28,
+  "warmup_completed": 4,
+  "steady_completed": 24,
+  "steady_first_text_p95_seconds": 0.405940417,
+  "steady_tail_p95_seconds": 0.002932958,
+  "max_audio_write_lag_seconds": 0.02914725,
+  "max_arrival_lag_seconds": 0.005726375,
+  "steady_gateway_active_samples": {
+    "4": 120
+  },
+  "steady_resource": {
+    "gateway": {
+      "max_rss_bytes": 28311552.0,
+      "avg_cores": 0.019889243697478992
+    },
+    "loadgen": {
+      "max_rss_bytes": 23691264.0,
+      "avg_cores": 0.01565604201680672
+    },
+    "worker": {
+      "max_rss_bytes": 29966336.0,
+      "avg_cores": 0.009265361344537813
+    }
+  },
+  "reported_gateway_completed": 28.0,
+  "reported_client_completed": 28.0,
+  "reaped_metrics": {
+    "tide_gateway_active_sessions": 0.0,
+    "tide_gateway_v2_audio_buffer_bytes": 0.0,
+    "tide_gateway_v2_audio_buffer_chunks": 0.0,
+    "tide_gateway_v2_result_buffer_entries": 0.0
+  },
+  "max_scrape_gap_seconds": {
+    "gateway": 2.003000020980835,
+    "loadgen": 2.001999855041504,
+    "worker": 2.003000020980835
+  },
+  "raw_clock_drift_seconds": 0.004710147128207609,
+  "client_exit_code": 0,
+  "report_visible_at": 1795351150.3023841,
+  "clock_reconciliation": {
+    "original_failed_checks": [
+      "client_time_consistency"
+    ],
+    "max_wall_minus_monotonic_difference_seconds": 0.0041019590000000005,
+    "measured_batch_clock_drift_seconds": 0.004710147128207609,
+    "tolerance_seconds": 0.005710147128207609,
+    "note": "arrival and audio gates still use original client monotonic durations"
+  },
+  "measurement_start_taipei": "2026-11-22T20:36:28.634+08:00",
+  "measurement_end_taipei": "2026-11-22T20:39:13.306+08:00",
+  "planned_first_taipei": "2026-11-22T20:36:35.250+08:00",
+  "steady_start_taipei": "2026-11-22T20:36:55.250+08:00",
+  "steady_end_taipei": "2026-11-22T20:38:55.250+08:00",
+  "identity": {
+    "git_commit": "e2bf3bc88e834c8ac0fd7007459a73e1e170572b",
+    "go": "go version go1.26.5 darwin/arm64",
+    "os": "26.6.2",
+    "host": {
+      "machdep.cpu.brand_string": "Apple M2 Pro",
+      "hw.memsize": "34359738368",
+      "hw.logicalcpu": "12"
+    },
+    "prometheus_version": "prometheus, version 3.13.5 (branch: HEAD, revision: f497435984d1ca1d84cda5ed309387ac2eb1f8f6)",
+    "prometheus_sha256": "69a4b723e41f6265e544e19b113fba78652e7095dd9ee93e9f93aad34f0319a9",
+    "binaries": {
+      "asr-worker": "613a110c82cddcb4ee8df00b3b5ea4e93d32747e5940ce5beee930c1ed3fd5eb",
+      "v2-loadgen": "5e308f731622c92208150ce3421f47e9d52da00a1f0d90ce822d3af91fe07bc4",
+      "gateway": "3d33f2ef8a4924401c7b2ee1ef567fe6699351315735bb8d44ba5b5623fd7f9c"
+    },
+    "pcm_sha256": "f51ebd66caf66c5b51d58386ab9611e9653d6b9f34b0c41c810265a150e045d9",
+    "prometheus_config_sha256": "6818a95954310a1908de60e1c2624ffb42183135c9e29b14430dd716d00419a4",
+    "planned_streams": 4,
+    "interval_ns": 5000000000,
+    "sessions": 28
+  }
+}
