@@ -20,7 +20,7 @@ var (
 // 底层没有 error 返回的调用不能通过此包装获得原生故障恢复能力。
 type engine struct {
 	ctx              context.Context          // 原 RPC context，不拥有 cancel。
-	recognizer       *sherpa.OnlineRecognizer // 本场独占，最后释放。
+	recognizer       *sherpa.OnlineRecognizer // 独占模式最后释放；resident 模式借用服务模型。
 	stream           *sherpa.OnlineStream     // 本场独占，先释放。
 	leadingPadded    bool                     // 本段已提交前置 padding，不是原始音频进度。
 	finished         bool                     // 本段已声明输入结束，尾部仍可继续解码。

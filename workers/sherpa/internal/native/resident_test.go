@@ -132,3 +132,60 @@ func TestResidentFactoryErrorAndValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestResidentConcurrentAcquireAndStaleClose(t *testing.T) {
+	m := &ResidentModel{
+		open: func(context.Context) (realasr.SegmentedEngine, error) {
+			return &residentTestStream{close: func() {}}, nil
+		},
+		closeModel: func() {},
+	}
+	const count = 32
+	start := make(chan struct{})
+	results := make(chan realasr.SegmentedEngine, count)
+	errs := make(chan error, count)
+	for i := 0; i < count; i++ {
+		go func() {
+			<-start
+			stream, err := m.OpenStream(context.Background())
+			results <- stream
+			errs <- err
+		}()
+	}
+	close(start)
+	var winner realasr.SegmentedEngine
+	acquired := 0
+	for i := 0; i < count; i++ {
+		if stream := <-results; stream != nil {
+			acquired++
+			winner = stream
+		}
+	}
+	if acquired != 1 {
+		t.Fatal(acquired)
+	}
+	busy := 0
+	for i := 0; i < count; i++ {
+		if err := <-errs; errors.Is(err, ErrResidentBusy) {
+			busy++
+		} else if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if busy != count-1 {
+		t.Fatal(busy)
+	}
+	winner.Close()
+	next, err := m.OpenStream(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	winner.Close()
+	if _, err := m.OpenStream(context.Background()); !errors.Is(err, ErrResidentBusy) {
+		t.Fatal("old Close released the replacement session", err)
+	}
+	next.Close()
+	if err := m.Close(); err != nil {
+		t.Fatal(err)
+	}
+}

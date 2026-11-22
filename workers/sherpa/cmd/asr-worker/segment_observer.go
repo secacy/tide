@@ -25,7 +25,11 @@ func (e *loggedSegmentedEngine) openSegment(initial bool, elapsed time.Duration)
 	if e.resident {
 		event = "segment_observed_created"
 	}
-	e.logger.Info(event, "model_id", e.id, "segment_id", e.segment, "initial", initial, "create_ns", elapsed.Nanoseconds())
+	modelID := e.id
+	if e.resident {
+		modelID = 1
+	}
+	e.logger.Info(event, "model_id", modelID, "session_id", e.id, "segment_id", e.segment, "initial", initial, "create_ns", elapsed.Nanoseconds())
 }
 
 // Accept 观察成功提交给真实 Engine 的原始 float32 样本，不代表解码完成。
@@ -52,7 +56,11 @@ func (e *loggedSegmentedEngine) StartSegment() error {
 	if err == nil {
 		e.openSegment(false, time.Since(start))
 	} else if e.observe {
-		e.logger.Info("stream_creation_failed", "model_id", e.id, "create_ns", time.Since(start).Nanoseconds())
+		modelID := e.id
+		if e.resident {
+			modelID = 1
+		}
+		e.logger.Info("stream_creation_failed", "model_id", modelID, "session_id", e.id, "create_ns", time.Since(start).Nanoseconds())
 	}
 	return err
 }
@@ -65,7 +73,7 @@ func (e *loggedSegmentedEngine) ReleaseSegment() {
 }
 
 // closedSegment 只结束已经成功移交的一份流，重复清理不产生重复事件。
-// engine_close 的耗时包含模型关闭，不能当作纯流释放耗时。
+// 按场模式的 engine_close 耗时包含模型关闭；resident 模式只关闭流。
 func (e *loggedSegmentedEngine) closedSegment(reason string, elapsed time.Duration) {
 	if !e.streamOpen {
 		return
@@ -78,7 +86,11 @@ func (e *loggedSegmentedEngine) closedSegment(reason string, elapsed time.Durati
 		if e.resident {
 			event = "segment_observed_closed"
 		}
-		e.logger.Info(event, "model_id", e.id, "segment_id", e.segment, "reason", reason,
+		modelID := e.id
+		if e.resident {
+			modelID = 1
+		}
+		e.logger.Info(event, "model_id", modelID, "session_id", e.id, "segment_id", e.segment, "reason", reason,
 			"samples", e.samples, "sample_f32le_sha256", hex.EncodeToString(e.sampleHash.Sum(nil)), "release_ns", elapsed.Nanoseconds())
 	}
 	e.streamOpen = false
