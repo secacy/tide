@@ -1,0 +1,1408 @@
+{
+  "identity": {
+    "git_commit": "c346f9dcf2a57d32eae13cda8ef73330eec9dee3",
+    "go": "go version go1.26.5 darwin/arm64",
+    "os": "26.6.2",
+    "host": {
+      "machdep.cpu.brand_string": "Apple M2 Pro",
+      "hw.memsize": "34359738368",
+      "hw.logicalcpu": "12"
+    },
+    "native_build": "/var/folders/p0/px77pwlj1_b5vbqcw6kwzwtw0000gn/T/tide-capacity-real-gcn8rox1/bin/sherpa-worker: go1.26.5\n\tpath\tgithub.com/secacy/tide-artisan/workers/sherpa/cmd/asr-worker\n\tmod\tgithub.com/secacy/tide-artisan/workers/sherpa\t(devel)\t\n\tdep\tgithub.com/beorn7/perks\tv1.0.1\th1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=\n\tdep\tgithub.com/cespare/xxhash/v2\tv2.3.0\th1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=\n\tdep\tgithub.com/k2-fsa/sherpa-onnx-go-macos\tv1.13.8\th1:TQFOntGvoH+L+9HpmKukq6cDag674W7YQr3680KK0Q8=\n\tdep\tgithub.com/munnerz/goautoneg\tv0.0.0-20191010083416-a7dc8b61c822\th1:C3w9PqII01/Oq1c1nUAm88MOHcQC9l5mIlSMApZMrHA=\n\tdep\tgithub.com/prometheus/client_golang\tv1.23.2\th1:Je96obch5RDVy3FDMndoUsjAhG5Edi49h0RJWRi/o0o=\n\tdep\tgithub.com/prometheus/client_model\tv0.6.2\th1:oBsgwpGs7iVziMvrGhE53c/GrLUsZdHnqNwqPLxwZyk=\n\tdep\tgithub.com/prometheus/common\tv0.66.1\th1:h5E0h5/Y8niHc5DlaLlWLArTQI7tMrsfQjHV+d9ZoGs=\n\tdep\tgithub.com/secacy/tide-artisan\tv0.0.0\n\t=>\t../..\t(devel)\t\n\t\n\tdep\tgo.yaml.in/yaml/v2\tv2.4.2\th1:DzmwEr2rDGHl7lsFgAHxmNz/1NlQ7xLIrlN2h5d1eGI=\n\tdep\tgolang.org/x/net\tv0.58.0\th1:ynWG7rqYi4ccpTEuPZ2QGWHktVEM9DMCj9yzDE0Q7To=\n\tdep\tgolang.org/x/sys\tv0.47.0\th1:o7XGOvZQCADBQQ4Y7VNq2dRWQR7JmOUW8Kxx4ZsNgWs=\n\tdep\tgolang.org/x/text\tv0.41.0\th1:vz/seA0lnX87Othu2f/0L24RcgrXD9/YFTSuGjj3rH8=\n\tdep\tgoogle.golang.org/genproto/googleapis/rpc\tv0.0.0-20260526163538-3dc84a4a5aaa\th1:mZHHdPZl0dbGHCflZgAq/Q468DWVFcU2whhB2KAo8fk=\n\tdep\tgoogle.golang.org/grpc\tv1.83.2\th1:EManeRomTObA0BU7I8vXgg/78uE5MJ9M8B39EX2WscU=\n\tdep\tgoogle.golang.org/protobuf\tv1.36.12\th1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=\n\tbuild\t-buildmode=exe\n\tbuild\t-compiler=gc\n\tbuild\tCGO_ENABLED=1\n\tbuild\tCGO_CFLAGS=\n\tbuild\tCGO_CPPFLAGS=\n\tbuild\tCGO_CXXFLAGS=\n\tbuild\tCGO_LDFLAGS=\n\tbuild\tGOARCH=arm64\n\tbuild\tGOOS=darwin\n\tbuild\tGOARM64=v8.0",
+    "prometheus_version": "prometheus, version 3.13.5 (branch: HEAD, revision: f497435984d1ca1d84cda5ed309387ac2eb1f8f6)",
+    "prometheus_sha256": "69a4b723e41f6265e544e19b113fba78652e7095dd9ee93e9f93aad34f0319a9",
+    "prometheus_config_sha256": "6818a95954310a1908de60e1c2624ffb42183135c9e29b14430dd716d00419a4",
+    "input_bytes": 640000,
+    "input_sha256": "f51ebd66caf66c5b51d58386ab9611e9653d6b9f34b0c41c810265a150e045d9",
+    "model_sha256": {
+      "encoder-epoch-99-avg-1.int8.onnx": "8fa764187a261844f859d7143ebaa563af5d10adfece4c18a8f414c88cba2a9b",
+      "joiner-epoch-99-avg-1.int8.onnx": "1ed689c5ed19dbaa725d9d191bb4822b5f4855a39e1ffd28cbc1f340d25b2ee0",
+      "decoder-epoch-99-avg-1.int8.onnx": "1a70c593d71e53f023f5f55b0b4cfff5055abb786ee3992e5f63dc2e273cc4fa",
+      "tokens.txt": "a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da858841d3"
+    },
+    "binaries": {
+      "v2-loadgen": "d80e1a7a45e58540036ea71b16546c7ff6a94b3e3e620fe6393cb4afb68dfee6",
+      "sherpa-worker": "480e55b2905d6aebff79a48cec4516cd1b7fec682eea017d70d59fe4c20135b7",
+      "gateway": "b25ed201a4fa5577cb8f64543f958173edd601f75c7259f3b74dd46d6e6c3c25"
+    },
+    "driver_sha256": "293521f5e52f71f77ab3797db43cacc2feab1a1ca542f4310905f9e24e9c8b2d",
+    "planned_batches": 2,
+    "sessions_per_batch": 12,
+    "interval_seconds": 25
+  },
+  "passed": true,
+  "batches": [
+    {
+      "checks": {
+        "all_attempts_reported": true,
+        "client_and_gateway_agree": true,
+        "initial_idle": true,
+        "final_idle": true,
+        "observed_single_session_at_most": true,
+        "scrape_quality": true,
+        "client_clock_consistency": true,
+        "every_native_event_matched": true,
+        "processes_exited": true,
+        "all_case_checks": true
+      },
+      "passed": true,
+      "planned": 12,
+      "completed": 12,
+      "window": {
+        "start": 1795360472.6592078,
+        "end": 1795360778.1118898,
+        "clock_drift_seconds": 0.007336601265706122,
+        "initial": {
+          "tide_gateway_active_sessions": 0.0,
+          "tide_gateway_v2_audio_buffer_bytes": 0.0,
+          "tide_gateway_v2_audio_buffer_chunks": 0.0,
+          "tide_gateway_v2_result_buffer_entries": 0.0,
+          "tide_loadgen_v2_attempts_total": 0.0
+        },
+        "final": {
+          "tide_gateway_active_sessions": 0.0,
+          "tide_gateway_v2_audio_buffer_bytes": 0.0,
+          "tide_gateway_v2_audio_buffer_chunks": 0.0,
+          "tide_gateway_v2_result_buffer_entries": 0.0,
+          "tide_loadgen_v2_attempts_total": 12.0,
+          "tide_loadgen_v2_completed_total": 12.0,
+          "tide_gateway_v2_sessions_ended_total{outcome=\"completed\"}": 12.0
+        }
+      },
+      "clock_consistency": {
+        "passed": true,
+        "batch_drift_seconds": 0.007336601265706122,
+        "tolerance_seconds": 0.008336601265706123,
+        "max_difference_seconds": 0.006804292,
+        "invalid_sessions": []
+      },
+      "scrape_gap_seconds": {
+        "gateway": 2.004999876022339,
+        "loadgen": 2.0219998359680176,
+        "worker": 2.002000093460083
+      },
+      "activity_evaluations": {
+        "0.0": 66,
+        "1.0": 240
+      },
+      "worker_rss_samples": 153,
+      "worker_rss_initial_bytes": 20250624.0,
+      "worker_rss_sampled_max_bytes": 669974528.0,
+      "worker_rss_last_idle_bytes": 649494528.0,
+      "timings": {
+        "first_text_ms": {
+          "samples": 12,
+          "min": 1029.78275,
+          "median": 1032.5544585,
+          "max": 1041.6989999999998
+        },
+        "tail_ms": {
+          "samples": 12,
+          "min": 37.007125,
+          "median": 48.1869585,
+          "max": 55.033166
+        },
+        "load_ms": {
+          "samples": 12,
+          "min": 533.701292,
+          "median": 557.3763544999999,
+          "max": 646.372625
+        },
+        "close_ms": {
+          "samples": 12,
+          "min": 5.146584,
+          "median": 6.3963745,
+          "max": 6.847542
+        },
+        "audio_write_lag_ms": {
+          "samples": 12,
+          "min": 2.2694159999999997,
+          "median": 3.2145415,
+          "max": 10.861958999999999
+        },
+        "arrival_lag_ms": {
+          "samples": 12,
+          "min": 0.420583,
+          "median": 1.1734584999999997,
+          "max": 1.6707079999999999
+        }
+      },
+      "cases": [
+        {
+          "client": {
+            "session": 1,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:14:38.987854Z",
+            "started_at": "2026-11-22T15:14:38.988467Z",
+            "run_started_at": "2026-11-22T15:14:38.988652Z",
+            "finished_at": "2026-11-22T15:14:59.03841Z",
+            "start_lag_seconds": 0.000420583,
+            "first_text_seconds": 1.041699,
+            "end_to_completed_seconds": 0.042805042,
+            "max_audio_write_lag_seconds": 0.0024505,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:14:39.641015+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 1,
+              "load_ms": 646.372625
+            },
+            {
+              "time": "2026-11-22T23:14:59.037861+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 1,
+              "close_ms": 6.519083
+            }
+          ],
+          "load_ms": 646.372625,
+          "close_ms": 6.519083,
+          "first_gateway_idle_scrape": 1795360500.196,
+          "active_worker_rss_max_bytes": 549535744.0,
+          "idle_worker_rss_last_bytes": 546029568.0
+        },
+        {
+          "client": {
+            "session": 2,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:15:03.987854Z",
+            "started_at": "2026-11-22T15:15:03.989213Z",
+            "run_started_at": "2026-11-22T15:15:03.989589Z",
+            "finished_at": "2026-11-22T15:15:24.030098Z",
+            "start_lag_seconds": 0.000565917,
+            "first_text_seconds": 1.030549583,
+            "end_to_completed_seconds": 0.037007125,
+            "max_audio_write_lag_seconds": 0.002940042,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:15:04.543907+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 2,
+              "load_ms": 552.1995
+            },
+            {
+              "time": "2026-11-22T23:15:24.029694+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 2,
+              "close_ms": 5.507792
+            }
+          ],
+          "load_ms": 552.1995,
+          "close_ms": 5.507792,
+          "first_gateway_idle_scrape": 1795360524.199,
+          "active_worker_rss_max_bytes": 564084736.0,
+          "idle_worker_rss_last_bytes": 536608768.0
+        },
+        {
+          "client": {
+            "session": 3,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:15:28.987854Z",
+            "started_at": "2026-11-22T15:15:28.990424Z",
+            "run_started_at": "2026-11-22T15:15:28.990817Z",
+            "finished_at": "2026-11-22T15:15:49.042484Z",
+            "start_lag_seconds": 0.00117525,
+            "first_text_seconds": 1.032488792,
+            "end_to_completed_seconds": 0.048587125,
+            "max_audio_write_lag_seconds": 0.002269416,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:15:29.561505+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 3,
+              "load_ms": 568.660916
+            },
+            {
+              "time": "2026-11-22T23:15:49.04151+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 3,
+              "close_ms": 6.081583
+            }
+          ],
+          "load_ms": 568.660916,
+          "close_ms": 6.081583,
+          "first_gateway_idle_scrape": 1795360550.199,
+          "active_worker_rss_max_bytes": 654655488.0,
+          "idle_worker_rss_last_bytes": 654704640.0
+        },
+        {
+          "client": {
+            "session": 4,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:15:53.987854Z",
+            "started_at": "2026-11-22T15:15:53.991038Z",
+            "run_started_at": "2026-11-22T15:15:53.991413Z",
+            "finished_at": "2026-11-22T15:16:14.044653Z",
+            "start_lag_seconds": 0.001188375,
+            "first_text_seconds": 1.03358275,
+            "end_to_completed_seconds": 0.049373292,
+            "max_audio_write_lag_seconds": 0.004912334,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:15:54.569159+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 4,
+              "load_ms": 575.599583
+            },
+            {
+              "time": "2026-11-22T23:16:14.043718+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 4,
+              "close_ms": 6.769833
+            }
+          ],
+          "load_ms": 575.599583,
+          "close_ms": 6.769833,
+          "first_gateway_idle_scrape": 1795360574.199,
+          "active_worker_rss_max_bytes": 663273472.0,
+          "idle_worker_rss_last_bytes": 663273472.0
+        },
+        {
+          "client": {
+            "session": 5,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:16:18.987854Z",
+            "started_at": "2026-11-22T15:16:18.991625Z",
+            "run_started_at": "2026-11-22T15:16:18.992266Z",
+            "finished_at": "2026-11-22T15:16:39.044175Z",
+            "start_lag_seconds": 0.001174667,
+            "first_text_seconds": 1.02978275,
+            "end_to_completed_seconds": 0.047717292,
+            "max_audio_write_lag_seconds": 0.006165875,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:16:19.527764+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 5,
+              "load_ms": 533.701292
+            },
+            {
+              "time": "2026-11-22T23:16:39.043507+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 5,
+              "close_ms": 6.204041
+            }
+          ],
+          "load_ms": 533.701292,
+          "close_ms": 6.204041,
+          "first_gateway_idle_scrape": 1795360600.201,
+          "active_worker_rss_max_bytes": 663732224.0,
+          "idle_worker_rss_last_bytes": 631275520.0
+        },
+        {
+          "client": {
+            "session": 6,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:16:43.987854Z",
+            "started_at": "2026-11-22T15:16:43.992304Z",
+            "run_started_at": "2026-11-22T15:16:43.992658Z",
+            "finished_at": "2026-11-22T15:17:04.044142Z",
+            "start_lag_seconds": 0.001251708,
+            "first_text_seconds": 1.031434084,
+            "end_to_completed_seconds": 0.047786792,
+            "max_audio_write_lag_seconds": 0.003078167,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:16:44.547784+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 6,
+              "load_ms": 553.16125
+            },
+            {
+              "time": "2026-11-22T23:17:04.043279+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 6,
+              "close_ms": 6.608167
+            }
+          ],
+          "load_ms": 553.16125,
+          "close_ms": 6.608167,
+          "first_gateway_idle_scrape": 1795360624.201,
+          "active_worker_rss_max_bytes": 668205056.0,
+          "idle_worker_rss_last_bytes": 668155904.0
+        },
+        {
+          "client": {
+            "session": 7,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:17:08.987854Z",
+            "started_at": "2026-11-22T15:17:08.992936Z",
+            "run_started_at": "2026-11-22T15:17:08.993389Z",
+            "finished_at": "2026-11-22T15:17:29.049686Z",
+            "start_lag_seconds": 0.001283125,
+            "first_text_seconds": 1.032620125,
+            "end_to_completed_seconds": 0.049903875,
+            "max_audio_write_lag_seconds": 0.00262875,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:17:09.540432+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 7,
+              "load_ms": 542.5195
+            },
+            {
+              "time": "2026-11-22T23:17:29.048895+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 7,
+              "close_ms": 6.690541
+            }
+          ],
+          "load_ms": 542.5195,
+          "close_ms": 6.690541,
+          "first_gateway_idle_scrape": 1795360650.202,
+          "active_worker_rss_max_bytes": 656703488.0,
+          "idle_worker_rss_last_bytes": 656588800.0
+        },
+        {
+          "client": {
+            "session": 8,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:17:33.987854Z",
+            "started_at": "2026-11-22T15:17:33.993426Z",
+            "run_started_at": "2026-11-22T15:17:33.99388Z",
+            "finished_at": "2026-11-22T15:17:54.04953Z",
+            "start_lag_seconds": 0.00117225,
+            "first_text_seconds": 1.034482,
+            "end_to_completed_seconds": 0.050798125,
+            "max_audio_write_lag_seconds": 0.005015708,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:17:34.554711+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 8,
+              "load_ms": 557.831
+            },
+            {
+              "time": "2026-11-22T23:17:54.048865+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 8,
+              "close_ms": 6.847542
+            }
+          ],
+          "load_ms": 557.831,
+          "close_ms": 6.847542,
+          "first_gateway_idle_scrape": 1795360674.202,
+          "active_worker_rss_max_bytes": 669597696.0,
+          "idle_worker_rss_last_bytes": 654114816.0
+        },
+        {
+          "client": {
+            "session": 9,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:17:58.987854Z",
+            "started_at": "2026-11-22T15:17:58.99397Z",
+            "run_started_at": "2026-11-22T15:17:58.994171Z",
+            "finished_at": "2026-11-22T15:18:19.035336Z",
+            "start_lag_seconds": 0.001115083,
+            "first_text_seconds": 1.030891625,
+            "end_to_completed_seconds": 0.038016583,
+            "max_audio_write_lag_seconds": 0.003350916,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:17:59.552426+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 9,
+              "load_ms": 556.921709
+            },
+            {
+              "time": "2026-11-22T23:18:19.034757+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 9,
+              "close_ms": 5.146584
+            }
+          ],
+          "load_ms": 556.921709,
+          "close_ms": 5.146584,
+          "first_gateway_idle_scrape": 1795360700.202,
+          "active_worker_rss_max_bytes": 669646848.0,
+          "idle_worker_rss_last_bytes": 656736256.0
+        },
+        {
+          "client": {
+            "session": 10,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:18:23.987854Z",
+            "started_at": "2026-11-22T15:18:23.994479Z",
+            "run_started_at": "2026-11-22T15:18:23.994931Z",
+            "finished_at": "2026-11-22T15:18:44.0423Z",
+            "start_lag_seconds": 0.0010225,
+            "first_text_seconds": 1.032986917,
+            "end_to_completed_seconds": 0.043036834,
+            "max_audio_write_lag_seconds": 0.007795417,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:18:24.551849+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 10,
+              "load_ms": 554.346292
+            },
+            {
+              "time": "2026-11-22T23:18:44.041825+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 10,
+              "close_ms": 6.273666
+            }
+          ],
+          "load_ms": 554.346292,
+          "close_ms": 6.273666,
+          "first_gateway_idle_scrape": 1795360724.203,
+          "active_worker_rss_max_bytes": 669974528.0,
+          "idle_worker_rss_last_bytes": 552976384.0
+        },
+        {
+          "client": {
+            "session": 11,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:18:48.987854Z",
+            "started_at": "2026-11-22T15:18:48.995227Z",
+            "run_started_at": "2026-11-22T15:18:48.995753Z",
+            "finished_at": "2026-11-22T15:19:09.04835Z",
+            "start_lag_seconds": 0.001169583,
+            "first_text_seconds": 1.0342435,
+            "end_to_completed_seconds": 0.048802167,
+            "max_audio_write_lag_seconds": 0.010861959,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:18:49.573854+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 11,
+              "load_ms": 576.062792
+            },
+            {
+              "time": "2026-11-22T23:19:09.047723+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 11,
+              "close_ms": 5.914708
+            }
+          ],
+          "load_ms": 576.062792,
+          "close_ms": 5.914708,
+          "first_gateway_idle_scrape": 1795360750.204,
+          "active_worker_rss_max_bytes": 598687744.0,
+          "idle_worker_rss_last_bytes": 587923456.0
+        },
+        {
+          "client": {
+            "session": 12,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:19:13.987854Z",
+            "started_at": "2026-11-22T15:19:13.996329Z",
+            "run_started_at": "2026-11-22T15:19:13.996717Z",
+            "finished_at": "2026-11-22T15:19:34.054861Z",
+            "start_lag_seconds": 0.001670708,
+            "first_text_seconds": 1.032302541,
+            "end_to_completed_seconds": 0.055033166,
+            "max_audio_write_lag_seconds": 0.002578416,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:19:14.556763+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 12,
+              "load_ms": 558.277167
+            },
+            {
+              "time": "2026-11-22T23:19:34.054163+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 12,
+              "close_ms": 6.624125
+            }
+          ],
+          "load_ms": 558.277167,
+          "close_ms": 6.624125,
+          "first_gateway_idle_scrape": 1795360774.204,
+          "active_worker_rss_max_bytes": 664977408.0,
+          "idle_worker_rss_last_bytes": 649494528.0
+        }
+      ]
+    },
+    {
+      "checks": {
+        "all_attempts_reported": true,
+        "client_and_gateway_agree": true,
+        "initial_idle": true,
+        "final_idle": true,
+        "observed_single_session_at_most": true,
+        "scrape_quality": true,
+        "client_clock_consistency": true,
+        "every_native_event_matched": true,
+        "processes_exited": true,
+        "all_case_checks": true
+      },
+      "passed": true,
+      "planned": 12,
+      "completed": 12,
+      "window": {
+        "start": 1795360796.649376,
+        "end": 1795361103.577954,
+        "clock_drift_seconds": 0.007376805355306715,
+        "initial": {
+          "tide_gateway_active_sessions": 0.0,
+          "tide_gateway_v2_audio_buffer_bytes": 0.0,
+          "tide_gateway_v2_audio_buffer_chunks": 0.0,
+          "tide_gateway_v2_result_buffer_entries": 0.0,
+          "tide_loadgen_v2_attempts_total": 0.0
+        },
+        "final": {
+          "tide_gateway_active_sessions": 0.0,
+          "tide_gateway_v2_audio_buffer_bytes": 0.0,
+          "tide_gateway_v2_audio_buffer_chunks": 0.0,
+          "tide_gateway_v2_result_buffer_entries": 0.0,
+          "tide_loadgen_v2_attempts_total": 12.0,
+          "tide_loadgen_v2_completed_total": 12.0,
+          "tide_gateway_v2_sessions_ended_total{outcome=\"completed\"}": 12.0
+        }
+      },
+      "clock_consistency": {
+        "passed": true,
+        "batch_drift_seconds": 0.007376805355306715,
+        "tolerance_seconds": 0.008376805355306716,
+        "max_difference_seconds": 0.006804833,
+        "invalid_sessions": []
+      },
+      "scrape_gap_seconds": {
+        "gateway": 2.003000020980835,
+        "loadgen": 2.002000093460083,
+        "worker": 2.002000093460083
+      },
+      "activity_evaluations": {
+        "0.0": 67,
+        "1.0": 240
+      },
+      "worker_rss_samples": 154,
+      "worker_rss_initial_bytes": 19447808.0,
+      "worker_rss_sampled_max_bytes": 663699456.0,
+      "worker_rss_last_idle_bytes": 601784320.0,
+      "timings": {
+        "first_text_ms": {
+          "samples": 12,
+          "min": 1020.732583,
+          "median": 1030.8876249999998,
+          "max": 1034.877708
+        },
+        "tail_ms": {
+          "samples": 12,
+          "min": 27.548208000000002,
+          "median": 44.62489600000001,
+          "max": 52.793082999999996
+        },
+        "load_ms": {
+          "samples": 12,
+          "min": 520.70025,
+          "median": 573.6594375,
+          "max": 600.158875
+        },
+        "close_ms": {
+          "samples": 12,
+          "min": 4.444,
+          "median": 6.4422915,
+          "max": 7.701083
+        },
+        "audio_write_lag_ms": {
+          "samples": 12,
+          "min": 1.421458,
+          "median": 2.657396,
+          "max": 21.420792000000002
+        },
+        "arrival_lag_ms": {
+          "samples": 12,
+          "min": 0.815,
+          "median": 1.1176875000000002,
+          "max": 1.429167
+        }
+      },
+      "cases": [
+        {
+          "client": {
+            "session": 1,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:20:04.447324Z",
+            "started_at": "2026-11-22T15:20:04.448788Z",
+            "run_started_at": "2026-11-22T15:20:04.449223Z",
+            "finished_at": "2026-11-22T15:20:24.508773Z",
+            "start_lag_seconds": 0.001271375,
+            "first_text_seconds": 1.034877708,
+            "end_to_completed_seconds": 0.052793083,
+            "max_audio_write_lag_seconds": 0.002001584,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:20:05.051057+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 1,
+              "load_ms": 597.222
+            },
+            {
+              "time": "2026-11-22T23:20:24.507904+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 1,
+              "close_ms": 7.014583
+            }
+          ],
+          "load_ms": 597.222,
+          "close_ms": 7.014583,
+          "first_gateway_idle_scrape": 1795360826.195,
+          "active_worker_rss_max_bytes": 475348992.0,
+          "idle_worker_rss_last_bytes": 462422016.0
+        },
+        {
+          "client": {
+            "session": 2,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:20:29.447324Z",
+            "started_at": "2026-11-22T15:20:29.449314Z",
+            "run_started_at": "2026-11-22T15:20:29.449595Z",
+            "finished_at": "2026-11-22T15:20:49.492353Z",
+            "start_lag_seconds": 0.001196208,
+            "first_text_seconds": 1.03114225,
+            "end_to_completed_seconds": 0.03950075,
+            "max_audio_write_lag_seconds": 0.002721792,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:20:30.030162+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 2,
+              "load_ms": 578.5295
+            },
+            {
+              "time": "2026-11-22T23:20:49.4919+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 2,
+              "close_ms": 4.9935
+            }
+          ],
+          "load_ms": 578.5295,
+          "close_ms": 4.9935,
+          "first_gateway_idle_scrape": 1795360850.195,
+          "active_worker_rss_max_bytes": 601866240.0,
+          "idle_worker_rss_last_bytes": 602341376.0
+        },
+        {
+          "client": {
+            "session": 3,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:20:54.447324Z",
+            "started_at": "2026-11-22T15:20:54.449831Z",
+            "run_started_at": "2026-11-22T15:20:54.450224Z",
+            "finished_at": "2026-11-22T15:21:14.498925Z",
+            "start_lag_seconds": 0.001112333,
+            "first_text_seconds": 1.032641417,
+            "end_to_completed_seconds": 0.044412042,
+            "max_audio_write_lag_seconds": 0.002593,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:20:54.986032+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 3,
+              "load_ms": 532.770667
+            },
+            {
+              "time": "2026-11-22T23:21:14.497559+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 3,
+              "close_ms": 6.676084
+            }
+          ],
+          "load_ms": 532.770667,
+          "close_ms": 6.676084,
+          "first_gateway_idle_scrape": 1795360876.198,
+          "active_worker_rss_max_bytes": 609714176.0,
+          "idle_worker_rss_last_bytes": 596869120.0
+        },
+        {
+          "client": {
+            "session": 4,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:21:19.447324Z",
+            "started_at": "2026-11-22T15:21:19.450416Z",
+            "run_started_at": "2026-11-22T15:21:19.450588Z",
+            "finished_at": "2026-11-22T15:21:39.499202Z",
+            "start_lag_seconds": 0.001095958,
+            "first_text_seconds": 1.031944208,
+            "end_to_completed_seconds": 0.04457375,
+            "max_audio_write_lag_seconds": 0.001749416,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:21:20.031965+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 4,
+              "load_ms": 579.767167
+            },
+            {
+              "time": "2026-11-22T23:21:39.498574+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 4,
+              "close_ms": 6.504833
+            }
+          ],
+          "load_ms": 579.767167,
+          "close_ms": 6.504833,
+          "first_gateway_idle_scrape": 1795360900.198,
+          "active_worker_rss_max_bytes": 619085824.0,
+          "idle_worker_rss_last_bytes": 615727104.0
+        },
+        {
+          "client": {
+            "session": 5,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:21:44.447324Z",
+            "started_at": "2026-11-22T15:21:44.451015Z",
+            "run_started_at": "2026-11-22T15:21:44.451191Z",
+            "finished_at": "2026-11-22T15:22:04.498546Z",
+            "start_lag_seconds": 0.001093542,
+            "first_text_seconds": 1.030960292,
+            "end_to_completed_seconds": 0.043881792,
+            "max_audio_write_lag_seconds": 0.003547958,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:21:45.005092+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 5,
+              "load_ms": 552.241209
+            },
+            {
+              "time": "2026-11-22T23:22:04.497938+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 5,
+              "close_ms": 6.115959
+            }
+          ],
+          "load_ms": 552.241209,
+          "close_ms": 6.115959,
+          "first_gateway_idle_scrape": 1795360926.199,
+          "active_worker_rss_max_bytes": 622837760.0,
+          "idle_worker_rss_last_bytes": 611106816.0
+        },
+        {
+          "client": {
+            "session": 6,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:22:09.447324Z",
+            "started_at": "2026-11-22T15:22:09.451641Z",
+            "run_started_at": "2026-11-22T15:22:09.451942Z",
+            "finished_at": "2026-11-22T15:22:29.504479Z",
+            "start_lag_seconds": 0.00111825,
+            "first_text_seconds": 1.030755792,
+            "end_to_completed_seconds": 0.048718208,
+            "max_audio_write_lag_seconds": 0.00381725,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:22:10.024902+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 6,
+              "load_ms": 570.998416
+            },
+            {
+              "time": "2026-11-22T23:22:29.503766+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 6,
+              "close_ms": 6.4425
+            }
+          ],
+          "load_ms": 570.998416,
+          "close_ms": 6.4425,
+          "first_gateway_idle_scrape": 1795360950.199,
+          "active_worker_rss_max_bytes": 616906752.0,
+          "idle_worker_rss_last_bytes": 598884352.0
+        },
+        {
+          "client": {
+            "session": 7,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:22:34.447324Z",
+            "started_at": "2026-11-22T15:22:34.451938Z",
+            "run_started_at": "2026-11-22T15:22:34.452147Z",
+            "finished_at": "2026-11-22T15:22:54.500715Z",
+            "start_lag_seconds": 0.000815,
+            "first_text_seconds": 1.020732583,
+            "end_to_completed_seconds": 0.045614417,
+            "max_audio_write_lag_seconds": 0.019515084,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:22:34.973911+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 7,
+              "load_ms": 520.70025
+            },
+            {
+              "time": "2026-11-22T23:22:54.499883+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 7,
+              "close_ms": 6.324708
+            }
+          ],
+          "load_ms": 520.70025,
+          "close_ms": 6.324708,
+          "first_gateway_idle_scrape": 1795360976.2,
+          "active_worker_rss_max_bytes": 647053312.0,
+          "idle_worker_rss_last_bytes": 646594560.0
+        },
+        {
+          "client": {
+            "session": 8,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:22:59.447324Z",
+            "started_at": "2026-11-22T15:22:59.452876Z",
+            "run_started_at": "2026-11-22T15:22:59.45332Z",
+            "finished_at": "2026-11-22T15:23:19.503096Z",
+            "start_lag_seconds": 0.001151417,
+            "first_text_seconds": 1.026937708,
+            "end_to_completed_seconds": 0.045624417,
+            "max_audio_write_lag_seconds": 0.021420792,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:22:59.996855+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 8,
+              "load_ms": 541.1935
+            },
+            {
+              "time": "2026-11-22T23:23:19.502482+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 8,
+              "close_ms": 7.144875
+            }
+          ],
+          "load_ms": 541.1935,
+          "close_ms": 7.144875,
+          "first_gateway_idle_scrape": 1795361000.2,
+          "active_worker_rss_max_bytes": 654016512.0,
+          "idle_worker_rss_last_bytes": 629555200.0
+        },
+        {
+          "client": {
+            "session": 9,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:23:24.447324Z",
+            "started_at": "2026-11-22T15:23:24.453443Z",
+            "run_started_at": "2026-11-22T15:23:24.45367Z",
+            "finished_at": "2026-11-22T15:23:44.501627Z",
+            "start_lag_seconds": 0.001117125,
+            "first_text_seconds": 1.030814958,
+            "end_to_completed_seconds": 0.044676042,
+            "max_audio_write_lag_seconds": 0.001421458,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:23:25.031539+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 9,
+              "load_ms": 576.320459
+            },
+            {
+              "time": "2026-11-22T23:23:44.501111+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 9,
+              "close_ms": 7.701083
+            }
+          ],
+          "load_ms": 576.320459,
+          "close_ms": 7.701083,
+          "first_gateway_idle_scrape": 1795361026.201,
+          "active_worker_rss_max_bytes": 662994944.0,
+          "idle_worker_rss_last_bytes": 647512064.0
+        },
+        {
+          "client": {
+            "session": 10,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:23:49.447324Z",
+            "started_at": "2026-11-22T15:23:49.45407Z",
+            "run_started_at": "2026-11-22T15:23:49.45434Z",
+            "finished_at": "2026-11-22T15:24:09.50319Z",
+            "start_lag_seconds": 0.001143625,
+            "first_text_seconds": 1.031501042,
+            "end_to_completed_seconds": 0.045519041,
+            "max_audio_write_lag_seconds": 0.002466,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:23:50.013863+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 10,
+              "load_ms": 557.988709
+            },
+            {
+              "time": "2026-11-22T23:24:09.50271+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 10,
+              "close_ms": 6.442083
+            }
+          ],
+          "load_ms": 557.988709,
+          "close_ms": 6.442083,
+          "first_gateway_idle_scrape": 1795361050.202,
+          "active_worker_rss_max_bytes": 660815872.0,
+          "idle_worker_rss_last_bytes": 632520704.0
+        },
+        {
+          "client": {
+            "session": 11,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:24:14.447324Z",
+            "started_at": "2026-11-22T15:24:14.454548Z",
+            "run_started_at": "2026-11-22T15:24:14.455007Z",
+            "finished_at": "2026-11-22T15:24:34.48568Z",
+            "start_lag_seconds": 0.001020375,
+            "first_text_seconds": 1.027525791,
+            "end_to_completed_seconds": 0.027548208,
+            "max_audio_write_lag_seconds": 0.002362625,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:24:15.056631+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 11,
+              "load_ms": 600.158875
+            },
+            {
+              "time": "2026-11-22T23:24:34.485338+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 11,
+              "close_ms": 4.444
+            }
+          ],
+          "load_ms": 600.158875,
+          "close_ms": 4.444,
+          "first_gateway_idle_scrape": 1795361076.203,
+          "active_worker_rss_max_bytes": 663699456.0,
+          "idle_worker_rss_last_bytes": 558596096.0
+        },
+        {
+          "client": {
+            "session": 12,
+            "outcome": "completed",
+            "planned_start_at": "2026-11-22T15:24:39.447324Z",
+            "started_at": "2026-11-22T15:24:39.455558Z",
+            "run_started_at": "2026-11-22T15:24:39.455865Z",
+            "finished_at": "2026-11-22T15:24:59.488092Z",
+            "start_lag_seconds": 0.001429167,
+            "first_text_seconds": 1.023506291,
+            "end_to_completed_seconds": 0.028948709,
+            "max_audio_write_lag_seconds": 0.0031915,
+            "audio_write_samples": 200,
+            "final_offset": 640000,
+            "resume_attempts": 0,
+            "resumes": 0
+          },
+          "checks": {
+            "scheduled_nonoverlap": true,
+            "complete_input": true,
+            "first_text": true,
+            "tail": true,
+            "audio_pacing": true,
+            "model_lifecycle": true,
+            "gateway_idle_after_close": true,
+            "worker_rss_observed": true
+          },
+          "native_events": [
+            {
+              "time": "2026-11-22T23:24:40.051042+08:00",
+              "level": "INFO",
+              "msg": "model_created",
+              "model_id": 12,
+              "load_ms": 593.53975
+            },
+            {
+              "time": "2026-11-22T23:24:59.487766+08:00",
+              "level": "INFO",
+              "msg": "engine_closed",
+              "model_id": 12,
+              "close_ms": 4.662125
+            }
+          ],
+          "load_ms": 593.53975,
+          "close_ms": 4.662125,
+          "first_gateway_idle_scrape": 1795361100.202,
+          "active_worker_rss_max_bytes": 613040128.0,
+          "idle_worker_rss_last_bytes": 601784320.0
+        }
+      ]
+    }
+  ]
+}
