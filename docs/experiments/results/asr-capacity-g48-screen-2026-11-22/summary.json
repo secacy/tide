@@ -1,0 +1,77 @@
+{
+  "checks": {
+    "all_attempts_accounted": true,
+    "planned_slots": true,
+    "client_time_consistency": true,
+    "steady_membership": true,
+    "arrival_on_time": true,
+    "audio_on_time": true,
+    "full_completion": true,
+    "completion_counters_agree": true,
+    "latency": true,
+    "scrape_quality": true,
+    "initial_idle": true,
+    "natural_idle": true
+  },
+  "passed": true,
+  "measurement_start": 1795358744.569773,
+  "measurement_end": 1795358913.632545,
+  "planned_first": 1795358751.023475,
+  "steady_start": 1795358771.023475,
+  "steady_end": 1795358891.023475,
+  "warmup_count": 48,
+  "steady_count": 288,
+  "total_rows": 336,
+  "warmup_completed": 48,
+  "steady_completed": 288,
+  "steady_first_text_p95_seconds": 0.406481541,
+  "steady_tail_p95_seconds": 0.002713916,
+  "max_audio_write_lag_seconds": 0.020237625,
+  "max_arrival_lag_seconds": 0.001968056,
+  "steady_gateway_active_samples": {
+    "47": 1,
+    "48": 113,
+    "49": 6
+  },
+  "steady_resource": {
+    "gateway": {
+      "max_rss_bytes": 36257792.0,
+      "avg_cores": 0.15621100000000002
+    },
+    "loadgen": {
+      "max_rss_bytes": 26492928.0,
+      "avg_cores": 0.13301055462184874
+    },
+    "worker": {
+      "max_rss_bytes": 25542656.0,
+      "avg_cores": 0.054669554621848734
+    }
+  },
+  "reported_gateway_completed": 336.0,
+  "reported_client_completed": 336.0,
+  "initial_metrics": {
+    "tide_gateway_active_sessions": 0.0,
+    "tide_loadgen_v2_attempts_total": 0.0
+  },
+  "reaped_metrics": {
+    "tide_gateway_active_sessions": 0.0,
+    "tide_gateway_v2_audio_buffer_bytes": 0.0,
+    "tide_gateway_v2_audio_buffer_chunks": 0.0,
+    "tide_gateway_v2_result_buffer_entries": 0.0
+  },
+  "max_scrape_gap_seconds": {
+    "gateway": 2.003000020980835,
+    "loadgen": 2.00600004196167,
+    "worker": 2.003999948501587
+  },
+  "raw_clock_drift_seconds": 0.004058369609992951,
+  "clock_consistency": {
+    "passed": true,
+    "batch_drift_seconds": 0.004058369609992951,
+    "tolerance_seconds": 0.005058369609992951,
+    "max_difference_seconds": 0.0035491539999999997,
+    "invalid_sessions": []
+  },
+  "client_exit_code": 0,
+  "report_visible_at": 1795358910.6309881
+}
