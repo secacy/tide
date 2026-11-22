@@ -1,0 +1,122 @@
+{
+  "identity": {
+    "revision": "ff405d0e13f94a84c513e7c61fbd8e733fc7eada",
+    "go": "go version go1.26.5 darwin/arm64",
+    "os": "26.6.2",
+    "hardware": {
+      "machdep.cpu.brand_string": "Apple M2 Pro",
+      "hw.memsize": "34359738368",
+      "hw.logicalcpu": "12"
+    },
+    "artifact_sha256": {
+      "asr-worker": "1e8a2b738c9cfe8b2d758863918717f2b821b9da08d01e77daca136c57c06081",
+      "gateway": "44d57e9a4f002cf0a9e9058aa269857383b3e8456b49a268f0dbaefc81c61003",
+      "v2-loadgen": "9c2726c684d80e7104b6573e8405fb42a2eab6a8ba77c7b7c0f93c5dbe5d2c4d",
+      "sherpa-worker": "337d668a6a4efe98bb9d25f721f76197907e867be671985d3d706ae268d875f6"
+    },
+    "input_bytes": 640000,
+    "input_sha256": "f51ebd66caf66c5b51d58386ab9611e9653d6b9f34b0c41c810265a150e045d9",
+    "prometheus_versions": "prometheus, version 3.13.5 (branch: HEAD, revision: f497435984d1ca1d84cda5ed309387ac2eb1f8f6)",
+    "model_sha256": {
+      "encoder-epoch-99-avg-1.int8.onnx": "8fa764187a261844f859d7143ebaa563af5d10adfece4c18a8f414c88cba2a9b",
+      "joiner-epoch-99-avg-1.int8.onnx": "1ed689c5ed19dbaa725d9d191bb4822b5f4855a39e1ffd28cbc1f340d25b2ee0",
+      "decoder-epoch-99-avg-1.int8.onnx": "1a70c593d71e53f023f5f55b0b4cfff5055abb786ee3992e5f63dc2e273cc4fa",
+      "tokens.txt": "a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da858841d3"
+    }
+  },
+  "cases": {
+    "G0": {
+      "window_start": 1795350406.598315,
+      "window_end": 1795350433.4475431,
+      "report": {
+        "session": 1,
+        "outcome": "completed",
+        "first_text_seconds": 0.407272417,
+        "end_to_completed_seconds": 0.001114292,
+        "max_audio_write_lag_seconds": 0.005186083,
+        "audio_write_samples": 200,
+        "final_offset": 640000,
+        "resume_attempts": 0,
+        "resumes": 0
+      },
+      "actual_scrape_max_gap_seconds": {
+        "gateway": 2.001999855041504,
+        "loadgen": 2.0,
+        "worker": 2.0
+      },
+      "gateway_post": {
+        "tide_gateway_active_sessions": 0.0,
+        "tide_gateway_v2_audio_buffer_bytes": 0.0,
+        "tide_gateway_v2_audio_buffer_chunks": 0.0,
+        "tide_gateway_v2_result_buffer_entries": 0.0
+      },
+      "model_events": [],
+      "checks": {
+        "completed": true,
+        "first_text": true,
+        "tail": true,
+        "audio_pacing": true,
+        "all_targets_up": true,
+        "idle": true,
+        "model_released": true
+      },
+      "passed": true,
+      "window_start_taipei": "2026-11-22T20:26:46.598+08:00",
+      "window_end_taipei": "2026-11-22T20:27:13.447+08:00"
+    },
+    "R0": {
+      "window_start": 1795350450.535014,
+      "window_end": 1795350478.931645,
+      "report": {
+        "session": 1,
+        "outcome": "completed",
+        "first_text_seconds": 1.040978417,
+        "end_to_completed_seconds": 0.059022458,
+        "max_audio_write_lag_seconds": 0.004666541,
+        "audio_write_samples": 200,
+        "final_offset": 640000,
+        "resume_attempts": 0,
+        "resumes": 0
+      },
+      "actual_scrape_max_gap_seconds": {
+        "gateway": 2.001999855041504,
+        "loadgen": 2.0,
+        "worker": 2.0
+      },
+      "gateway_post": {
+        "tide_gateway_active_sessions": 0.0,
+        "tide_gateway_v2_audio_buffer_bytes": 0.0,
+        "tide_gateway_v2_audio_buffer_chunks": 0.0,
+        "tide_gateway_v2_result_buffer_entries": 0.0
+      },
+      "model_events": [
+        {
+          "time": "2026-11-22T20:27:37.062499+08:00",
+          "level": "INFO",
+          "msg": "model_created",
+          "model_id": 1,
+          "load_ms": 668.914375
+        },
+        {
+          "time": "2026-11-22T20:27:56.453476+08:00",
+          "level": "INFO",
+          "msg": "engine_closed",
+          "model_id": 1,
+          "close_ms": 21.500791
+        }
+      ],
+      "checks": {
+        "completed": true,
+        "first_text": true,
+        "tail": true,
+        "audio_pacing": true,
+        "all_targets_up": true,
+        "idle": true,
+        "model_released": true
+      },
+      "passed": true,
+      "window_start_taipei": "2026-11-22T20:27:30.535+08:00",
+      "window_end_taipei": "2026-11-22T20:27:58.931+08:00"
+    }
+  }
+}

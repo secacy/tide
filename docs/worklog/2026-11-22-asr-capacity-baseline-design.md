@@ -1,6 +1,6 @@
 # ASR 容量基线：网关转发与真实模型
 
-日期：2026-11-22（Asia/Taipei）。设计参照 `ca661eb`。[Grafana 验收](2026-11-22-grafana-acceptance.md)已建立观测链路。本步先登记[实验条件与判据](../experiments/asr-capacity-baseline.md)，随后各做一次校准。正式容量扫档和共享模型对照单列。
+日期：2026-11-22（Asia/Taipei）。设计参照 `ca661eb`。[Grafana 验收](2026-11-22-grafana-acceptance.md)已建立观测链路。本步先登记[实验条件与判据](../experiments/asr-capacity-baseline.md)，随后各做一次校准。[G0 与 R0 均通过](../experiments/results/asr-capacity-calibration-2026-11-22/README.md)。正式容量扫档和共享模型对照单列。
 
 ## 要回答的问题
 
