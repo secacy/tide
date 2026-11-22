@@ -1,0 +1,76 @@
+{
+  "checks": {
+    "all_attempts_accounted": true,
+    "planned_slots": true,
+    "client_time_consistency": true,
+    "steady_membership": true,
+    "arrival_on_time": true,
+    "audio_on_time": true,
+    "full_completion": true,
+    "completion_counters_agree": true,
+    "latency": true,
+    "scrape_quality": true,
+    "initial_idle": true,
+    "natural_idle": true
+  },
+  "passed": true,
+  "measurement_start": 1795359080.535313,
+  "measurement_end": 1795359249.634725,
+  "planned_first": 1795359086.97065,
+  "steady_start": 1795359106.97065,
+  "steady_end": 1795359226.97065,
+  "warmup_count": 56,
+  "steady_count": 336,
+  "total_rows": 392,
+  "warmup_completed": 56,
+  "steady_completed": 336,
+  "steady_first_text_p95_seconds": 0.406780667,
+  "steady_tail_p95_seconds": 0.002510875,
+  "max_audio_write_lag_seconds": 0.061468375,
+  "max_arrival_lag_seconds": 0.002527888,
+  "steady_gateway_active_samples": {
+    "54": 1,
+    "56": 119
+  },
+  "steady_resource": {
+    "gateway": {
+      "max_rss_bytes": 37273600.0,
+      "avg_cores": 0.19105794117647057
+    },
+    "loadgen": {
+      "max_rss_bytes": 27099136.0,
+      "avg_cores": 0.15639386554621848
+    },
+    "worker": {
+      "max_rss_bytes": 27574272.0,
+      "avg_cores": 0.06964531092436975
+    }
+  },
+  "reported_gateway_completed": 392.0,
+  "reported_client_completed": 392.0,
+  "initial_metrics": {
+    "tide_gateway_active_sessions": 0.0,
+    "tide_loadgen_v2_attempts_total": 0.0
+  },
+  "reaped_metrics": {
+    "tide_gateway_active_sessions": 0.0,
+    "tide_gateway_v2_audio_buffer_bytes": 0.0,
+    "tide_gateway_v2_audio_buffer_chunks": 0.0,
+    "tide_gateway_v2_result_buffer_entries": 0.0
+  },
+  "max_scrape_gap_seconds": {
+    "gateway": 2.002000093460083,
+    "loadgen": 2.002999782562256,
+    "worker": 2.003999948501587
+  },
+  "raw_clock_drift_seconds": 0.004049952840432525,
+  "clock_consistency": {
+    "passed": true,
+    "batch_drift_seconds": 0.004049952840432525,
+    "tolerance_seconds": 0.005049952840432525,
+    "max_difference_seconds": 0.00354992,
+    "invalid_sessions": []
+  },
+  "client_exit_code": 0,
+  "report_visible_at": 1795359246.634018
+}
