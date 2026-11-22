@@ -26,6 +26,7 @@ CGO_ENABLED=1 go build -o /tmp/tide-sherpa-worker ./cmd/asr-worker
 | 参数 | 默认 | 含义 |
 | --- | --- | --- |
 | `-model-dir` | 必填 | 四份 int8 模型/词表文件目录 |
+| `-model-lifecycle` | per-session | per-session 按场加载；resident 在监听前加载一个模型，每场独立流、单会话准入 |
 | `-threads` | 2 | 原生 CPU 线程数，允许 1～16 |
 | `-listen` | 127.0.0.1:50051 | gRPC 监听地址；`:0` 可分配临时端口 |
 | `-max-audio-bytes` | 960000 | 整场原始 PCM 上限，正偶数；默认 30 秒 |
@@ -94,9 +95,17 @@ TIDE_SHERPA_GATEWAY_EVIDENCE_DIR=/tmp/tide-sherpa-gateway-evidence-new \
 ## 当前边界
 
 - 不发送 AudioProgress。专用 Gateway 接通配置必须显式 `MaxPendingAudioBytes=0`；这项处理积压保护当前不可用，不能用模型接收量或文本位置代替。
-- 每场重新加载并独占 recognizer；可显式分段并逐段创建/释放 stream。每段 300ms/600ms 前后 padding 不计入原始音频；不启用 endpoint/reset。长时资源趋势、自然分段与跨会话共享预加载尚未验证或实现。
+- 默认每场重新加载并独占 recognizer；resident 显式模式复用单模型、顺序建立独立流；可显式分段并逐段创建/释放 stream。每段 300ms/600ms 前后 padding 不计入原始音频；不启用 endpoint/reset。长时资源趋势、自然分段与同时多流共享尚待验证。
 - 取消在原生调用之间观察；不会并发删除正在使用的对象。SIGINT/SIGTERM 先等待五秒自然结束，超时后取消 RPC 并等待 handler 清理，退出 1。原生永久卡住时不能保证进程在五秒退出。
 - 部分绑定方法不返回错误，Go stream 包装对象也不暴露底层 C 指针状态；不承诺捕获全部原生故障。没有新增处理位置、说话人或准确率保证。
 - 动态库按 SDK 自带 rpath 加载，移动二进制仍需保留相应原生库路径；当前没有自包含分发包。
 
 原生接入边界见[组装记录](../../docs/worklog/2026-10-26-sherpa-engine-assembly.md)，短音频完整链路见[Gateway/v2 验收](../../docs/worklog/2026-10-26-real-asr-gateway-v2.md)。
+
+## 单会话常驻模型
+
+显式使用 `-model-lifecycle=resident` 时，模型在启动阶段加载成功后才监听。每场取得独占使用权并建立新的 stream，正常或取消后实际关闭 stream 才可接下一场。分段换流继续占有本场使用权。停服等待 handler 全部退出后释放模型。
+
+常驻模式记录一次 model_created，各场的 stream_created/stream_closed 带 session_id，停服实际释放后记录 model_closed。listening 包含 model_loaded 与 startup_ms。显式分段观察另外记录 segment_observed_created/closed，不记录转录原文。普通启动日志与按场日志继续沿用既有格式。
+
+运行固定交叉对照使用 `python3 experiments/asrcapacity/resident_comparison.py --model-dir "$MODEL_DIR" --prometheus "$PROMETHEUS_BIN"`。每种模式各两批、每批十二场，单场二十秒，每二十五秒开始下一场。

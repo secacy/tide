@@ -19,12 +19,13 @@ var (
 // engine 由单场 RPC 串行拥有；所有原生调用返回后才能 Close。
 // 底层没有 error 返回的调用不能通过此包装获得原生故障恢复能力。
 type engine struct {
-	ctx           context.Context          // 原 RPC context，不拥有 cancel。
-	recognizer    *sherpa.OnlineRecognizer // 本场独占，最后释放。
-	stream        *sherpa.OnlineStream     // 本场独占，先释放。
-	leadingPadded bool                     // 本段已提交前置 padding，不是原始音频进度。
-	finished      bool                     // 本段已声明输入结束，尾部仍可继续解码。
-	closed        bool                     // 已开始释放，不允许继续使用。
+	ctx              context.Context          // 原 RPC context，不拥有 cancel。
+	recognizer       *sherpa.OnlineRecognizer // 本场独占，最后释放。
+	stream           *sherpa.OnlineStream     // 本场独占，先释放。
+	leadingPadded    bool                     // 本段已提交前置 padding，不是原始音频进度。
+	finished         bool                     // 本段已声明输入结束，尾部仍可继续解码。
+	retainRecognizer bool                     // Resident session closes only its own stream.
+	closed           bool                     // 已开始释放，不允许继续使用。
 }
 
 var _ realasr.Engine = (*engine)(nil)
@@ -178,8 +179,8 @@ func (e *engine) Close() {
 	}
 	e.closed = true
 	e.ReleaseSegment()
-	if e.recognizer != nil {
+	if e.recognizer != nil && !e.retainRecognizer {
 		sherpa.DeleteOnlineRecognizer(e.recognizer)
-		e.recognizer = nil
 	}
+	e.recognizer = nil
 }

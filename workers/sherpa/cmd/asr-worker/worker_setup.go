@@ -84,6 +84,7 @@ type loggedSegmentedEngine struct {
 	realasr.SegmentedEngine
 	logger     *slog.Logger
 	id         uint64
+	resident   bool      // Model belongs to service; id identifies the session.
 	observe    bool      // 显式启用；关闭时不计算样本摘要。
 	segment    uint64    // 本场成功建立的流编号，首段为 1。
 	streamOpen bool      // 成功移交后、实际释放返回前持有。
@@ -97,5 +98,7 @@ func (e *loggedSegmentedEngine) Close() {
 	start := time.Now()
 	e.SegmentedEngine.Close()
 	e.closedSegment("engine_close", time.Since(start))
-	e.logger.Info("engine_closed", "model_id", e.id, "close_ms", float64(time.Since(start))/float64(time.Millisecond))
+	if !e.resident {
+		e.logger.Info("engine_closed", "model_id", e.id, "close_ms", float64(time.Since(start))/float64(time.Millisecond))
+	}
 }

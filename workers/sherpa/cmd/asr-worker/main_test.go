@@ -141,3 +141,15 @@ func TestServeIdleShutdownAndUnexpectedListenerClose(t *testing.T) {
 		}
 	}
 }
+
+func TestModelLifecycleConfig(t *testing.T) {
+	for _, mode := range []string{"per-session", "resident"} {
+		cfg, err := parseConfig([]string{"-model-dir=x", "-model-lifecycle=" + mode}, io.Discard)
+		if err != nil || cfg.modelLifecycle != mode {
+			t.Fatal(cfg, err)
+		}
+	}
+	if _, err := parseConfig([]string{"-model-dir=x", "-model-lifecycle=pool"}, io.Discard); err == nil {
+		t.Fatal("unknown lifecycle accepted")
+	}
+}

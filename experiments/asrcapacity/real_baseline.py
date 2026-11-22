@@ -139,7 +139,7 @@ def freeze(root, prometheus, model):
     })
 
 
-def collect(root, batch_number, prometheus, model):
+def collect(root, batch_number, prometheus, model, lifecycle="per-session"):
     batch = root / f"batch-{batch_number}"
     batch.mkdir()
     bins = root / "bin"
@@ -174,7 +174,7 @@ def collect(root, batch_number, prometheus, model):
             raise RuntimeError(f"client exited with only {len(lines)} reports")
         return None
 
-    print(f"batch {batch_number}/2 starting", flush=True)
+    print(f"batch {batch_number} ({lifecycle}) starting", flush=True)
     with ExitStack() as stack:
         stack.enter_context(launch("prometheus", [
             prometheus, "--config.file", root/"source/observability/prometheus.yml",
@@ -185,7 +185,7 @@ def collect(root, batch_number, prometheus, model):
             "-worker-strategy=round_robin", "-max-pending-audio-bytes=0", "-metrics-listen=127.0.0.1:9091",
         ]))
         stack.enter_context(launch("worker", [
-            bins/"sherpa-worker", "-model-dir", model, "-threads=2", "-max-audio-bytes=960000",
+            bins/"sherpa-worker", "-model-dir", model, f"-model-lifecycle={lifecycle}", "-threads=2", "-max-audio-bytes=960000",
             "-segment-audio-bytes=0", "-listen=127.0.0.1:50051", "-metrics-listen=127.0.0.1:9093",
         ]))
         wait_until(lambda: read("-/ready"), 14)
@@ -198,7 +198,7 @@ def collect(root, batch_number, prometheus, model):
         initial = {metric: instant(metric) for metric in (*IDLE_METRICS, ATTEMPTS)}
         begin = time.time()
         mono = time.monotonic()
-        print(f"batch {batch_number}/2 zero observation captured", flush=True)
+        print(f"batch {batch_number} ({lifecycle}) zero observation captured", flush=True)
         wait_until(lambda: settled_rows(client), (SESSIONS-1)*INTERVAL + 75)
         time.sleep(4)
         end = time.time()
@@ -209,7 +209,7 @@ def collect(root, batch_number, prometheus, model):
             "start": begin, "end": end, "clock_drift_seconds": drift, "initial": initial, "final": final,
         })
         client.wait(timeout=18)
-    print(f"batch {batch_number}/2 collection written", flush=True)
+    print(f"batch {batch_number} ({lifecycle}) collection written", flush=True)
 
 
 def main():

@@ -112,6 +112,25 @@ func newEngine(ctx context.Context, cfg Config) (_ *engine, err error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	e, err := newRecognizer(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+	if err := e.StartSegment(); err != nil {
+		e.Close()
+		return nil, err
+	}
+	return e, nil
+}
+
+// newRecognizer loads a model without creating a session stream.
+func newRecognizer(ctx context.Context, cfg Config) (_ *engine, err error) {
+	if ctx == nil {
+		return nil, errors.New("engine context is required")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	e := &engine{ctx: ctx}
 	defer func() {
 		if err != nil {
@@ -136,9 +155,6 @@ func newEngine(ctx context.Context, cfg Config) (_ *engine, err error) {
 	}
 	if e.recognizer == nil {
 		return nil, errors.New("native recognizer creation failed")
-	}
-	if err := e.StartSegment(); err != nil {
-		return nil, err
 	}
 	return e, nil
 }

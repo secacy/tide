@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/secacy/tide-artisan/internal/realasr"
 	"github.com/secacy/tide-artisan/internal/telemetry"
 	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
 	"github.com/secacy/tide-artisan/workers/sherpa/internal/native"
@@ -21,6 +22,7 @@ import (
 )
 
 type config struct {
+	modelLifecycle    string        // per-session (default) or resident.
 	metricsListenAddr string        // 空字符串关闭 Prometheus 抓取入口。
 	listen            string        // 实际监听前仍由 net.Listen 校验地址。
 	model             native.Config // 仅参数值；解析不加载模型或访问文件。
@@ -34,6 +36,7 @@ func parseConfig(args []string, output io.Writer) (config, error) {
 	cfg := config{}
 	fs := flag.NewFlagSet("sherpa-asr-worker", flag.ContinueOnError)
 	fs.SetOutput(output)
+	fs.StringVar(&cfg.modelLifecycle, "model-lifecycle", "per-session", "model lifetime: per-session or resident")
 	fs.StringVar(&cfg.metricsListenAddr, "metrics-listen", "", "Prometheus scrape address; empty disables it")
 	fs.StringVar(&cfg.listen, "listen", "127.0.0.1:50051", "gRPC TCP listen address")
 	fs.StringVar(&cfg.model.ModelDir, "model-dir", "", "required fixed int8 Zipformer asset directory")
@@ -44,7 +47,7 @@ func parseConfig(args []string, output io.Writer) (config, error) {
 	if err := fs.Parse(args); err != nil {
 		return config{}, err
 	}
-	if fs.NArg() != 0 || strings.TrimSpace(cfg.listen) == "" || strings.TrimSpace(cfg.model.ModelDir) == "" || cfg.model.Threads < 1 || cfg.model.Threads > 16 || cfg.maxAudioBytes <= 0 || cfg.maxAudioBytes%2 != 0 || cfg.segmentAudioBytes < 0 || cfg.segmentAudioBytes%2 != 0 || cfg.segmentAudioBytes > cfg.maxAudioBytes || (cfg.observeSegments && cfg.segmentAudioBytes == 0) {
+	if (cfg.modelLifecycle != "per-session" && cfg.modelLifecycle != "resident") || fs.NArg() != 0 || strings.TrimSpace(cfg.listen) == "" || strings.TrimSpace(cfg.model.ModelDir) == "" || cfg.model.Threads < 1 || cfg.model.Threads > 16 || cfg.maxAudioBytes <= 0 || cfg.maxAudioBytes%2 != 0 || cfg.segmentAudioBytes < 0 || cfg.segmentAudioBytes%2 != 0 || cfg.segmentAudioBytes > cfg.maxAudioBytes || (cfg.observeSegments && cfg.segmentAudioBytes == 0) {
 		return config{}, errors.New("require model-dir, nonempty listen, threads 1..16, positive even max-audio-bytes and even segment-audio-bytes in [0,max]; no positional arguments")
 	}
 	return cfg, nil
@@ -69,13 +72,25 @@ func main() {
 	}
 }
 
-// run 先检查资源，再监听；模型由每个取得名额的 RPC 延迟创建。
+// run 在 resident 模式加载模型后才监听，返回前等待 handler 并释放模型。
 // 返回前等待 handler 清理，ctx 取消只负责触发停服。
-func run(ctx context.Context, cfg config, logger *slog.Logger) error {
+func run(ctx context.Context, cfg config, logger *slog.Logger) (runErr error) {
 	if err := ctx.Err(); err != nil {
 		return nil
 	}
-	w, limits, err := configuredWorker(cfg, logger)
+	started := time.Now()
+	var w *realasr.Worker
+	var limits realasr.Config
+	var err error
+	if cfg.modelLifecycle == "resident" {
+		var closeModel func() error
+		w, limits, closeModel, err = configuredResidentWorker(ctx, cfg, logger)
+		if closeModel != nil {
+			defer func() { runErr = errors.Join(runErr, closeModel()) }()
+		}
+	} else {
+		w, limits, err = configuredWorker(cfg, logger)
+	}
 	if err != nil {
 		return err
 	}
@@ -97,7 +112,7 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 		}
 		defer metricsServer.Close()
 	}
-	logger.Info("listening", "address", listener.Addr().String(), "model_loaded", false,
+	logger.Info("listening", "address", listener.Addr().String(), "model_loaded", cfg.modelLifecycle == "resident", "model_lifecycle", cfg.modelLifecycle, "startup_ms", float64(time.Since(started))/float64(time.Millisecond),
 		"backend", "sherpa-onnx-go-macos@v1.13.8", "threads", cfg.model.Threads,
 		"max_audio_bytes", limits.MaxAudioBytes, "max_chunk_bytes", limits.MaxChunkBytes, "max_text_bytes", limits.MaxTextBytes,
 		"segment_audio_bytes", cfg.segmentAudioBytes, "observe_segments", cfg.observeSegments, "progress_available", false)

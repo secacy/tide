@@ -14,11 +14,18 @@ func (e *loggedSegmentedEngine) openSegment(initial bool, elapsed time.Duration)
 	e.segment++
 	e.streamOpen = true
 	e.samples = 0
+	if e.resident {
+		e.logger.Info("stream_created", "model_id", 1, "session_id", e.id, "segment_id", e.segment, "create_ns", elapsed.Nanoseconds())
+	}
 	if !e.observe {
 		return
 	}
 	e.sampleHash = sha256.New()
-	e.logger.Info("stream_created", "model_id", e.id, "segment_id", e.segment, "initial", initial, "create_ns", elapsed.Nanoseconds())
+	event := "stream_created"
+	if e.resident {
+		event = "segment_observed_created"
+	}
+	e.logger.Info(event, "model_id", e.id, "segment_id", e.segment, "initial", initial, "create_ns", elapsed.Nanoseconds())
 }
 
 // Accept 观察成功提交给真实 Engine 的原始 float32 样本，不代表解码完成。
@@ -63,8 +70,15 @@ func (e *loggedSegmentedEngine) closedSegment(reason string, elapsed time.Durati
 	if !e.streamOpen {
 		return
 	}
+	if e.resident {
+		e.logger.Info("stream_closed", "model_id", 1, "session_id", e.id, "segment_id", e.segment, "reason", reason, "release_ns", elapsed.Nanoseconds())
+	}
 	if e.observe {
-		e.logger.Info("stream_closed", "model_id", e.id, "segment_id", e.segment, "reason", reason,
+		event := "stream_closed"
+		if e.resident {
+			event = "segment_observed_closed"
+		}
+		e.logger.Info(event, "model_id", e.id, "segment_id", e.segment, "reason", reason,
 			"samples", e.samples, "sample_f32le_sha256", hex.EncodeToString(e.sampleHash.Sum(nil)), "release_ns", elapsed.Nanoseconds())
 	}
 	e.streamOpen = false
