@@ -155,10 +155,15 @@ func (c *V2Client) writeV2Jobs(ctx context.Context, conn v2Connection, jobs <-ch
 				receipt.offset, receipt.audioBytes = job.offset, audioBytes
 				receipt.startedAt = time.Now()
 			}
-			traceStart := streamtrace.Now(ctx)
+			traceStart := receipt.startedAt
+			if traceStart.IsZero() {
+				traceStart = streamtrace.Now(ctx)
+			}
 			err = conn.Write(writeCtx, typ, data)
 			if job.kind == v2WriteAudio {
 				streamtrace.Emit(ctx, streamtrace.Event{Kind: "client.audio_write", StartedAt: traceStart, Offset: job.offset, Bytes: audioBytes, Failed: err != nil})
+			} else if job.kind == v2WriteEnd {
+				streamtrace.Emit(ctx, streamtrace.Event{Kind: "client.end_write", StartedAt: traceStart, Offset: job.offset, Failed: err != nil})
 			}
 			cancel()
 		}

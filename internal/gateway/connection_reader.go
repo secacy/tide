@@ -220,6 +220,7 @@ func (r *connectionReader) run(
 			_ = accepted
 
 		case wsprotocol.V2InputEnd:
+			streamtrace.Emit(ctx, streamtrace.Event{Kind: "gateway.end_receive", At: receivedAt, Offset: input.Offset})
 			accepted, _, err := r.config.session.requestEnd(
 				ctx,
 				r.config.generation,

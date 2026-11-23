@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -64,6 +65,8 @@ func (s *diagnosticServerStream) RecvMsg(msg any) error {
 	if request, ok := msg.(*asrv1.StreamingRecognizeRequest); ok && err == nil {
 		streamtrace.Emit(s.ctx, streamtrace.Event{Kind: "worker.audio_receive", StartedAt: start, Offset: s.offset, Bytes: len(request.Data)})
 		s.offset += uint64(len(request.Data))
+	} else if err == io.EOF {
+		streamtrace.Emit(s.ctx, streamtrace.Event{Kind: "worker.end_receive", StartedAt: start, Offset: s.offset})
 	}
 	return err
 }
@@ -72,7 +75,7 @@ func (s *diagnosticServerStream) SendMsg(msg any) error {
 	err := s.ServerStream.SendMsg(msg)
 	if response, ok := msg.(*asrv1.StreamingRecognizeResponse); ok && response.Progress == nil {
 		s.seq++
-		streamtrace.Emit(s.ctx, streamtrace.Event{Kind: "worker.result_send", StartedAt: start, Seq: s.seq, Text: response.Text, Failed: err != nil})
+		streamtrace.Emit(s.ctx, streamtrace.Event{Kind: "worker.result_send", StartedAt: start, Seq: s.seq, Text: response.Text, Offset: response.GetInputAnchor().GetEndOffset(), Failed: err != nil})
 	}
 	return err
 }
@@ -104,9 +107,16 @@ func (s *diagnosticClientStream) Recv() (*asrv1.StreamingRecognizeResponse, erro
 	response, err := s.ASRService_StreamingRecognizeClient.Recv()
 	if err == nil && response.Progress == nil {
 		s.seq++
-		streamtrace.Emit(s.ctx, streamtrace.Event{Kind: "gateway.result_receive", Seq: s.seq, Text: response.Text})
+		streamtrace.Emit(s.ctx, streamtrace.Event{Kind: "gateway.result_receive", Seq: s.seq, Text: response.Text, Offset: response.GetInputAnchor().GetEndOffset()})
 	}
 	return response, err
+}
+
+func (s *diagnosticClientStream) CloseSend() error {
+	start := streamtrace.Now(s.ctx)
+	err := s.ASRService_StreamingRecognizeClient.CloseSend()
+	streamtrace.Emit(s.ctx, streamtrace.Event{Kind: "gateway.grpc_close_send", StartedAt: start, Offset: s.offset, Failed: err != nil})
+	return err
 }
 
 func diagnosticSamples(pcm []byte) []float32 {
@@ -198,6 +208,12 @@ func TestRealFirstTextDiagnostic(t *testing.T) {
 }
 
 func runFirstTextCase(t *testing.T, out, name string, pcm []byte, realtime, trace bool, model *native.ResidentModel) {
+	runStreamDiagnosticCase(t, out, name, pcm, realtime, trace, model, false, 0)
+}
+
+// runStreamDiagnosticCase shares the actual network/lifecycle fixture. Measurement
+// options only enable input anchors and optionally choose fixed-length segments.
+func runStreamDiagnosticCase(t *testing.T, out, name string, pcm []byte, realtime, trace bool, model *native.ResidentModel, measure bool, segmentBytes int) {
 	t.Helper()
 	recorder := &diagnosticTrace{events: make([]streamtrace.Event, 0, 4096)}
 	base := context.Background()
@@ -206,7 +222,14 @@ func runFirstTextCase(t *testing.T, out, name string, pcm []byte, realtime, trac
 	}
 	ctx, cancel := context.WithTimeout(base, 45*time.Second)
 	defer cancel()
-	worker, err := realasr.New(realasr.Config{}, func(ctx context.Context) (realasr.Engine, error) { return model.OpenStream(ctx) })
+	limits := realasr.Config{EmitInputAnchors: measure}
+	var worker *realasr.Worker
+	var err error
+	if segmentBytes == 0 {
+		worker, err = realasr.New(limits, func(ctx context.Context) (realasr.Engine, error) { return model.OpenStream(ctx) })
+	} else {
+		worker, err = realasr.NewSegmented(limits, segmentBytes, model.OpenStream)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,6 +266,7 @@ func runFirstTextCase(t *testing.T, out, name string, pcm []byte, realtime, trac
 	client, err := wsclient.NewV2(wsclient.V2Config{
 		URL:      "ws" + strings.TrimPrefix(httpServer.URL, "http") + "/v2/asr",
 		Realtime: realtime, ObserveTimings: true, MaxReplayBytes: 2 << 20, MaxReplayChunks: 1024,
+		ObserveResultLatencies: measure,
 		OnResult: func(_ context.Context, result wsprotocol.SequencedResultMessage, receivedAt time.Time) error {
 			streamtrace.Emit(ctx, streamtrace.Event{Kind: "client.result_receive", At: receivedAt, Seq: result.Seq, Text: result.Text})
 			return nil
@@ -261,6 +285,13 @@ func runFirstTextCase(t *testing.T, out, name string, pcm []byte, realtime, trac
 		"completed": result.Completed, "final_offset": result.FinalOffset, "audio_write_samples": result.Timings.AudioWriteSamples,
 		"run_ns": time.Since(start).Nanoseconds(), "first_text_ns": result.Timings.FirstTextAt.Sub(result.Timings.RunStartedAt).Nanoseconds(),
 		"max_audio_write_lag_ns": result.Timings.MaxAudioWriteLag.Nanoseconds(), "gateway_active": g.Snapshot().ActiveSessions,
+	}
+	if measure {
+		summary["result_latencies"] = result.ResultLatencies
+		summary["applied_seq"] = result.AppliedSeq
+		summary["completion_ack_written"] = result.CompletionAckWritten
+		summary["resume_attempts"] = result.ResumeAttempts
+		summary["segment_bytes"] = segmentBytes
 	}
 	if runErr != nil {
 		summary["error"] = runErr.Error()
