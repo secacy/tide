@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"github.com/secacy/tide-artisan/internal/streamtrace"
 	"io"
 	"strconv"
 	"time"
@@ -67,6 +68,7 @@ type v2WriteReceipt struct {
 // Realtime 按采集时刻及累计音频时长推进；交付迟到不会重置时间轴。
 func (c *V2Client) collectV2Audio(ctx context.Context, source io.Reader, events chan<- v2SourceEvent) {
 	planned := time.Now()
+	var traceOffset uint64
 	for {
 		if err := ctx.Err(); err != nil {
 			return
@@ -83,6 +85,10 @@ func (c *V2Client) collectV2Audio(ctx context.Context, source io.Reader, events 
 		data := make([]byte, c.cfg.ChunkBytes)
 		n, err := io.ReadFull(source, data)
 		event := v2SourceEvent{data: data[:n]}
+		if n > 0 {
+			streamtrace.Emit(ctx, streamtrace.Event{Kind: "client.source_chunk", Offset: traceOffset, Bytes: n, PlannedAt: planned})
+			traceOffset += uint64(n)
+		}
 		if c.cfg.ObserveTimings && c.cfg.Realtime && n > 0 {
 			event.plannedAt = planned
 		}
@@ -149,7 +155,11 @@ func (c *V2Client) writeV2Jobs(ctx context.Context, conn v2Connection, jobs <-ch
 				receipt.offset, receipt.audioBytes = job.offset, audioBytes
 				receipt.startedAt = time.Now()
 			}
+			traceStart := streamtrace.Now(ctx)
 			err = conn.Write(writeCtx, typ, data)
+			if job.kind == v2WriteAudio {
+				streamtrace.Emit(ctx, streamtrace.Event{Kind: "client.audio_write", StartedAt: traceStart, Offset: job.offset, Bytes: audioBytes, Failed: err != nil})
+			}
 			cancel()
 		}
 		data = nil

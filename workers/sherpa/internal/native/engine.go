@@ -3,6 +3,7 @@ package native
 import (
 	"context"
 	"errors"
+	"github.com/secacy/tide-artisan/internal/streamtrace"
 
 	sherpa "github.com/k2-fsa/sherpa-onnx-go-macos"
 	"github.com/secacy/tide-artisan/internal/realasr"
@@ -24,6 +25,7 @@ type engine struct {
 	stream           *sherpa.OnlineStream     // 本场独占，先释放。
 	leadingPadded    bool                     // 本段已提交前置 padding，不是原始音频进度。
 	finished         bool                     // 本段已声明输入结束，尾部仍可继续解码。
+	traceBytes       uint64                   // Submitted raw PCM in the current segment; padding excluded.
 	retainRecognizer bool                     // Resident session closes only its own stream.
 	closed           bool                     // 已开始释放，不允许继续使用。
 }
@@ -72,7 +74,10 @@ func (e *engine) Accept(samples []float32) error {
 			return err
 		}
 	}
+	start := streamtrace.Now(e.ctx)
 	e.stream.AcceptWaveform(sampleRate, samples)
+	e.traceBytes += uint64(len(samples) * 2)
+	streamtrace.Emit(e.ctx, streamtrace.Event{Kind: "native.accept", StartedAt: start, Offset: e.traceBytes - uint64(len(samples)*2), Bytes: len(samples) * 2})
 	return e.check()
 }
 
@@ -81,7 +86,9 @@ func (e *engine) Ready() (bool, error) {
 	if err := e.checkStream(); err != nil {
 		return false, err
 	}
+	start := streamtrace.Now(e.ctx)
 	ready := e.recognizer.IsReady(e.stream)
+	streamtrace.Emit(e.ctx, streamtrace.Event{Kind: "native.ready", StartedAt: start, Offset: e.traceBytes, Ready: ready})
 	if err := e.check(); err != nil {
 		return false, err
 	}
@@ -93,7 +100,9 @@ func (e *engine) Decode() error {
 	if err := e.checkStream(); err != nil {
 		return err
 	}
+	start := streamtrace.Now(e.ctx)
 	e.recognizer.Decode(e.stream)
+	streamtrace.Emit(e.ctx, streamtrace.Event{Kind: "native.decode", StartedAt: start, Offset: e.traceBytes})
 	return e.check()
 }
 
@@ -102,7 +111,9 @@ func (e *engine) Result() (string, error) {
 	if err := e.checkStream(); err != nil {
 		return "", err
 	}
+	start := streamtrace.Now(e.ctx)
 	result := e.recognizer.GetResult(e.stream)
+	streamtrace.Emit(e.ctx, streamtrace.Event{Kind: "native.result", StartedAt: start, Offset: e.traceBytes, Text: result.Text, Tokens: result.Tokens, TokenTimes: result.Timestamps})
 	if err := e.check(); err != nil {
 		return "", err
 	}
@@ -166,6 +177,7 @@ func (e *engine) StartSegment() error {
 		return errors.New("native stream creation failed")
 	}
 	e.stream = stream
+	e.traceBytes = 0
 	e.leadingPadded = false
 	e.finished = false
 	return nil

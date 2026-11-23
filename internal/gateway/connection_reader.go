@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/secacy/tide-artisan/internal/streamtrace"
 
 	"github.com/coder/websocket"
 	"github.com/secacy/tide-artisan/internal/wsprotocol"
@@ -166,6 +167,7 @@ func (r *connectionReader) run(
 		}
 
 		messageType, data, err := r.config.conn.Read(ctx)
+		receivedAt := streamtrace.Now(ctx)
 
 		// 自己的会话/连接取消可能正是 Read 返回错误的原因。
 		// 停止原因必须优先于底层网络错误。
@@ -202,6 +204,7 @@ func (r *connectionReader) run(
 
 		switch input.Kind {
 		case wsprotocol.V2InputAudio:
+			streamtrace.Emit(ctx, streamtrace.Event{Kind: "gateway.audio_receive", At: receivedAt, Offset: input.Offset, Bytes: len(input.Payload)})
 			accepted, _, err := r.config.session.requestAudio(
 				ctx,
 				r.config.generation,

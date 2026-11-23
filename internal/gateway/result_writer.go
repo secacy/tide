@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/secacy/tide-artisan/internal/streamtrace"
 	"time"
 
 	"github.com/coder/websocket"
@@ -159,7 +160,10 @@ func (w *resultWriter) runLoop(ctx context.Context, lastInput *inputAcceptance) 
 				return w.stoppedExit(cause)
 			}
 
-			if err := w.writeMessage(ctx, data); err != nil {
+			traceStart := streamtrace.Now(ctx)
+			writeErr := w.writeMessage(ctx, data)
+			streamtrace.Emit(ctx, streamtrace.Event{Kind: "gateway.result_write", StartedAt: traceStart, Seq: message.Seq, Failed: writeErr != nil})
+			if err := writeErr; err != nil {
 				// 生命周期取消优先于 I/O 分类。
 				if cause := w.stopCause(ctx); cause != nil {
 					return w.stoppedExit(cause)
