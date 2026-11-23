@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/secacy/tide-artisan/internal/wsclient"
 	"github.com/secacy/tide-artisan/internal/wsprotocol"
 )
@@ -67,6 +68,72 @@ func TestRunRecordsArrivalTimesWhenServerRejects(t *testing.T) {
 		if r.First != nil || r.Tail != nil || r.SendLag != nil {
 			t.Fatalf("rejected attempt has audio/result samples: %+v", r)
 		}
+	}
+}
+
+func TestResultLatencyReportsIncludeFailuresAndMissingSamples(t *testing.T) {
+	registry := prometheus.NewRegistry()
+	m := newObservations(registry)
+	value := .037
+	result := wsclient.V2RunResult{ResultLatencies: &wsclient.V2ResultLatencies{
+		ResultsSeen: 4, DroppedResults: 1, DroppedChunks: 2,
+		Samples: []wsclient.V2ResultLatency{
+			{Seq: 1, EndOffset: 3200, Kind: "audio_partial", Status: "measured", Seconds: &value},
+			{Seq: 2, EndOffset: 3200, Kind: "input_end_final", Status: "measured", Seconds: &value},
+			{Seq: 3, Kind: "unknown_partial", Status: "missing_anchor"},
+		},
+	}}
+	r := m.record(report{Outcome: "failed"}, result)
+	data, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restored report
+	if err := json.Unmarshal(data, &restored); err != nil || restored.ResultLatencies == nil || restored.ResultLatencies.ResultsSeen != 4 || restored.ResultLatencies.Samples[2].Seconds != nil {
+		t.Fatalf("report=%s err=%v", data, err)
+	}
+	families, err := registry.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var histograms, counters int
+	for _, family := range families {
+		switch family.GetName() {
+		case "tide_loadgen_v2_result_response_seconds":
+			for _, metric := range family.Metric {
+				histograms++
+				if metric.Histogram.GetSampleCount() != 1 || metric.Histogram.GetSampleSum() != value {
+					t.Fatal(metric)
+				}
+				for _, label := range metric.Label {
+					if label.GetName() == "outcome" && label.GetValue() != "failed" {
+						t.Fatal("failed sample relabeled", metric)
+					}
+				}
+			}
+		case "tide_loadgen_v2_result_latency_samples_total":
+			for _, metric := range family.Metric {
+				counters++
+				if metric.Counter.GetValue() != 1 {
+					t.Fatal(metric)
+				}
+			}
+		case "tide_loadgen_v2_timing_dropped_total":
+			for _, metric := range family.Metric {
+				for _, label := range metric.Label {
+					if label.GetValue() == "chunks" && metric.Counter.GetValue() != 2 || label.GetValue() == "results" && metric.Counter.GetValue() != 1 {
+						t.Fatal(metric)
+					}
+				}
+			}
+		}
+	}
+	if histograms != 2 || counters != 3 {
+		t.Fatalf("histograms=%d counters=%d", histograms, counters)
+	}
+	data, err = json.Marshal(m.record(report{Outcome: "completed"}, wsclient.V2RunResult{}))
+	if err != nil || strings.Contains(string(data), "result_latencies") {
+		t.Fatal("disabled measurement changed old report", string(data), err)
 	}
 }
 

@@ -29,6 +29,38 @@ go run ./cmd/v2-loadgen -sessions 6 -interval 2s -scrape-linger 12s > /tmp/tide-
 - 用逐场报告计算批次完整完成率。仪表盘上的滑动窗口发起和完成数可能包含不同批次。P50/P95/P99 基于直方图估算，结合样本量阅读。进程采集器可用字段依系统和构建环境而异。
 - 面板中的 `increase(...[1m])` 是一分钟窗口内的估算增量，可能是小数。比较两个很短的实验时，可让前一组的窗口结束与后一组的窗口开始至少相隔一分钟，精确事件数以原始计数器和 JSONL 为准。
 
+## 按结果输入锚点测量响应延迟
+
+真实 Sherpa Worker 增加 `-result-input-anchors`，客户端显式开启逐条测量。
+
+```sh
+go run ./cmd/v2-loadgen -pcm /path/to/input.pcm -sessions 12 -interval 2s -result-latencies > /tmp/tide-results.jsonl
+```
+
+`result_latencies.samples` 保存每个非重复结果的 `seq`、`end_offset`、`kind`、`status`、`seconds`。没有锚点的旧 Worker 正常工作，样本标记 `missing_anchor`，时长为 null。新指标在每场退出后发布，失败场次的已有结果也保留，用 `outcome` 区分。
+
+| kind | 计时起点 | 结果类别 |
+| --- | --- | --- |
+| `audio_partial` / `audio_final` | 包含输入终点的原音频块首次 Write 尝试开始 | 普通解码更新 / 定稿 |
+| `segment_partial` / `segment_final` | 包含分段终点的原音频块首次 Write 尝试开始 | 固定分段刷新更新 / 定稿 |
+| `input_end_partial` / `input_end_final` | 该场首次 end Write 尝试开始 | 输入结束刷新更新 / 定稿 |
+
+终点位于块内时关联包含该终点的块，恰好位于块尾时关联前一块。重放不刷新音频或 end 起点，结果按 seq 去重。失败 Write 可能已经送达，因此也保留首次尝试，恢复等待计入响应时长。既有 `end_to_completed` 仍使用成功 end Write，含义未变。
+
+Prometheus 新增 `tide_loadgen_v2_result_response_seconds`，按 `kind`、`outcome` 区分。以下 P95 为直方图估计，精确分位数应从 JSONL 的 `status=measured` 原始样本计算，同时披露场次、结果数及未测量比例。
+
+```promql
+histogram_quantile(0.95,
+  sum by (le, kind, outcome) (
+    rate(tide_loadgen_v2_result_response_seconds_bucket[5m])
+  )
+)
+```
+
+`tide_loadgen_v2_result_latency_samples_total{kind,status,outcome}` 统计保留观测的有效或缺失状态，`tide_loadgen_v2_timing_dropped_total{kind="chunks"或"results"}` 统计预算超限丢弃的测量。每场 `results_seen = len(samples) + dropped_results`。`-max-timing-chunks`、`-max-timing-results` 默认各 4096 条，只保存元数据，不额外保留 PCM。超限不终止转录，不能将保留前缀伪称为全场分布。
+
+时长统一结束于完整结果消息的客户端 Read 返回，包含模型解码、链路及恢复等待。锚点表示已提交音频前缀，不是该文字对应的真实音频位置，也不是处理确认。这一指标称为**音频块到结果的响应延迟**；网关内部开销需使用单独的同进程 trace 测量。此次新增查询尚未加入现有 Grafana 面板。
+
 ## 首轮本机验证
 
 用 Prometheus 3.13.5 抓取 Gateway、Mock Worker 和 v2 客户端，三个目标均可读。每组只运行一场 6 秒静音，网关处理确认预算为 32,000B。

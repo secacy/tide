@@ -13,19 +13,22 @@ import (
 // V2Config 配置一次新建 v2 会话；数值零值使用默认值，负值非法。
 // URL 指向 Gateway 的 /v2/asr；Resume 非 nil 时启用有限原场恢复。
 type V2Config struct {
-	URL               string          // 必填的 WebSocket 地址。
-	ChunkBytes        int             // PCM 块大小，默认 3200，须按样本字节对齐。
-	Realtime          bool            // 按固定采集时间轴读取；false 尽快读取，可能耗尽未确认缓存。
-	ReadLimit         int64           // 单条完整服务端消息上限，默认 64 KiB。
-	MaxReplayBytes    uint64          // 缓存独占的未确认音频负载上限，默认 10 秒 PCM。
-	MaxReplayChunks   int             // 缓存块数上限，默认 128；不是全客户端内存预算。
-	HandshakeTimeout  time.Duration   // Dial/start/ready 共用的绝对预算，默认 10s。
-	WriteTimeout      time.Duration   // 单次写预算及完成后的最终确认总窗口，默认 5s。
-	ApplyTimeout      time.Duration   // 单次业务应用预算，默认 5s，回调须合作取消。
-	CompletionTimeout time.Duration   // 首次 end 授权到 completed 的固定预算，默认 30s。
-	Resume            *V2ResumeConfig // nil 保持单连接行为；NewV2 保存独立配置副本。
-	ObserveTimings    bool            // 收集本场实际读写的单调时钟时间及发送排期。
-	OnResult          V2ResultHandler // nil 表示有意消费并丢弃结果，仍推进连续应用位置。
+	URL                    string          // 必填的 WebSocket 地址。
+	ChunkBytes             int             // PCM 块大小，默认 3200，须按样本字节对齐。
+	Realtime               bool            // 按固定采集时间轴读取；false 尽快读取，可能耗尽未确认缓存。
+	ReadLimit              int64           // 单条完整服务端消息上限，默认 64 KiB。
+	MaxReplayBytes         uint64          // 缓存独占的未确认音频负载上限，默认 10 秒 PCM。
+	MaxReplayChunks        int             // 缓存块数上限，默认 128；不是全客户端内存预算。
+	HandshakeTimeout       time.Duration   // Dial/start/ready 共用的绝对预算，默认 10s。
+	WriteTimeout           time.Duration   // 单次写预算及完成后的最终确认总窗口，默认 5s。
+	ApplyTimeout           time.Duration   // 单次业务应用预算，默认 5s，回调须合作取消。
+	CompletionTimeout      time.Duration   // 首次 end 授权到 completed 的固定预算，默认 30s。
+	Resume                 *V2ResumeConfig // nil 保持单连接行为；NewV2 保存独立配置副本。
+	ObserveTimings         bool            // 收集本场实际读写的单调时钟时间及发送排期。
+	ObserveResultLatencies bool            // 显式启用逐条输入锚点关联，同时启用 ObserveTimings。
+	MaxTimingChunks        int             // 首次写入尝试时间表上限，默认 4096；超限仅丢弃测量。
+	MaxTimingResults       int             // 非重复结果观测上限，默认 4096；超限仅丢弃测量。
+	OnResult               V2ResultHandler // nil 表示有意消费并丢弃结果，仍推进连续应用位置。
 }
 
 // V2ResumeConfig 限制原会话的恢复；非 nil 显式启用。
@@ -50,13 +53,14 @@ type V2ResultHandler func(ctx context.Context, result wsprotocol.SequencedResult
 
 // V2RunResult 保留已核实的完成事实，即使确认写入或清理随后失败。
 type V2RunResult struct {
-	Timings              V2RunTimings // 仅 ObserveTimings 启用时填写。
-	Completed            bool         // 已核实本场 completed。
-	FinalOffset          uint64       // 仅 Completed=true 时有效，最终音频字节位置。
-	AppliedSeq           uint64       // 已连续成功应用的结果位置，允许 0。
-	ResumeAttempts       int          // 实际启动的恢复拨号数，包含失败尝试。
-	ResumedConnections   int          // 本地接纳的恢复 ready 数，不等于断网次数。
-	CompletionAckWritten bool         // completed_ack 的实际 Write 成功；不证明对端已处理。
+	ResultLatencies      *V2ResultLatencies // 未启用时 nil；退出并等待所有写回执后完成关联。
+	Timings              V2RunTimings       // 仅 ObserveTimings 启用时填写。
+	Completed            bool               // 已核实本场 completed。
+	FinalOffset          uint64             // 仅 Completed=true 时有效，最终音频字节位置。
+	AppliedSeq           uint64             // 已连续成功应用的结果位置，允许 0。
+	ResumeAttempts       int                // 实际启动的恢复拨号数，包含失败尝试。
+	ResumedConnections   int                // 本地接纳的恢复 ready 数，不等于断网次数。
+	CompletionAckWritten bool               // completed_ack 的实际 Write 成功；不证明对端已处理。
 }
 
 // V2RunTimings 记录本场同一进程的时间点。未到达的事件保留零值。
@@ -89,12 +93,21 @@ func NewV2(cfg V2Config) (*V2Client, error) {
 	if cfg.URL == "" {
 		return nil, errors.New("websocket URL is required")
 	}
-	if cfg.ChunkBytes < 0 || cfg.ReadLimit < 0 || cfg.MaxReplayChunks < 0 ||
+	if cfg.ChunkBytes < 0 || cfg.ReadLimit < 0 || cfg.MaxReplayChunks < 0 || cfg.MaxTimingChunks < 0 || cfg.MaxTimingResults < 0 ||
 		cfg.HandshakeTimeout < 0 || cfg.WriteTimeout < 0 || cfg.ApplyTimeout < 0 || cfg.CompletionTimeout < 0 {
 		return nil, errors.New("v2 client limits and timeouts must not be negative")
 	}
 	if cfg.ChunkBytes == 0 {
 		cfg.ChunkBytes = audio.ChunkBytesDefault
+	}
+	if cfg.MaxTimingChunks == 0 {
+		cfg.MaxTimingChunks = 4096
+	}
+	if cfg.MaxTimingResults == 0 {
+		cfg.MaxTimingResults = 4096
+	}
+	if cfg.ObserveResultLatencies {
+		cfg.ObserveTimings = true
 	}
 	if cfg.ReadLimit == 0 {
 		cfg.ReadLimit = 64 * 1024

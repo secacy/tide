@@ -23,11 +23,13 @@ import (
 )
 
 type config struct {
-	url, addr, audioPath string
-	sessions             int
-	interval, timeout    time.Duration
-	startDelay, linger   time.Duration
-	resume               bool
+	url, addr, audioPath        string
+	sessions                    int
+	interval, timeout           time.Duration
+	startDelay, linger          time.Duration
+	resume                      bool
+	resultLatencies             bool
+	timingChunks, timingResults int
 }
 
 func main() {
@@ -41,8 +43,11 @@ func main() {
 	flag.DurationVar(&c.startDelay, "start-delay", 5*time.Second, "wait for an initial scrape before starting the batch")
 	flag.DurationVar(&c.linger, "scrape-linger", 10*time.Second, "keep serving metrics after the batch finishes")
 	flag.BoolVar(&c.resume, "resume", false, "enable finite same-session recovery")
+	flag.BoolVar(&c.resultLatencies, "result-latencies", false, "associate each unique result with its Worker input anchor; requires Worker result-input-anchors")
+	flag.IntVar(&c.timingChunks, "max-timing-chunks", 4096, "maximum original audio write timestamps per session")
+	flag.IntVar(&c.timingResults, "max-timing-results", 4096, "maximum unique result measurements per session")
 	flag.Parse()
-	if flag.NArg() != 0 || c.sessions <= 0 || c.interval < 0 || c.timeout <= 0 || c.linger < 0 || c.startDelay < 0 || c.addr == "" {
+	if flag.NArg() != 0 || c.sessions <= 0 || c.interval < 0 || c.timeout <= 0 || c.linger < 0 || c.startDelay < 0 || c.addr == "" || c.timingChunks < 0 || c.timingResults < 0 {
 		log.Fatal("invalid load configuration")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -56,6 +61,9 @@ type observations struct {
 	started, complete, resumeAttempts, resumed prometheus.Counter
 	outcomes                                   *prometheus.CounterVec
 	firstText, endToCompleted, audioWriteLag   prometheus.Histogram
+	resultResponse                             *prometheus.HistogramVec
+	resultSamples                              *prometheus.CounterVec
+	timingDropped                              *prometheus.CounterVec
 }
 
 func newObservations(registry *prometheus.Registry) observations {
@@ -75,31 +83,35 @@ func newObservations(registry *prometheus.Registry) observations {
 		firstText:      histogram("first_text", "Run start to first nonempty text received and successfully applied.", latency),
 		endToCompleted: histogram("end_to_completed", "First successfully written end start to verified completed receive time.", latency),
 		audioWriteLag:  histogram("max_audio_write_lag", "Maximum lag of first writes behind the audio source schedule, one observation per session.", []float64{.001, .005, .01, .025, .05, .1, .2, .5, 1, 2, 5, 10}),
+		resultResponse: prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: "tide_loadgen_v2_result_response_seconds", Help: "Original anchor chunk (or input end) write attempt start to unique result receive, published at session exit; includes decode and recovery wait.", Buckets: []float64{.001, .0025, .005, .01, .025, .05, .1, .25, .5, 1, 2, 5, 10, 30}}, []string{"kind", "outcome"}),
+		resultSamples:  prometheus.NewCounterVec(prometheus.CounterOpts{Name: "tide_loadgen_v2_result_latency_samples_total", Help: "Retained unique result measurements, including missing or invalid anchors."}, []string{"kind", "status", "outcome"}),
+		timingDropped:  prometheus.NewCounterVec(prometheus.CounterOpts{Name: "tide_loadgen_v2_timing_dropped_total", Help: "Measurement metadata omitted due to per-session budgets; does not interrupt transcription."}, []string{"kind"}),
 	}
 	for _, outcome := range []string{"completed", "entry_rejected", "timed_out", "canceled", "failed"} {
 		m.outcomes.WithLabelValues(outcome)
 	}
-	registry.MustRegister(m.started, m.complete, m.resumeAttempts, m.resumed, m.outcomes, m.firstText, m.endToCompleted, m.audioWriteLag)
+	registry.MustRegister(m.started, m.complete, m.resumeAttempts, m.resumed, m.outcomes, m.firstText, m.endToCompleted, m.audioWriteLag, m.resultResponse, m.resultSamples, m.timingDropped)
 	return m
 }
 
 type report struct {
-	Session        int        `json:"session"`
-	Outcome        string     `json:"outcome"`
-	FailureKind    string     `json:"failure_kind,omitempty"`
-	EntryErrorCode string     `json:"entry_error_code,omitempty"`
-	PlannedStartAt time.Time  `json:"planned_start_at"` // 原始绝对到达计划。
-	StartedAt      time.Time  `json:"started_at"`       // 开始该场尝试，含本地音频源准备。
-	RunStartedAt   *time.Time `json:"run_started_at"`   // 未进入客户端 Run 时为 null。
-	FinishedAt     time.Time  `json:"finished_at"`      // 客户端得出终态，还未写报告。
-	StartLag       float64    `json:"start_lag_seconds"`
-	First          *float64   `json:"first_text_seconds"`
-	Tail           *float64   `json:"end_to_completed_seconds"`
-	SendLag        *float64   `json:"max_audio_write_lag_seconds"`
-	AudioWrites    int        `json:"audio_write_samples"`
-	Offset         uint64     `json:"final_offset"`
-	ResumeAttempts int        `json:"resume_attempts"`
-	Resumed        int        `json:"resumes"`
+	ResultLatencies *wsclient.V2ResultLatencies `json:"result_latencies,omitempty"`
+	Session         int                         `json:"session"`
+	Outcome         string                      `json:"outcome"`
+	FailureKind     string                      `json:"failure_kind,omitempty"`
+	EntryErrorCode  string                      `json:"entry_error_code,omitempty"`
+	PlannedStartAt  time.Time                   `json:"planned_start_at"` // 原始绝对到达计划。
+	StartedAt       time.Time                   `json:"started_at"`       // 开始该场尝试，含本地音频源准备。
+	RunStartedAt    *time.Time                  `json:"run_started_at"`   // 未进入客户端 Run 时为 null。
+	FinishedAt      time.Time                   `json:"finished_at"`      // 客户端得出终态，还未写报告。
+	StartLag        float64                     `json:"start_lag_seconds"`
+	First           *float64                    `json:"first_text_seconds"`
+	Tail            *float64                    `json:"end_to_completed_seconds"`
+	SendLag         *float64                    `json:"max_audio_write_lag_seconds"`
+	AudioWrites     int                         `json:"audio_write_samples"`
+	Offset          uint64                      `json:"final_offset"`
+	ResumeAttempts  int                         `json:"resume_attempts"`
+	Resumed         int                         `json:"resumes"`
 }
 
 // classify 维持已有 outcome 分类，另记录客户端能确定的细分原因。
@@ -167,6 +179,17 @@ func (m observations) record(r report, result wsclient.V2RunResult) report {
 		m.audioWriteLag.Observe(lag)
 		r.SendLag = &lag
 	}
+	r.ResultLatencies = result.ResultLatencies
+	if l := result.ResultLatencies; l != nil {
+		m.timingDropped.WithLabelValues("chunks").Add(float64(l.DroppedChunks))
+		m.timingDropped.WithLabelValues("results").Add(float64(l.DroppedResults))
+		for _, s := range l.Samples {
+			m.resultSamples.WithLabelValues(s.Kind, s.Status, r.Outcome).Inc()
+			if s.Status == "measured" && s.Seconds != nil {
+				m.resultResponse.WithLabelValues(s.Kind, r.Outcome).Observe(*s.Seconds)
+			}
+		}
+	}
 	return r
 }
 
@@ -180,7 +203,7 @@ func observeBetween(metric prometheus.Histogram, from, to time.Time) *float64 {
 }
 
 func run(ctx context.Context, c config, output io.Writer) error {
-	clientConfig := wsclient.V2Config{URL: c.url, Realtime: true, ObserveTimings: true}
+	clientConfig := wsclient.V2Config{URL: c.url, Realtime: true, ObserveTimings: true, ObserveResultLatencies: c.resultLatencies, MaxTimingChunks: c.timingChunks, MaxTimingResults: c.timingResults}
 	if c.resume {
 		clientConfig.Resume = &wsclient.V2ResumeConfig{}
 	}

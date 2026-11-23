@@ -146,6 +146,10 @@ func (w *resultWriter) runLoop(ctx context.Context, lastInput *inputAcceptance) 
 				Text:      offer.result.text,
 				IsFinal:   offer.result.isFinal,
 			}
+			if offer.result.hasInputAnchor {
+				anchor := offer.result.inputAnchor
+				message.InputAnchor = &anchor
+			}
 
 			data, err := json.Marshal(message)
 			if err != nil {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/secacy/tide-artisan/internal/wsprotocol"
 	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
 )
 
@@ -24,11 +25,13 @@ const (
 // workerReceiveEvent 是解析后的响应值。
 // 字符串只读；结果序号由协调者保存成功后分配。
 type workerReceiveEvent struct {
-	kind           workerReceiveKind // 响应类别。
-	segmentID      string            // result 的片段标识。
-	text           string            // result 的此次文本更新。
-	isFinal        bool              // result 的片段定稿标志。
-	processedBytes uint64            // progress 的累计处理字节数。
+	kind           workerReceiveKind            // 响应类别。
+	segmentID      string                       // result 的片段标识。
+	text           string                       // result 的此次文本更新。
+	isFinal        bool                         // result 的片段定稿标志。
+	processedBytes uint64                       // progress 的累计处理字节数。
+	inputAnchor    wsprotocol.ResultInputAnchor // 从 protobuf 复制的只读诊断值。
+	hasInputAnchor bool                         // 缺失与零值锚点分别表示。
 }
 
 // workerReceiver 独占一条 Worker 流的 Recv。
@@ -74,12 +77,17 @@ func decodeWorkerResponse(response *asrv1.StreamingRecognizeResponse) (workerRec
 		}, nil
 	}
 
-	return workerReceiveEvent{
+	event := workerReceiveEvent{
 		kind:      workerReceiveResult,
 		segmentID: response.SegmentId,
 		text:      response.Text,
 		isFinal:   response.IsFinal,
-	}, nil
+	}
+	if anchor := response.InputAnchor; anchor != nil {
+		event.hasInputAnchor = true
+		event.inputAnchor = wsprotocol.ResultInputAnchor{EndOffset: anchor.EndOffset, Origin: anchor.Origin.String()}
+	}
+	return event, nil
 }
 
 // run 串行读取并交付事件，退出前设置 err 并关闭 done。

@@ -89,7 +89,8 @@ type v2ClientRun struct {
 	timings            V2RunTimings // 只有协调者和其后的清理读取写回执。
 	sourceEpoch        time.Time
 	measuredAudioUntil uint64
-	ackWritten         bool // 实际 completed_ack Write 成功，不证明远端已处理。
+	ackWritten         bool                    // 实际 completed_ack Write 成功，不证明远端已处理。
+	resultLatency      *v2ResultLatencyTracker // 可选、有界、仅协调者操作，不持有音频。
 }
 
 // newV2Run 创建独占状态；调用方从此负责 cleanup，包含握手失败。
@@ -108,7 +109,11 @@ func (c *V2Client) newV2Run(ctx context.Context, source io.ReadCloser) (*v2Clien
 		// 固定种子只复现调度序列，不用于会话身份或恢复凭据。
 		backoffRand = rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15))
 	}
-	return &v2ClientRun{client: c, ctx: runCtx, cancel: cancel, source: source, state: state, backoffRand: backoffRand, dial: func(ctx context.Context, url string) (v2ManagedConnection, *http.Response, error) {
+	var tracker *v2ResultLatencyTracker
+	if c.cfg.ObserveResultLatencies {
+		tracker = &v2ResultLatencyTracker{maxChunks: c.cfg.MaxTimingChunks, maxResults: c.cfg.MaxTimingResults}
+	}
+	return &v2ClientRun{client: c, ctx: runCtx, cancel: cancel, source: source, state: state, backoffRand: backoffRand, resultLatency: tracker, dial: func(ctx context.Context, url string) (v2ManagedConnection, *http.Response, error) {
 		conn, response, err := websocket.Dial(ctx, url, nil)
 		if conn == nil {
 			return nil, response, err
@@ -265,6 +270,10 @@ func (r *v2ClientRun) acceptRead(event v2ReadEvent) error {
 		apply, err := r.state.checkResult(generation, msg.result)
 		if err != nil || !apply {
 			return err
+		}
+		// 先复制诊断值，业务回调可能修改传入消息的可选指针。
+		if r.resultLatency != nil {
+			r.resultLatency.observeResult(msg.result, event.receivedAt)
 		}
 		deadline := earlierV2(time.Now().Add(r.client.cfg.ApplyTimeout), r.completionDeadline)
 		applyCtx, cancel := context.WithDeadline(r.ctx, deadline)
@@ -479,6 +488,9 @@ func (r *v2ClientRun) observeWrite(receipt v2WriteReceipt) {
 	if receipt.startedAt.IsZero() {
 		return
 	}
+	if r.resultLatency != nil {
+		r.resultLatency.observeWrite(receipt)
+	}
 	switch receipt.kind {
 	case v2WriteEnd:
 		if receipt.err == nil && r.timings.EndWriteStartedAt.IsZero() {
@@ -498,6 +510,9 @@ func (r *v2ClientRun) observeWrite(receipt v2WriteReceipt) {
 // result 仅在协调及清理完成后读取，保留已知业务完成和实际写出事实。
 func (r *v2ClientRun) result() V2RunResult {
 	result := V2RunResult{Timings: r.timings, Completed: r.state.completed, AppliedSeq: r.state.appliedSeq, CompletionAckWritten: r.ackWritten, ResumeAttempts: r.recovery.attempts, ResumedConnections: r.resumed}
+	if r.resultLatency != nil {
+		result.ResultLatencies = r.resultLatency.finish()
+	}
 	if result.Completed {
 		result.FinalOffset = r.state.audio.nextOffset
 	}

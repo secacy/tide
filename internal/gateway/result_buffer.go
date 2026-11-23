@@ -4,6 +4,8 @@ import (
 	"errors"
 	"math"
 	"strings"
+
+	"github.com/secacy/tide-artisan/internal/wsprotocol"
 )
 
 var (
@@ -22,10 +24,12 @@ var (
 // retainedResult 是一次识别结果更新。
 // seq 标识此次更新；多个更新可以属于同一个 segmentID。
 type retainedResult struct {
-	seq       uint64 // 逻辑会话内连续序号，从 1 开始。
-	segmentID string // Worker 的片段标识。
-	text      string // 此次更新的文本，保持原值。
-	isFinal   bool   // 此片段是否定稿，不表示整场结束。
+	seq            uint64                       // 逻辑会话内连续序号，从 1 开始。
+	segmentID      string                       // Worker 的片段标识。
+	text           string                       // 此次更新的文本，保持原值。
+	isFinal        bool                         // 此片段是否定稿，不表示整场结束。
+	inputAnchor    wsprotocol.ResultInputAnchor // 固定大小元数据，受条目数预算约束。
+	hasInputAnchor bool
 }
 
 // resultBuffer 保存尚未获得累计确认的连续结果。
@@ -67,6 +71,12 @@ func (b *resultBuffer) append(
 	segmentID, text string,
 	isFinal bool,
 ) (uint64, error) {
+	return b.appendAnchored(segmentID, text, isFinal, wsprotocol.ResultInputAnchor{}, false)
+}
+
+// appendAnchored 与 append 共用预算，复制锚点值，重放时保持不变。
+// maxBytes 仍只统计文本，锚点存储由固定槽位数约束。
+func (b *resultBuffer) appendAnchored(segmentID, text string, isFinal bool, anchor wsprotocol.ResultInputAnchor, present bool) (uint64, error) {
 	// 序号不能回绕。
 	if b.lastSeq == math.MaxUint64 {
 		return 0, errResultSequenceExhausted
@@ -100,10 +110,12 @@ func (b *resultBuffer) append(
 	tail := (b.head + b.count) % len(b.slots)
 
 	b.slots[tail] = retainedResult{
-		seq:       nextSeq,
-		segmentID: segmentID,
-		text:      text,
-		isFinal:   isFinal,
+		seq:            nextSeq,
+		segmentID:      segmentID,
+		text:           text,
+		isFinal:        isFinal,
+		inputAnchor:    anchor,
+		hasInputAnchor: present,
 	}
 
 	b.count++

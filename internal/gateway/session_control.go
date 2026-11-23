@@ -664,10 +664,12 @@ func (s *resumableSession) runCoordinator(
 			switch event.kind {
 			case workerReceiveResult:
 				// 只有保存成功才消耗结果序号。
-				if _, err := worker.results.append(
+				if _, err := worker.results.appendAnchored(
 					event.segmentID,
 					event.text,
 					event.isFinal,
+					event.inputAnchor,
+					event.hasInputAnchor,
 				); err != nil {
 					return err
 				}

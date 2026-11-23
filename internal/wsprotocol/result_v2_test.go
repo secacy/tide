@@ -3,6 +3,7 @@ package wsprotocol
 import (
 	"encoding/json"
 	"math"
+	"reflect"
 	"strconv"
 	"testing"
 )
@@ -27,6 +28,33 @@ func TestSequencedResultMessageExactWire(t *testing.T) {
 				t.Fatalf("round trip = (%+v,%v)", restored, err)
 			}
 		})
+	}
+}
+
+func TestSequencedResultOptionalAnchor(t *testing.T) {
+	want := SequencedResultMessage{Type: MessageTypeResult, Seq: 1, Text: "更新", InputAnchor: &ResultInputAnchor{EndOffset: math.MaxUint64, Origin: InputOriginSegmentEnd}}
+	data, err := json.Marshal(want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got SequencedResultMessage
+	if err := json.Unmarshal(data, &got); err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("round trip=%+v, %v", got, err)
+	}
+	var old struct {
+		Type MessageType `json:"type"`
+		Seq  uint64      `json:"seq,string"`
+		Text string      `json:"text"`
+	}
+	if err := json.Unmarshal(data, &old); err != nil || old.Seq != 1 || old.Text != "更新" {
+		t.Fatal("old client cannot ignore optional anchor", err)
+	}
+	var fields map[string]json.RawMessage
+	_ = json.Unmarshal(data, &fields)
+	var anchor map[string]json.RawMessage
+	_ = json.Unmarshal(fields["inputAnchor"], &anchor)
+	if string(anchor["endOffset"]) != `"18446744073709551615"` {
+		t.Fatal("lost offset precision", string(data))
 	}
 }
 
