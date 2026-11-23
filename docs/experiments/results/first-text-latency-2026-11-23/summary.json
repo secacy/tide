@@ -1,0 +1,694 @@
+{
+  "identity": {
+    "git_commit": "2af184227fa6607a70d5f357ba6deed0b7a549d6",
+    "go": "go version go1.26.5 darwin/arm64",
+    "os": "26.6.2",
+    "host": {
+      "machdep.cpu.brand_string": "Apple M2 Pro",
+      "hw.memsize": "34359738368",
+      "hw.logicalcpu": "12"
+    },
+    "asr_model_sha256": {
+      "encoder-epoch-99-avg-1.int8.onnx": "8fa764187a261844f859d7143ebaa563af5d10adfece4c18a8f414c88cba2a9b",
+      "joiner-epoch-99-avg-1.int8.onnx": "1ed689c5ed19dbaa725d9d191bb4822b5f4855a39e1ffd28cbc1f340d25b2ee0",
+      "decoder-epoch-99-avg-1.int8.onnx": "1a70c593d71e53f023f5f55b0b4cfff5055abb786ee3992e5f63dc2e273cc4fa",
+      "tokens.txt": "a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da858841d3"
+    },
+    "vad_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+    "vad_sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+    "pcm_sha256": "f51ebd66caf66c5b51d58386ab9611e9653d6b9f34b0c41c810265a150e045d9",
+    "binary_sha256": "dcbd7d9a4b27fc408249f007abdc025b593f7ca2e12a82cb7f7f8650b3aa9377",
+    "driver_sha256": "d818164ffea9ceeaa08921805c41e0c2dcbb5a94864f9785c1bc0366b5286128",
+    "command": [
+      "/var/folders/p0/px77pwlj1_b5vbqcw6kwzwtw0000gn/T/tide-first-text-i8tbn96v/first-text.test",
+      "-test.v",
+      "-test.run=^TestRealFirstTextDiagnostic$",
+      "-test.timeout=240s"
+    ]
+  },
+  "conditions": {
+    "build_info": "go\tgo1.26.5\npath\tgithub.com/secacy/tide-artisan/workers/sherpa/cmd/asr-worker\nmod\tgithub.com/secacy/tide-artisan/workers/sherpa\t(devel)\t\ndep\tgithub.com/beorn7/perks\tv1.0.1\th1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=\ndep\tgithub.com/cespare/xxhash/v2\tv2.3.0\th1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=\ndep\tgithub.com/k2-fsa/sherpa-onnx-go-macos\tv1.13.8\th1:TQFOntGvoH+L+9HpmKukq6cDag674W7YQr3680KK0Q8=\ndep\tgithub.com/munnerz/goautoneg\tv0.0.0-20191010083416-a7dc8b61c822\th1:C3w9PqII01/Oq1c1nUAm88MOHcQC9l5mIlSMApZMrHA=\ndep\tgithub.com/prometheus/client_golang\tv1.23.2\th1:Je96obch5RDVy3FDMndoUsjAhG5Edi49h0RJWRi/o0o=\ndep\tgithub.com/prometheus/client_model\tv0.6.2\th1:oBsgwpGs7iVziMvrGhE53c/GrLUsZdHnqNwqPLxwZyk=\ndep\tgithub.com/prometheus/common\tv0.66.1\th1:h5E0h5/Y8niHc5DlaLlWLArTQI7tMrsfQjHV+d9ZoGs=\ndep\tgithub.com/secacy/tide-artisan\tv0.0.0\n=>\t../..\t(devel)\t\n\ndep\tgo.yaml.in/yaml/v2\tv2.4.2\th1:DzmwEr2rDGHl7lsFgAHxmNz/1NlQ7xLIrlN2h5d1eGI=\ndep\tgolang.org/x/net\tv0.58.0\th1:ynWG7rqYi4ccpTEuPZ2QGWHktVEM9DMCj9yzDE0Q7To=\ndep\tgolang.org/x/sys\tv0.47.0\th1:o7XGOvZQCADBQQ4Y7VNq2dRWQR7JmOUW8Kxx4ZsNgWs=\ndep\tgolang.org/x/text\tv0.41.0\th1:vz/seA0lnX87Othu2f/0L24RcgrXD9/YFTSuGjj3rH8=\ndep\tgoogle.golang.org/genproto/googleapis/rpc\tv0.0.0-20260526163538-3dc84a4a5aaa\th1:mZHHdPZl0dbGHCflZgAq/Q468DWVFcU2whhB2KAo8fk=\ndep\tgoogle.golang.org/grpc\tv1.83.2\th1:EManeRomTObA0BU7I8vXgg/78uE5MJ9M8B39EX2WscU=\ndep\tgoogle.golang.org/protobuf\tv1.36.12\th1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=\nbuild\t-buildmode=exe\nbuild\t-compiler=gc\nbuild\tCGO_ENABLED=1\nbuild\tCGO_CFLAGS=\nbuild\tCGO_CPPFLAGS=\nbuild\tCGO_CXXFLAGS=\nbuild\tCGO_LDFLAGS=\nbuild\tGOARCH=arm64\nbuild\tGOOS=darwin\nbuild\tGOARM64=v8.0\n",
+    "chunk_bytes": 3200,
+    "clock": "one process monotonic clock; actual WebSocket and TCP gRPC",
+    "leading_padding_samples": 4800,
+    "pcm_sha256": "f51ebd66caf66c5b51d58386ab9611e9653d6b9f34b0c41c810265a150e045d9",
+    "prefix_samples": 8000,
+    "prefixed_vad_intervals_samples": [
+      [
+        18528,
+        44640
+      ],
+      [
+        68704,
+        87648
+      ],
+      [
+        91232,
+        102496
+      ],
+      [
+        112736,
+        141408
+      ],
+      [
+        147552,
+        166496
+      ],
+      [
+        179808,
+        207456
+      ],
+      [
+        229472,
+        248416
+      ],
+      [
+        252000,
+        264800
+      ],
+      [
+        273504,
+        302176
+      ],
+      [
+        308320,
+        328192
+      ]
+    ],
+    "sample_rate": 16000,
+    "trailing_padding_samples": 9600,
+    "vad_intervals_samples": [
+      [
+        10848,
+        36448
+      ],
+      [
+        61024,
+        79456
+      ],
+      [
+        83040,
+        94816
+      ],
+      [
+        104544,
+        133216
+      ],
+      [
+        139872,
+        158304
+      ],
+      [
+        171616,
+        197728
+      ],
+      [
+        221792,
+        240224
+      ],
+      [
+        244320,
+        256096
+      ],
+      [
+        265312,
+        295520
+      ],
+      [
+        300128,
+        320000
+      ]
+    ],
+    "vad_min_silence_seconds": 0.25,
+    "vad_min_speech_seconds": 0.25,
+    "vad_threshold": 0.5,
+    "vad_window_samples": 512
+  },
+  "cases": {
+    "realtime-control": {
+      "summary": {
+        "audio_write_samples": 200,
+        "completed": true,
+        "final_offset": 640000,
+        "first_text_ns": 1027889000,
+        "gateway_active": 0,
+        "input_bytes": 640000,
+        "max_audio_write_lag_ns": 1544083,
+        "name": "realtime-control",
+        "overflow": false,
+        "realtime": true,
+        "run_ns": 20044932792,
+        "traced": false
+      }
+    },
+    "realtime-1": {
+      "summary": {
+        "audio_write_samples": 200,
+        "completed": true,
+        "final_offset": 640000,
+        "first_text_ns": 1040956209,
+        "gateway_active": 0,
+        "input_bytes": 640000,
+        "max_audio_write_lag_ns": 5307917,
+        "name": "realtime-1",
+        "overflow": false,
+        "realtime": true,
+        "run_ns": 20025653250,
+        "traced": true
+      },
+      "event_count": 1713,
+      "speech_start_estimated_samples": 10848,
+      "first_ready_prefix_bytes": 6400,
+      "first_text_prefix_bytes": 35200,
+      "first_text_prefix_audio_seconds": 1.1,
+      "first_token_raw_seconds": 0.96,
+      "first_token_subtract_leading_padding_seconds": 0.6599999999999999,
+      "first_snapshot": "昨天",
+      "first_tokens": [
+        "昨",
+        "天"
+      ],
+      "first_token_times_raw": [
+        0.96,
+        1.24
+      ],
+      "speech_block_offset": 19200,
+      "trigger_block_offset": 32000,
+      "speech_block_send_to_text_ns": 438031417,
+      "trigger_block_send_to_text_ns": 37688542,
+      "speech_block_to_trigger_block_send_ns": 400342875,
+      "initial_write_to_trigger_block_send_ns": 1001467292,
+      "run_call_to_initial_write_ns": 1800500,
+      "run_call_to_first_receive_ns": 1040956334,
+      "pre_first_decode_calls": 4,
+      "pre_first_decode_total_ns": 106828582,
+      "critical_boundaries": {
+        "client_write": 1003267792,
+        "gateway_receive": 1004601834,
+        "gateway_grpc_send": 1004643959,
+        "worker_receive": 1004964500,
+        "native_accept_start": 1004971292,
+        "native_accept_end": 1005199209,
+        "first_nonempty_snapshot": 1040350292,
+        "worker_result_send": 1040354917,
+        "gateway_result_receive": 1040819625,
+        "gateway_ws_write": 1040855500,
+        "client_result_receive": 1040956334
+      },
+      "critical_phases": [
+        {
+          "from": "client_write",
+          "to": "gateway_receive",
+          "ns": 1334042
+        },
+        {
+          "from": "gateway_receive",
+          "to": "gateway_grpc_send",
+          "ns": 42125
+        },
+        {
+          "from": "gateway_grpc_send",
+          "to": "worker_receive",
+          "ns": 320541
+        },
+        {
+          "from": "worker_receive",
+          "to": "native_accept_start",
+          "ns": 6792
+        },
+        {
+          "from": "native_accept_start",
+          "to": "native_accept_end",
+          "ns": 227917
+        },
+        {
+          "from": "native_accept_end",
+          "to": "first_nonempty_snapshot",
+          "ns": 35151083
+        },
+        {
+          "from": "first_nonempty_snapshot",
+          "to": "worker_result_send",
+          "ns": 4625
+        },
+        {
+          "from": "worker_result_send",
+          "to": "gateway_result_receive",
+          "ns": 464708
+        },
+        {
+          "from": "gateway_result_receive",
+          "to": "gateway_ws_write",
+          "ns": 35875
+        },
+        {
+          "from": "gateway_ws_write",
+          "to": "client_result_receive",
+          "ns": 100834
+        }
+      ]
+    },
+    "realtime-2": {
+      "summary": {
+        "audio_write_samples": 200,
+        "completed": true,
+        "final_offset": 640000,
+        "first_text_ns": 1020481959,
+        "gateway_active": 0,
+        "input_bytes": 640000,
+        "max_audio_write_lag_ns": 11724667,
+        "name": "realtime-2",
+        "overflow": false,
+        "realtime": true,
+        "run_ns": 20043948542,
+        "traced": true
+      },
+      "event_count": 1713,
+      "speech_start_estimated_samples": 10848,
+      "first_ready_prefix_bytes": 6400,
+      "first_text_prefix_bytes": 35200,
+      "first_text_prefix_audio_seconds": 1.1,
+      "first_token_raw_seconds": 0.96,
+      "first_token_subtract_leading_padding_seconds": 0.6599999999999999,
+      "first_snapshot": "昨天",
+      "first_tokens": [
+        "昨",
+        "天"
+      ],
+      "first_token_times_raw": [
+        0.96,
+        1.24
+      ],
+      "speech_block_offset": 19200,
+      "trigger_block_offset": 32000,
+      "speech_block_send_to_text_ns": 418506000,
+      "trigger_block_send_to_text_ns": 18562667,
+      "speech_block_to_trigger_block_send_ns": 399943333,
+      "initial_write_to_trigger_block_send_ns": 1001057500,
+      "run_call_to_initial_write_ns": 862000,
+      "run_call_to_first_receive_ns": 1020482167,
+      "pre_first_decode_calls": 4,
+      "pre_first_decode_total_ns": 80127625,
+      "critical_boundaries": {
+        "client_write": 1001919500,
+        "gateway_receive": 1002111000,
+        "gateway_grpc_send": 1002131792,
+        "worker_receive": 1002273042,
+        "native_accept_start": 1002290792,
+        "native_accept_end": 1002370208,
+        "first_nonempty_snapshot": 1020099500,
+        "worker_result_send": 1020101375,
+        "gateway_result_receive": 1020367417,
+        "gateway_ws_write": 1020391833,
+        "client_result_receive": 1020482167
+      },
+      "critical_phases": [
+        {
+          "from": "client_write",
+          "to": "gateway_receive",
+          "ns": 191500
+        },
+        {
+          "from": "gateway_receive",
+          "to": "gateway_grpc_send",
+          "ns": 20792
+        },
+        {
+          "from": "gateway_grpc_send",
+          "to": "worker_receive",
+          "ns": 141250
+        },
+        {
+          "from": "worker_receive",
+          "to": "native_accept_start",
+          "ns": 17750
+        },
+        {
+          "from": "native_accept_start",
+          "to": "native_accept_end",
+          "ns": 79416
+        },
+        {
+          "from": "native_accept_end",
+          "to": "first_nonempty_snapshot",
+          "ns": 17729292
+        },
+        {
+          "from": "first_nonempty_snapshot",
+          "to": "worker_result_send",
+          "ns": 1875
+        },
+        {
+          "from": "worker_result_send",
+          "to": "gateway_result_receive",
+          "ns": 266042
+        },
+        {
+          "from": "gateway_result_receive",
+          "to": "gateway_ws_write",
+          "ns": 24416
+        },
+        {
+          "from": "gateway_ws_write",
+          "to": "client_result_receive",
+          "ns": 90334
+        }
+      ]
+    },
+    "realtime-3": {
+      "summary": {
+        "audio_write_samples": 200,
+        "completed": true,
+        "final_offset": 640000,
+        "first_text_ns": 1033188500,
+        "gateway_active": 0,
+        "input_bytes": 640000,
+        "max_audio_write_lag_ns": 3355333,
+        "name": "realtime-3",
+        "overflow": false,
+        "realtime": true,
+        "run_ns": 20028975292,
+        "traced": true
+      },
+      "event_count": 1713,
+      "speech_start_estimated_samples": 10848,
+      "first_ready_prefix_bytes": 6400,
+      "first_text_prefix_bytes": 35200,
+      "first_text_prefix_audio_seconds": 1.1,
+      "first_token_raw_seconds": 0.96,
+      "first_token_subtract_leading_padding_seconds": 0.6599999999999999,
+      "first_snapshot": "昨天",
+      "first_tokens": [
+        "昨",
+        "天"
+      ],
+      "first_token_times_raw": [
+        0.96,
+        1.24
+      ],
+      "speech_block_offset": 19200,
+      "trigger_block_offset": 32000,
+      "speech_block_send_to_text_ns": 429890791,
+      "trigger_block_send_to_text_ns": 30363333,
+      "speech_block_to_trigger_block_send_ns": 399527458,
+      "initial_write_to_trigger_block_send_ns": 1001011333,
+      "run_call_to_initial_write_ns": 1814084,
+      "run_call_to_first_receive_ns": 1033188750,
+      "pre_first_decode_calls": 4,
+      "pre_first_decode_total_ns": 106126627,
+      "critical_boundaries": {
+        "client_write": 1002825417,
+        "gateway_receive": 1003300417,
+        "gateway_grpc_send": 1003494709,
+        "worker_receive": 1003712959,
+        "native_accept_start": 1003727292,
+        "native_accept_end": 1003941875,
+        "first_nonempty_snapshot": 1032631000,
+        "worker_result_send": 1032633750,
+        "gateway_result_receive": 1033030959,
+        "gateway_ws_write": 1033075500,
+        "client_result_receive": 1033188750
+      },
+      "critical_phases": [
+        {
+          "from": "client_write",
+          "to": "gateway_receive",
+          "ns": 475000
+        },
+        {
+          "from": "gateway_receive",
+          "to": "gateway_grpc_send",
+          "ns": 194292
+        },
+        {
+          "from": "gateway_grpc_send",
+          "to": "worker_receive",
+          "ns": 218250
+        },
+        {
+          "from": "worker_receive",
+          "to": "native_accept_start",
+          "ns": 14333
+        },
+        {
+          "from": "native_accept_start",
+          "to": "native_accept_end",
+          "ns": 214583
+        },
+        {
+          "from": "native_accept_end",
+          "to": "first_nonempty_snapshot",
+          "ns": 28689125
+        },
+        {
+          "from": "first_nonempty_snapshot",
+          "to": "worker_result_send",
+          "ns": 2750
+        },
+        {
+          "from": "worker_result_send",
+          "to": "gateway_result_receive",
+          "ns": 397209
+        },
+        {
+          "from": "gateway_result_receive",
+          "to": "gateway_ws_write",
+          "ns": 44541
+        },
+        {
+          "from": "gateway_ws_write",
+          "to": "client_result_receive",
+          "ns": 113250
+        }
+      ]
+    },
+    "offline": {
+      "summary": {
+        "audio_write_samples": 0,
+        "completed": true,
+        "final_offset": 640000,
+        "first_text_ns": 50615333,
+        "gateway_active": 0,
+        "input_bytes": 640000,
+        "max_audio_write_lag_ns": 0,
+        "name": "offline",
+        "overflow": false,
+        "realtime": false,
+        "run_ns": 814194666,
+        "traced": true
+      },
+      "event_count": 1713,
+      "speech_start_estimated_samples": 10848,
+      "first_ready_prefix_bytes": 6400,
+      "first_text_prefix_bytes": 35200,
+      "first_text_prefix_audio_seconds": 1.1,
+      "first_token_raw_seconds": 0.96,
+      "first_token_subtract_leading_padding_seconds": 0.6599999999999999,
+      "first_snapshot": "昨天",
+      "first_tokens": [
+        "昨",
+        "天"
+      ],
+      "first_token_times_raw": [
+        0.96,
+        1.24
+      ],
+      "speech_block_offset": 19200,
+      "trigger_block_offset": 32000,
+      "speech_block_send_to_text_ns": 49122625,
+      "trigger_block_send_to_text_ns": 49026166,
+      "speech_block_to_trigger_block_send_ns": 96459,
+      "initial_write_to_trigger_block_send_ns": 774875,
+      "run_call_to_initial_write_ns": 814375,
+      "run_call_to_first_receive_ns": 50615416,
+      "pre_first_decode_calls": 4,
+      "pre_first_decode_total_ns": 47828084,
+      "critical_boundaries": {
+        "client_write": 1589250,
+        "gateway_receive": 1656416,
+        "gateway_grpc_send": 1663458,
+        "worker_receive": 39372333,
+        "native_accept_start": 39373791,
+        "native_accept_end": 39419125,
+        "first_nonempty_snapshot": 50144583,
+        "worker_result_send": 50146625,
+        "gateway_result_receive": 50496208,
+        "gateway_ws_write": 50554833,
+        "client_result_receive": 50615416
+      },
+      "critical_phases": [
+        {
+          "from": "client_write",
+          "to": "gateway_receive",
+          "ns": 67166
+        },
+        {
+          "from": "gateway_receive",
+          "to": "gateway_grpc_send",
+          "ns": 7042
+        },
+        {
+          "from": "gateway_grpc_send",
+          "to": "worker_receive",
+          "ns": 37708875
+        },
+        {
+          "from": "worker_receive",
+          "to": "native_accept_start",
+          "ns": 1458
+        },
+        {
+          "from": "native_accept_start",
+          "to": "native_accept_end",
+          "ns": 45334
+        },
+        {
+          "from": "native_accept_end",
+          "to": "first_nonempty_snapshot",
+          "ns": 10725458
+        },
+        {
+          "from": "first_nonempty_snapshot",
+          "to": "worker_result_send",
+          "ns": 2042
+        },
+        {
+          "from": "worker_result_send",
+          "to": "gateway_result_receive",
+          "ns": 349583
+        },
+        {
+          "from": "gateway_result_receive",
+          "to": "gateway_ws_write",
+          "ns": 58625
+        },
+        {
+          "from": "gateway_ws_write",
+          "to": "client_result_receive",
+          "ns": 60583
+        }
+      ]
+    },
+    "offline-prefix-500ms": {
+      "summary": {
+        "audio_write_samples": 0,
+        "completed": true,
+        "final_offset": 656000,
+        "first_text_ns": 68812166,
+        "gateway_active": 0,
+        "input_bytes": 656000,
+        "max_audio_write_lag_ns": 0,
+        "name": "offline-prefix-500ms",
+        "overflow": false,
+        "realtime": false,
+        "run_ns": 998651042,
+        "traced": true
+      },
+      "event_count": 1739,
+      "speech_start_estimated_samples": 18528,
+      "first_ready_prefix_bytes": 6400,
+      "first_text_prefix_bytes": 57600,
+      "first_text_prefix_audio_seconds": 1.8,
+      "first_token_raw_seconds": 1.5999999,
+      "first_token_subtract_leading_padding_seconds": 1.2999999,
+      "first_snapshot": "昨天",
+      "first_tokens": [
+        "昨",
+        "天"
+      ],
+      "first_token_times_raw": [
+        1.5999999,
+        1.8
+      ],
+      "speech_block_offset": 35200,
+      "trigger_block_offset": 54400,
+      "speech_block_send_to_text_ns": 67813666,
+      "trigger_block_send_to_text_ns": 67516000,
+      "speech_block_to_trigger_block_send_ns": 297666,
+      "initial_write_to_trigger_block_send_ns": 477333,
+      "run_call_to_initial_write_ns": 819000,
+      "run_call_to_first_receive_ns": 68812333,
+      "pre_first_decode_calls": 6,
+      "pre_first_decode_total_ns": 66280208,
+      "critical_boundaries": {
+        "client_write": 1296333,
+        "gateway_receive": 1861083,
+        "gateway_grpc_send": 1865500,
+        "worker_receive": 57062083,
+        "native_accept_start": 57063542,
+        "native_accept_end": 57109250,
+        "first_nonempty_snapshot": 68612542,
+        "worker_result_send": 68614167,
+        "gateway_result_receive": 68757458,
+        "gateway_ws_write": 68773583,
+        "client_result_receive": 68812333
+      },
+      "critical_phases": [
+        {
+          "from": "client_write",
+          "to": "gateway_receive",
+          "ns": 564750
+        },
+        {
+          "from": "gateway_receive",
+          "to": "gateway_grpc_send",
+          "ns": 4417
+        },
+        {
+          "from": "gateway_grpc_send",
+          "to": "worker_receive",
+          "ns": 55196583
+        },
+        {
+          "from": "worker_receive",
+          "to": "native_accept_start",
+          "ns": 1459
+        },
+        {
+          "from": "native_accept_start",
+          "to": "native_accept_end",
+          "ns": 45708
+        },
+        {
+          "from": "native_accept_end",
+          "to": "first_nonempty_snapshot",
+          "ns": 11503292
+        },
+        {
+          "from": "first_nonempty_snapshot",
+          "to": "worker_result_send",
+          "ns": 1625
+        },
+        {
+          "from": "worker_result_send",
+          "to": "gateway_result_receive",
+          "ns": 143291
+        },
+        {
+          "from": "gateway_result_receive",
+          "to": "gateway_ws_write",
+          "ns": 16125
+        },
+        {
+          "from": "gateway_ws_write",
+          "to": "client_result_receive",
+          "ns": 38750
+        }
+      ]
+    }
+  },
+  "vad_speech_start_seconds": 0.678,
+  "prefix_vad_shift_seconds": 0.48,
+  "prefix_token_shift_seconds": 0.6399999000000001,
+  "prefix_checks": {
+    "vad_shift_within_64ms": true,
+    "token_shift_within_80ms": false
+  },
+  "limitations": [
+    "VAD onset is an estimate and has not been manually annotated",
+    "token timestamps are model estimates; subtracting padding alone does not prove word alignment",
+    "submitted audio prefix is not processed progress or an exact text end offset",
+    "one process, one native model, real network transports; diagnostic rather than capacity evidence",
+    "100ms file chunks are scheduled at their start; first chunk is immediately available"
+  ]
+}
