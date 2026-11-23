@@ -37,7 +37,7 @@ func TestRealResidentProcess(t *testing.T) {
 		}
 	}
 	out := t.TempDir()
-	process := startRealWorkerProcess(t, bin, dir, out, "-model-lifecycle=resident")
+	process := startRealWorkerProcess(t, bin, dir, out, "-model-lifecycle=resident", "-result-input-anchors")
 	conn, err := grpc.NewClient("passthrough:///"+process.address, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		t.Fatal(err)
@@ -78,6 +78,11 @@ func TestRealResidentProcess(t *testing.T) {
 			}
 			if result.IsFinal {
 				finals++
+				if result.InputAnchor == nil || result.InputAnchor.EndOffset != 32000 ||
+					result.InputAnchor.Origin != asrv1.ResultInputAnchor_INPUT_END || result.Progress != nil {
+					cancel()
+					t.Fatalf("incorrect resident input anchor: %v", result)
+				}
 			}
 		}
 		cancel()

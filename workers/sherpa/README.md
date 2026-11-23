@@ -32,6 +32,7 @@ CGO_ENABLED=1 go build -o /tmp/tide-sherpa-worker ./cmd/asr-worker
 | `-max-audio-bytes` | 960000 | 整场原始 PCM 上限，正偶数；默认 30 秒 |
 | `-segment-audio-bytes` | 0 | 0 为单段模式；正偶数启用固定长度分段，不得大于整场上限 |
 | `-observe-segments` | false | 分段模式的显式观察开关，记录流边界、调用耗时和成功提交的原始样本摘要 |
+| `-result-input-anchors` | false | 显式为 gRPC 识别结果附加 RPC 内累计输入位置和生成阶段 |
 
 `-h` 帮助退出 0；参数、文件、监听和服务错误退出 1。启动先检查文件，模型在每场取得唯一名额后创建；`listening` 日志的 `model_loaded=false` 不代表模型已成功加载。`model_created` 记录每场加载耗时，`engine_closed` 只在原生释放调用返回后记录，均不记录转录文本。
 
@@ -109,3 +110,9 @@ TIDE_SHERPA_GATEWAY_EVIDENCE_DIR=/tmp/tide-sherpa-gateway-evidence-new \
 常驻模式记录一次 model_created，各场的 stream_created/stream_closed 带 session_id，停服实际释放后记录 model_closed。listening 包含 model_loaded 与 startup_ms。显式分段观察另外记录 segment_observed_created/closed，不记录转录原文。普通启动日志与按场日志继续沿用既有格式。
 
 运行固定交叉对照使用 `python3 experiments/asrcapacity/resident_comparison.py --model-dir "$MODEL_DIR" --prometheus "$PROMETHEUS_BIN"`。每种模式各两批、每批十二场，单场二十秒，每二十五秒开始下一场。
+
+## 结果输入锚点
+
+开启 -result-input-anchors 后，gRPC 结果携带可选 input_anchor。end_offset 为本 RPC 成功提交到模型的累计原始 PCM 字节终点，跨片段累计，排除 padding。origin 为 AUDIO_CHUNK、SEGMENT_END 或 INPUT_END，表示普通输入处理、固定分段收尾或输入 EOF 后收尾。收尾阶段的 partial 和 final 使用同一来源。
+
+同次输入可以生成多条结果并共享相同位置。恰好分段边界的 EOF 不额外生成 final，保留该段原有 SEGMENT_END。该位置用于测量关联，与 AudioProgress 和字级音频位置分别定义。目前 Gateway 的 WebSocket 输出尚待接线，逐条客户端延迟随后测量。

@@ -49,7 +49,7 @@ func (w *Worker) recognizeSegmented(stream asrv1.ASRService_StreamingRecognizeSe
 				return status.Error(codes.InvalidArgument, "audio stream is empty")
 			}
 			if segmentActive {
-				if err := w.finishSegment(stream, engine, mapper); err != nil {
+				if err := w.finishSegment(stream, engine, mapper, uint64(cursor.totalBytes), asrv1.ResultInputAnchor_INPUT_END); err != nil {
 					return err
 				}
 				engine.ReleaseSegment()
@@ -116,11 +116,11 @@ func (w *Worker) recognizeSegmented(stream asrv1.ASRService_StreamingRecognizeSe
 			if err := cursor.commit(n); err != nil {
 				return status.Error(codes.Internal, "segment cursor commit failed")
 			}
-			if err := w.drain(stream, engine, mapper); err != nil {
+			if err := w.drain(stream, engine, mapper, uint64(cursor.totalBytes), asrv1.ResultInputAnchor_AUDIO_CHUNK); err != nil {
 				return err
 			}
 			if cursor.segmentBytes == cursor.maxSegmentBytes {
-				if err := w.finishSegment(stream, engine, mapper); err != nil {
+				if err := w.finishSegment(stream, engine, mapper, uint64(cursor.totalBytes), asrv1.ResultInputAnchor_SEGMENT_END); err != nil {
 					return err
 				}
 				engine.ReleaseSegment()

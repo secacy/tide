@@ -22,6 +22,24 @@ message AudioProgress {
   uint64 processed_audio_bytes = 1;
 }
 
+// ResultInputAnchor freezes the submitted input prefix for one emitted result.
+// It is neither a processing acknowledgement nor an exact text/audio alignment.
+message ResultInputAnchor {
+  // Original PCM byte endpoint since this RPC began, across all segments.
+  // Count only successful Accept calls. Model padding is excluded.
+  uint64 end_offset = 1;
+
+  // Origin identifies the operation that produced the snapshot. Flush-time
+  // partials carry the same origin as their subsequent final.
+  enum Origin {
+    ORIGIN_UNSPECIFIED = 0;
+    AUDIO_CHUNK = 1;
+    SEGMENT_END = 2;
+    INPUT_END = 3;
+  }
+  Origin origin = 2;
+}
+
 message StreamingRecognizeResponse {
   string segment_id = 1;
   string text = 2;
@@ -31,7 +49,9 @@ message StreamingRecognizeResponse {
   // 不存在时，按原有识别结果解析。
   AudioProgress progress = 4;
 
-  // 如果后续需要定位音频、展示时间轴或测量结果延迟，可以考虑使用 audio_end_offset_ms 表示：这条结果对应的音频结束位置，相对于本次识别流音频起点的毫秒偏移。
+  // Optional diagnostic correlation, attached only to recognition results.
+  // Absent means unsupported or disabled; do not infer it from arrival order.
+  ResultInputAnchor input_anchor = 5;
 }
 
 

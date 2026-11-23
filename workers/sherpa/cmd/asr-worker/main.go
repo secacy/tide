@@ -22,13 +22,14 @@ import (
 )
 
 type config struct {
-	modelLifecycle    string        // per-session (default) or resident.
-	metricsListenAddr string        // 空字符串关闭 Prometheus 抓取入口。
-	listen            string        // 实际监听前仍由 net.Listen 校验地址。
-	model             native.Config // 仅参数值；解析不加载模型或访问文件。
-	maxAudioBytes     int           // 整场原始输入上限，默认 30 秒。
-	segmentAudioBytes int           // 0 使用单段模式，正偶数显式启用分段。
-	observeSegments   bool          // 显式实验观察；记录流边界和成功提交的样本摘要。
+	modelLifecycle     string        // per-session (default) or resident.
+	metricsListenAddr  string        // 空字符串关闭 Prometheus 抓取入口。
+	listen             string        // 实际监听前仍由 net.Listen 校验地址。
+	model              native.Config // 仅参数值；解析不加载模型或访问文件。
+	maxAudioBytes      int           // 整场原始输入上限，默认 30 秒。
+	segmentAudioBytes  int           // 0 使用单段模式，正偶数显式启用分段。
+	resultInputAnchors bool          // 显式输出每条结果的输入位置和生成阶段。
+	observeSegments    bool          // 显式实验观察；记录流边界和成功提交的样本摘要。
 }
 
 // parseConfig 解析独立 Worker 参数；帮助输出不会创建原生对象。
@@ -43,6 +44,7 @@ func parseConfig(args []string, output io.Writer) (config, error) {
 	fs.IntVar(&cfg.model.Threads, "threads", 2, "native CPU threads (1..16)")
 	fs.IntVar(&cfg.maxAudioBytes, "max-audio-bytes", 960000, "whole-session PCM byte limit (positive even integer)")
 	fs.IntVar(&cfg.segmentAudioBytes, "segment-audio-bytes", 0, "PCM bytes per segment; 0 disables segmentation")
+	fs.BoolVar(&cfg.resultInputAnchors, "result-input-anchors", false, "attach submitted input prefix and origin to recognition results")
 	fs.BoolVar(&cfg.observeSegments, "observe-segments", false, "log segment lifecycle and submitted sample digests (requires segmentation)")
 	if err := fs.Parse(args); err != nil {
 		return config{}, err
@@ -115,7 +117,7 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) (runErr error) {
 	logger.Info("listening", "address", listener.Addr().String(), "model_loaded", cfg.modelLifecycle == "resident", "model_lifecycle", cfg.modelLifecycle, "startup_ms", float64(time.Since(started))/float64(time.Millisecond),
 		"backend", "sherpa-onnx-go-macos@v1.13.8", "threads", cfg.model.Threads,
 		"max_audio_bytes", limits.MaxAudioBytes, "max_chunk_bytes", limits.MaxChunkBytes, "max_text_bytes", limits.MaxTextBytes,
-		"segment_audio_bytes", cfg.segmentAudioBytes, "observe_segments", cfg.observeSegments, "progress_available", false)
+		"segment_audio_bytes", cfg.segmentAudioBytes, "observe_segments", cfg.observeSegments, "progress_available", false, "result_input_anchors", cfg.resultInputAnchors)
 	return serve(ctx, server, listener, 5*time.Second)
 }
 

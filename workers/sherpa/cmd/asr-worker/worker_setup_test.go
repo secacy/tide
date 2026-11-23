@@ -107,3 +107,25 @@ func writeSetupAssets(t *testing.T) string {
 	}
 	return dir
 }
+
+// TestResultInputAnchorConfig keeps the new metadata opt-in and independent
+// of the per-session/resident lifecycle selection.
+func TestResultInputAnchorConfig(t *testing.T) {
+	for _, mode := range []string{"per-session", "resident"} {
+		for _, enabled := range []bool{false, true} {
+			args := []string{"-model-dir=" + writeSetupAssets(t), "-model-lifecycle=" + mode}
+			if enabled {
+				args = append(args, "-result-input-anchors")
+			}
+			cfg, err := parseConfig(args, io.Discard)
+			if err != nil || cfg.resultInputAnchors != enabled {
+				t.Fatal(cfg, err)
+			}
+			// Configuration-only factory selection does not enter native code.
+			_, limits, err := configuredWorker(cfg, slog.New(slog.NewJSONHandler(io.Discard, nil)))
+			if err != nil || limits.EmitInputAnchors != enabled {
+				t.Fatal(limits, err)
+			}
+		}
+	}
+}
