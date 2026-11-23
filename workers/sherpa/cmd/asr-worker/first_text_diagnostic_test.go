@@ -7,6 +7,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"net"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -237,7 +238,7 @@ func runFirstTextCase(t *testing.T, out, name string, pcm []byte, realtime, trac
 	if err != nil {
 		t.Fatal(err)
 	}
-	httpServer := httptest.NewServer(g)
+	httpServer := httptest.NewServer(http.HandlerFunc(g.ServeV2HTTP))
 	defer httpServer.Close()
 	client, err := wsclient.NewV2(wsclient.V2Config{
 		URL:      "ws" + strings.TrimPrefix(httpServer.URL, "http") + "/v2/asr",
