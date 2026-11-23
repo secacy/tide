@@ -13,3 +13,5 @@ python3 -m unittest discover -s experiments/resultlatency -p test_analyze.py
 主指标是客户端块首次 Write 尝试至对应结果完整接收，包含模型解码及传输。INPUT_END 从实际 end Write 开始；SEGMENT_END 从包含该终点的块开始。按 origin 和 partial/final 分开统计，包含空文本更新，仅 mapper 实际发出的结果计样本。
 
 逐条按 seq 关联 Worker、Gateway 与客户端事件。Gateway 输入等待与输出等待先在每条样本上相加，再计算分位数。复算器验证全部传递、原始偏移、累计结果数与阶段闭合，输出 nearest-rank P50/P95/P99 及原始派生行。单进程只用于可靠时钟关联，不能替代独立进程并发容量实验。
+
+首次完整采集与归档复算结果见 [2026-11-23 实验报告](../../docs/experiments/results/result-latency-2026-11-23/README.md)。

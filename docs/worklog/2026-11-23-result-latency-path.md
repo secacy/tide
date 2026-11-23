@@ -34,3 +34,5 @@ GOCACHE=/private/tmp/tide-observability-gocache GOPROXY=off go vet ./internal/ws
 完整验证后补充的 ACK 回收音频测试也以定向 race 验证通过。Gateway 完整 race 包括真实网络与已有恢复场景；未重跑真实模型负载，不将可控测试延迟作为性能成果。Prometheus 注册与样本导出经过测试，查询和开关见 [观测说明](../../observability/README.md)，现有 Grafana 面板尚未新增逐条结果查询。
 
 下一步用既定真实模型和固定音频开启两端开关，先核对结果数、来源及缺失/丢弃计数，再统计各类有效结果的精确 P50/P95/P99，并用逐条 trace 核对网关内部开销。块到结果响应包含解码和链路耗时，不能直接重命名为“纯系统附加延迟”。
+
+随后已完成[真实模型逐条实验](../experiments/results/result-latency-2026-11-23/README.md)，537 条结果均有效，普通 partial 的块响应 P95 为 32.017ms，对应网关内部协调 P95 为 0.180ms。条件、样本边界和分段收尾另见报告。
