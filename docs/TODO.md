@@ -99,3 +99,5 @@
 [M1 实现与验证](worklog/2026-11-09-real-asr-executor-lifecycle.md)已由助手按明确委托完成，当前保持未暂存/未提交，待开发者审查。模型/流实际关闭、取消回滚、名额复用、停服与共享故障通知经过可控后端 race 检查；尚不导出 Executor.Open，未实现音频任务调度。
 
 2026-11-27 更新：上述 M1 待审/未接入为当时状态。M2 命令代理与 M3 共享原生 Worker 已接通，见[接入验收](worklog/2026-11-23-shared-worker-integration.md)。[有限部署对照](experiments/results/multistream-boundary-2026-11-23/README.md)已观察到模型共享的内存收益；持续实验保留延迟/发送判据越界，不能报告稳定8路容量。[Accept+Ready融合](experiments/results/accept-ready-fusion-2026-11-26/README.md)未观察到P95收益，默认关闭。随后完成[线程对照](experiments/results/native-thread-margin-2026-11-27/README.md)，保留2线程；[每模型3/4流对照](experiments/results/stream-admission-margin-2026-11-27/README.md)以总准入8→6路的代价增加10～17ms最慢会话P95余量，6路成为持续验证候选。4流本轮也满足余量目标，暂不改变产品默认准入；下一步Gateway持续会话与长流验证，不叠加新调度机制。
+
+同日[Gateway持续6/8路验证](experiments/results/gateway-sustained-margin-2026-11-27/README.md)已完成：两组约6分钟、正式106场全部完成，最坏局部P95=79.62/71.87ms。8路本轮也保留20ms余量，不自动采用6路；只形成固定条件候选，未找到容量上限。下一项真实多流下单场取消/断线恢复的隔离，其他更长、多样输入和过载验证仍待推进。

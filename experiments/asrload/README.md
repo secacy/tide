@@ -169,3 +169,5 @@ python3 experiments/asrload/gateway_margin.py --model-dir /path/to/pinned/model 
 同一冻结构建，split客户端/Gateway，两个常驻Worker，按每模型4流后3流各观察一次。各组同步三波短场、18场相同开放到达、120秒长流与新场probe；开放到达每6秒一场，计划峰值5，避免将6路预期准入拒绝混成处理能力失败。同步阶段占满各自6/8个名额，总承载不同，不能称同负载优化。
 
 沿用逐场门槛，另核对长流每20秒窗口及20ms余量目标。实际Worker/Gateway上限和四进程身份、每期名额/缓存归零、模型只初始化一次、源/结果完整性、时序与采样质量均保留。启用异常flight与probe trace，不因未通过就补跑。`--pilot`只跑独立3流装配短测，不用于性能结论。详见[预登记与取舍](../../docs/worklog/2026-11-27-gateway-sustained-margin-design.md)。
+
+本轮pilot及8/6路正式观察已完成，两组约6分钟且所有门槛通过，最坏会话/窗口P95为79.62/71.87ms。保留8路候选与6路余量备选，全部资源/阶段/窗口及原始证据见[持续验证报告](../../docs/experiments/results/gateway-sustained-margin-2026-11-27/README.md)。不是容量上限或旧失败修复的证明。

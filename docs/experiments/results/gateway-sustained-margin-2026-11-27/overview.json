@@ -1,0 +1,1322 @@
+{
+  "four": {
+    "streams_per_worker": 4,
+    "formal_attempts": 58,
+    "rpc_count": 66,
+    "models": [
+      {
+        "model_created": 1,
+        "model_closed": 1
+      },
+      {
+        "model_created": 1,
+        "model_closed": 1
+      }
+    ],
+    "passed": true,
+    "reasons": [],
+    "integrity_valid": true,
+    "configuration_valid": true,
+    "pacing_timeline_valid": true,
+    "window_response_slo_passed": true,
+    "worst_case_or_window_p95_seconds": 0.079623875,
+    "headroom_to_100ms_seconds": 0.02037612500000001,
+    "sustained_validation_passed": true,
+    "meets_20ms_headroom_target": true,
+    "process_pids": [
+      18219,
+      18224,
+      18220,
+      18222
+    ],
+    "pacing": [
+      {
+        "name": "warmup",
+        "realtime": false,
+        "valid": true,
+        "late_chunks": 0,
+        "max_lag_ns": null
+      },
+      {
+        "name": "wave-1",
+        "realtime": true,
+        "valid": true,
+        "late_chunks": 0,
+        "max_lag_ns": 5546000
+      },
+      {
+        "name": "wave-2",
+        "realtime": true,
+        "valid": true,
+        "late_chunks": 0,
+        "max_lag_ns": 3192375
+      },
+      {
+        "name": "wave-3",
+        "realtime": true,
+        "valid": true,
+        "late_chunks": 0,
+        "max_lag_ns": 2857917
+      },
+      {
+        "name": "arrivals",
+        "realtime": true,
+        "valid": true,
+        "late_chunks": 0,
+        "max_lag_ns": 7902291
+      },
+      {
+        "name": "long",
+        "realtime": true,
+        "valid": true,
+        "late_chunks": 0,
+        "max_lag_ns": 22724667
+      },
+      {
+        "name": "probe",
+        "realtime": true,
+        "valid": true,
+        "late_chunks": 0,
+        "max_lag_ns": 6151458
+      }
+    ],
+    "phases": [
+      {
+        "name": "warmup",
+        "realtime": false,
+        "attempts": 8,
+        "passed": true,
+        "reasons": [],
+        "response_seconds": {
+          "audio_partial": {
+            "count": 224,
+            "p50": 1.386454,
+            "p95": 2.8296456660000002,
+            "p99": 2.921107417,
+            "max": 2.96392825
+          },
+          "segment_final": {
+            "count": 8,
+            "p50": 2.909438834,
+            "p95": 2.98552175,
+            "p99": 2.98552175,
+            "max": 2.98552175
+          }
+        },
+        "measurement": {
+          "valid": true,
+          "samples": 9,
+          "max_gap_seconds": 0.500688042,
+          "max_span_seconds": 0.0248455,
+          "clock_drift_seconds": 2.9e-05,
+          "resources": {
+            "workers": {
+              "rss_peak_mib": 913.484375,
+              "rss_first_mib": 833.546875,
+              "rss_last_mib": 913.484375,
+              "cpu_seconds": 19.695697,
+              "cpu_core_equivalents": 4.923857521882863,
+              "window_seconds": 4.000054208,
+              "heap_peak_mib": 6.607063293457031,
+              "goroutines_peak": 36.0
+            },
+            "driver": {
+              "rss_peak_mib": 54.828125,
+              "rss_first_mib": 24.875,
+              "rss_last_mib": 54.828125,
+              "cpu_seconds": 0.18084,
+              "cpu_core_equivalents": 0.045209387322383006,
+              "window_seconds": 4.000054208,
+              "heap_peak_mib": 24.84832000732422,
+              "goroutines_peak": 48.0
+            },
+            "gateway": {
+              "rss_peak_mib": 39.921875,
+              "rss_first_mib": 21.375,
+              "rss_last_mib": 39.921875,
+              "cpu_seconds": 0.270337,
+              "cpu_core_equivalents": 0.06758333411065613,
+              "window_seconds": 4.000054208,
+              "heap_peak_mib": 8.267387390136719,
+              "goroutines_peak": 75.0
+            }
+          }
+        },
+        "idle": {
+          "workers": {
+            "rss_mib": 915.125,
+            "heap_mib": 7.24102783203125,
+            "goroutines": 28.5
+          },
+          "driver": {
+            "rss_mib": 56.0625,
+            "heap_mib": 10.566658020019531,
+            "goroutines": 24.0
+          },
+          "gateway": {
+            "rss_mib": 40.0546875,
+            "heap_mib": 5.026832580566406,
+            "goroutines": 19.0
+          }
+        },
+        "idle_zero_verified": true,
+        "active_peak": 8,
+        "worst_stream_partial_p95_seconds": 2.930599542
+      },
+      {
+        "name": "wave-1",
+        "realtime": true,
+        "attempts": 8,
+        "passed": true,
+        "reasons": [],
+        "response_seconds": {
+          "audio_partial": {
+            "count": 224,
+            "p50": 0.048374667,
+            "p95": 0.072681792,
+            "p99": 0.074305958,
+            "max": 0.0908565
+          },
+          "segment_final": {
+            "count": 8,
+            "p50": 0.162905958,
+            "p95": 0.166593958,
+            "p99": 0.166593958,
+            "max": 0.166593958
+          }
+        },
+        "measurement": {
+          "valid": true,
+          "samples": 42,
+          "max_gap_seconds": 0.50090425,
+          "max_span_seconds": 0.014255,
+          "clock_drift_seconds": 0.000191542,
+          "resources": {
+            "workers": {
+              "rss_peak_mib": 927.0,
+              "rss_first_mib": 916.203125,
+              "rss_last_mib": 927.0,
+              "cpu_seconds": 27.791734,
+              "cpu_core_equivalents": 1.3556948898254648,
+              "window_seconds": 20.499991708,
+              "heap_peak_mib": 10.108169555664062,
+              "goroutines_peak": 38.0
+            },
+            "driver": {
+              "rss_peak_mib": 57.265625,
+              "rss_first_mib": 56.28125,
+              "rss_last_mib": 57.265625,
+              "cpu_seconds": 0.6032230000000001,
+              "cpu_core_equivalents": 0.029425524097387603,
+              "window_seconds": 20.499991708,
+              "heap_peak_mib": 23.41040802001953,
+              "goroutines_peak": 56.0
+            },
+            "gateway": {
+              "rss_peak_mib": 40.71875,
+              "rss_first_mib": 40.15625,
+              "rss_last_mib": 40.71875,
+              "cpu_seconds": 0.962866,
+              "cpu_core_equivalents": 0.0469690921691567,
+              "window_seconds": 20.499991708,
+              "heap_peak_mib": 6.3859100341796875,
+              "goroutines_peak": 76.0
+            }
+          }
+        },
+        "idle": {
+          "workers": {
+            "rss_mib": 927.484375,
+            "heap_mib": 8.07122802734375,
+            "goroutines": 28.0
+          },
+          "driver": {
+            "rss_mib": 57.28125,
+            "heap_mib": 20.68157196044922,
+            "goroutines": 24.0
+          },
+          "gateway": {
+            "rss_mib": 40.734375,
+            "heap_mib": 3.7947006225585938,
+            "goroutines": 19.0
+          }
+        },
+        "idle_zero_verified": true,
+        "active_peak": 8,
+        "worst_stream_partial_p95_seconds": 0.073483042
+      },
+      {
+        "name": "wave-2",
+        "realtime": true,
+        "attempts": 8,
+        "passed": true,
+        "reasons": [],
+        "response_seconds": {
+          "audio_partial": {
+            "count": 224,
+            "p50": 0.052553792,
+            "p95": 0.073238458,
+            "p99": 0.07554725,
+            "max": 0.080438459
+          },
+          "segment_final": {
+            "count": 8,
+            "p50": 0.155603333,
+            "p95": 0.158386291,
+            "p99": 0.158386291,
+            "max": 0.158386291
+          }
+        },
+        "measurement": {
+          "valid": true,
+          "samples": 42,
+          "max_gap_seconds": 0.503507041,
+          "max_span_seconds": 0.015083959,
+          "clock_drift_seconds": 0.000353833,
+          "resources": {
+            "workers": {
+              "rss_peak_mib": 934.171875,
+              "rss_first_mib": 927.484375,
+              "rss_last_mib": 881.46875,
+              "cpu_seconds": 28.196018999999993,
+              "cpu_core_equivalents": 1.3753738273031078,
+              "window_seconds": 20.500622042,
+              "heap_peak_mib": 11.265495300292969,
+              "goroutines_peak": 37.0
+            },
+            "driver": {
+              "rss_peak_mib": 57.609375,
+              "rss_first_mib": 57.28125,
+              "rss_last_mib": 57.609375,
+              "cpu_seconds": 0.5974700000000001,
+              "cpu_core_equivalents": 0.029143993717651705,
+              "window_seconds": 20.500622042,
+              "heap_peak_mib": 21.82573699951172,
+              "goroutines_peak": 56.0
+            },
+            "gateway": {
+              "rss_peak_mib": 40.9375,
+              "rss_first_mib": 40.75,
+              "rss_last_mib": 40.9375,
+              "cpu_seconds": 0.6851779999999998,
+              "cpu_core_equivalents": 0.033422302923114384,
+              "window_seconds": 20.500622042,
+              "heap_peak_mib": 4.202186584472656,
+              "goroutines_peak": 76.0
+            }
+          }
+        },
+        "idle": {
+          "workers": {
+            "rss_mib": 881.46875,
+            "heap_mib": 7.267921447753906,
+            "goroutines": 28.0
+          },
+          "driver": {
+            "rss_mib": 57.609375,
+            "heap_mib": 15.4918212890625,
+            "goroutines": 24.0
+          },
+          "gateway": {
+            "rss_mib": 40.9375,
+            "heap_mib": 4.652961730957031,
+            "goroutines": 19.0
+          }
+        },
+        "idle_zero_verified": true,
+        "active_peak": 8,
+        "worst_stream_partial_p95_seconds": 0.07481475
+      },
+      {
+        "name": "wave-3",
+        "realtime": true,
+        "attempts": 8,
+        "passed": true,
+        "reasons": [],
+        "response_seconds": {
+          "audio_partial": {
+            "count": 224,
+            "p50": 0.050811458,
+            "p95": 0.07359175,
+            "p99": 0.078786333,
+            "max": 0.085372916
+          },
+          "segment_final": {
+            "count": 8,
+            "p50": 0.163181208,
+            "p95": 0.16685425,
+            "p99": 0.16685425,
+            "max": 0.16685425
+          }
+        },
+        "measurement": {
+          "valid": true,
+          "samples": 42,
+          "max_gap_seconds": 0.5010025,
+          "max_span_seconds": 0.013983292,
+          "clock_drift_seconds": 0.000515708,
+          "resources": {
+            "workers": {
+              "rss_peak_mib": 881.921875,
+              "rss_first_mib": 881.46875,
+              "rss_last_mib": 881.921875,
+              "cpu_seconds": 28.408979999999985,
+              "cpu_core_equivalents": 1.3858526579523769,
+              "window_seconds": 20.499278792,
+              "heap_peak_mib": 9.922264099121094,
+              "goroutines_peak": 37.0
+            },
+            "driver": {
+              "rss_peak_mib": 57.671875,
+              "rss_first_mib": 57.609375,
+              "rss_last_mib": 57.671875,
+              "cpu_seconds": 0.5827200000000001,
+              "cpu_core_equivalents": 0.02842636591817128,
+              "window_seconds": 20.499278792,
+              "heap_peak_mib": 22.991409301757812,
+              "goroutines_peak": 56.0
+            },
+            "gateway": {
+              "rss_peak_mib": 41.21875,
+              "rss_first_mib": 40.9375,
+              "rss_last_mib": 41.21875,
+              "cpu_seconds": 0.9670989999999997,
+              "cpu_core_equivalents": 0.04717722071165828,
+              "window_seconds": 20.499278792,
+              "heap_peak_mib": 5.2874755859375,
+              "goroutines_peak": 76.0
+            }
+          }
+        },
+        "idle": {
+          "workers": {
+            "rss_mib": 881.921875,
+            "heap_mib": 6.53668212890625,
+            "goroutines": 28.0
+          },
+          "driver": {
+            "rss_mib": 57.6875,
+            "heap_mib": 14.596458435058594,
+            "goroutines": 24.0
+          },
+          "gateway": {
+            "rss_mib": 41.34375,
+            "heap_mib": 4.595466613769531,
+            "goroutines": 19.0
+          }
+        },
+        "idle_zero_verified": true,
+        "active_peak": 8,
+        "worst_stream_partial_p95_seconds": 0.078786333
+      },
+      {
+        "name": "arrivals",
+        "realtime": true,
+        "attempts": 18,
+        "passed": true,
+        "reasons": [],
+        "response_seconds": {
+          "audio_partial": {
+            "count": 672,
+            "p50": 0.017648875,
+            "p95": 0.03134125,
+            "p99": 0.038070125,
+            "max": 0.046154959
+          },
+          "segment_final": {
+            "count": 24,
+            "p50": 0.043782209,
+            "p95": 0.063437583,
+            "p99": 0.063591584,
+            "max": 0.063591584
+          }
+        },
+        "measurement": {
+          "valid": true,
+          "samples": 274,
+          "max_gap_seconds": 0.500980584,
+          "max_span_seconds": 0.017920417,
+          "clock_drift_seconds": 0.001403125,
+          "resources": {
+            "workers": {
+              "rss_peak_mib": 883.8125,
+              "rss_first_mib": 881.921875,
+              "rss_last_mib": 883.8125,
+              "cpu_seconds": 99.01425300000002,
+              "cpu_core_equivalents": 0.7253770962574786,
+              "window_seconds": 136.500385125,
+              "heap_peak_mib": 11.903770446777344,
+              "goroutines_peak": 35.0
+            },
+            "driver": {
+              "rss_peak_mib": 58.140625,
+              "rss_first_mib": 57.6875,
+              "rss_last_mib": 58.140625,
+              "cpu_seconds": 2.298148,
+              "cpu_core_equivalents": 0.016836201582108905,
+              "window_seconds": 136.500385125,
+              "heap_peak_mib": 21.927589416503906,
+              "goroutines_peak": 44.0
+            },
+            "gateway": {
+              "rss_peak_mib": 41.703125,
+              "rss_first_mib": 41.46875,
+              "rss_last_mib": 41.703125,
+              "cpu_seconds": 2.3665749999999997,
+              "cpu_core_equivalents": 0.017337496871036754,
+              "window_seconds": 136.500385125,
+              "heap_peak_mib": 8.718124389648438,
+              "goroutines_peak": 55.0
+            }
+          }
+        },
+        "idle": {
+          "workers": {
+            "rss_mib": 883.8125,
+            "heap_mib": 10.667068481445312,
+            "goroutines": 28.0
+          },
+          "driver": {
+            "rss_mib": 58.140625,
+            "heap_mib": 8.222824096679688,
+            "goroutines": 24.0
+          },
+          "gateway": {
+            "rss_mib": 41.703125,
+            "heap_mib": 6.3177490234375,
+            "goroutines": 19.0
+          }
+        },
+        "idle_zero_verified": true,
+        "active_peak": 5,
+        "worst_stream_partial_p95_seconds": 0.036850208
+      },
+      {
+        "name": "long",
+        "realtime": true,
+        "attempts": 8,
+        "passed": true,
+        "reasons": [],
+        "response_seconds": {
+          "audio_partial": {
+            "count": 1344,
+            "p50": 0.05139425,
+            "p95": 0.07445725,
+            "p99": 0.077302083,
+            "max": 0.08418775
+          },
+          "segment_final": {
+            "count": 48,
+            "p50": 0.156620166,
+            "p95": 0.170565292,
+            "p99": 0.170757875,
+            "max": 0.170757875
+          }
+        },
+        "measurement": {
+          "valid": true,
+          "samples": 242,
+          "max_gap_seconds": 0.502806709,
+          "max_span_seconds": 0.018700167,
+          "clock_drift_seconds": 0.002190875,
+          "resources": {
+            "workers": {
+              "rss_peak_mib": 885.90625,
+              "rss_first_mib": 883.828125,
+              "rss_last_mib": 885.90625,
+              "cpu_seconds": 166.45917199999994,
+              "cpu_core_equivalents": 1.3813850194590334,
+              "window_seconds": 120.501648458,
+              "heap_peak_mib": 12.387222290039062,
+              "goroutines_peak": 39.0
+            },
+            "driver": {
+              "rss_peak_mib": 117.5625,
+              "rss_first_mib": 58.140625,
+              "rss_last_mib": 117.5625,
+              "cpu_seconds": 3.320525999999999,
+              "cpu_core_equivalents": 0.027555855396927162,
+              "window_seconds": 120.501648458,
+              "heap_peak_mib": 75.43390655517578,
+              "goroutines_peak": 56.0
+            },
+            "gateway": {
+              "rss_peak_mib": 42.09375,
+              "rss_first_mib": 41.703125,
+              "rss_last_mib": 42.09375,
+              "cpu_seconds": 5.724106,
+              "cpu_core_equivalents": 0.04750230451822488,
+              "window_seconds": 120.501648458,
+              "heap_peak_mib": 6.9835662841796875,
+              "goroutines_peak": 77.0
+            }
+          }
+        },
+        "idle": {
+          "workers": {
+            "rss_mib": 885.90625,
+            "heap_mib": 8.816299438476562,
+            "goroutines": 28.0
+          },
+          "driver": {
+            "rss_mib": 117.8359375,
+            "heap_mib": 59.33966827392578,
+            "goroutines": 24.0
+          },
+          "gateway": {
+            "rss_mib": 42.125,
+            "heap_mib": 2.8937530517578125,
+            "goroutines": 19.0
+          }
+        },
+        "idle_zero_verified": true,
+        "active_peak": 8,
+        "worst_stream_partial_p95_seconds": 0.074899542
+      },
+      {
+        "name": "probe",
+        "realtime": true,
+        "attempts": 8,
+        "passed": true,
+        "reasons": [],
+        "response_seconds": {
+          "audio_partial": {
+            "count": 224,
+            "p50": 0.05257875,
+            "p95": 0.075212084,
+            "p99": 0.078360375,
+            "max": 0.083193
+          },
+          "segment_final": {
+            "count": 8,
+            "p50": 0.165210709,
+            "p95": 0.168686125,
+            "p99": 0.168686125,
+            "max": 0.168686125
+          }
+        },
+        "measurement": {
+          "valid": true,
+          "samples": 42,
+          "max_gap_seconds": 0.501969833,
+          "max_span_seconds": 0.013977917,
+          "clock_drift_seconds": 0.002352917,
+          "resources": {
+            "workers": {
+              "rss_peak_mib": 888.421875,
+              "rss_first_mib": 885.90625,
+              "rss_last_mib": 888.421875,
+              "cpu_seconds": 27.881377999999984,
+              "cpu_core_equivalents": 1.3600257415134724,
+              "window_seconds": 20.500625208,
+              "heap_peak_mib": 12.668838500976562,
+              "goroutines_peak": 38.0
+            },
+            "driver": {
+              "rss_peak_mib": 123.15625,
+              "rss_first_mib": 118.1875,
+              "rss_last_mib": 123.15625,
+              "cpu_seconds": 0.6043590000000005,
+              "cpu_core_equivalents": 0.029480027748820088,
+              "window_seconds": 20.500625208,
+              "heap_peak_mib": 75.27506256103516,
+              "goroutines_peak": 56.0
+            },
+            "gateway": {
+              "rss_peak_mib": 43.703125,
+              "rss_first_mib": 42.28125,
+              "rss_last_mib": 43.703125,
+              "cpu_seconds": 0.717333,
+              "cpu_core_equivalents": 0.03499078651123644,
+              "window_seconds": 20.500625208,
+              "heap_peak_mib": 10.148284912109375,
+              "goroutines_peak": 76.0
+            }
+          }
+        },
+        "idle": {
+          "workers": {
+            "rss_mib": 888.421875,
+            "heap_mib": 8.28118896484375,
+            "goroutines": 28.0
+          },
+          "driver": {
+            "rss_mib": 123.140625,
+            "heap_mib": 23.802825927734375,
+            "goroutines": 24.0
+          },
+          "gateway": {
+            "rss_mib": 43.7109375,
+            "heap_mib": 8.487251281738281,
+            "goroutines": 20.0
+          }
+        },
+        "idle_zero_verified": true,
+        "active_peak": 8,
+        "worst_stream_partial_p95_seconds": 0.07710625
+      }
+    ],
+    "failed_cases": [],
+    "failed_windows": []
+  },
+  "three": {
+    "streams_per_worker": 3,
+    "formal_attempts": 48,
+    "rpc_count": 54,
+    "models": [
+      {
+        "model_created": 1,
+        "model_closed": 1
+      },
+      {
+        "model_created": 1,
+        "model_closed": 1
+      }
+    ],
+    "passed": true,
+    "reasons": [],
+    "integrity_valid": true,
+    "configuration_valid": true,
+    "pacing_timeline_valid": true,
+    "window_response_slo_passed": true,
+    "worst_case_or_window_p95_seconds": 0.07186525,
+    "headroom_to_100ms_seconds": 0.02813475,
+    "sustained_validation_passed": true,
+    "meets_20ms_headroom_target": true,
+    "process_pids": [
+      19274,
+      19278,
+      19275,
+      19276
+    ],
+    "pacing": [
+      {
+        "name": "warmup",
+        "realtime": false,
+        "valid": true,
+        "late_chunks": 0,
+        "max_lag_ns": null
+      },
+      {
+        "name": "wave-1",
+        "realtime": true,
+        "valid": true,
+        "late_chunks": 0,
+        "max_lag_ns": 6512334
+      },
+      {
+        "name": "wave-2",
+        "realtime": true,
+        "valid": true,
+        "late_chunks": 0,
+        "max_lag_ns": 2750833
+      },
+      {
+        "name": "wave-3",
+        "realtime": true,
+        "valid": true,
+        "late_chunks": 0,
+        "max_lag_ns": 4070417
+      },
+      {
+        "name": "arrivals",
+        "realtime": true,
+        "valid": true,
+        "late_chunks": 0,
+        "max_lag_ns": 6905125
+      },
+      {
+        "name": "long",
+        "realtime": true,
+        "valid": true,
+        "late_chunks": 0,
+        "max_lag_ns": 10764417
+      },
+      {
+        "name": "probe",
+        "realtime": true,
+        "valid": true,
+        "late_chunks": 0,
+        "max_lag_ns": 10667708
+      }
+    ],
+    "phases": [
+      {
+        "name": "warmup",
+        "realtime": false,
+        "attempts": 6,
+        "passed": true,
+        "reasons": [],
+        "response_seconds": {
+          "audio_partial": {
+            "count": 168,
+            "p50": 1.041108375,
+            "p95": 2.065403208,
+            "p99": 2.197462916,
+            "max": 2.201137875
+          },
+          "segment_final": {
+            "count": 6,
+            "p50": 2.187361417,
+            "p95": 2.222853375,
+            "p99": 2.222853375,
+            "max": 2.222853375
+          }
+        },
+        "measurement": {
+          "valid": true,
+          "samples": 7,
+          "max_gap_seconds": 0.501755833,
+          "max_span_seconds": 0.031457166,
+          "clock_drift_seconds": 2.1958e-05,
+          "resources": {
+            "workers": {
+              "rss_peak_mib": 918.8125,
+              "rss_first_mib": 855.734375,
+              "rss_last_mib": 918.8125,
+              "cpu_seconds": 14.772353999999998,
+              "cpu_core_equivalents": 4.92311915327811,
+              "window_seconds": 3.000608667,
+              "heap_peak_mib": 4.977912902832031,
+              "goroutines_peak": 35.0
+            },
+            "driver": {
+              "rss_peak_mib": 48.3125,
+              "rss_first_mib": 25.046875,
+              "rss_last_mib": 48.3125,
+              "cpu_seconds": 0.15595799999999999,
+              "cpu_core_equivalents": 0.051975454751960824,
+              "window_seconds": 3.000608667,
+              "heap_peak_mib": 19.11640167236328,
+              "goroutines_peak": 42.0
+            },
+            "gateway": {
+              "rss_peak_mib": 37.3125,
+              "rss_first_mib": 21.453125,
+              "rss_last_mib": 37.3125,
+              "cpu_seconds": 0.217114,
+              "cpu_core_equivalents": 0.07235665296437005,
+              "window_seconds": 3.000608667,
+              "heap_peak_mib": 8.75811767578125,
+              "goroutines_peak": 63.0
+            }
+          }
+        },
+        "idle": {
+          "workers": {
+            "rss_mib": 920.71875,
+            "heap_mib": 5.934078216552734,
+            "goroutines": 28.0
+          },
+          "driver": {
+            "rss_mib": 49.859375,
+            "heap_mib": 16.85053253173828,
+            "goroutines": 24.0
+          },
+          "gateway": {
+            "rss_mib": 38.484375,
+            "heap_mib": 7.4351043701171875,
+            "goroutines": 19.0
+          }
+        },
+        "idle_zero_verified": true,
+        "active_peak": 6,
+        "worst_stream_partial_p95_seconds": 2.160138125
+      },
+      {
+        "name": "wave-1",
+        "realtime": true,
+        "attempts": 6,
+        "passed": true,
+        "reasons": [],
+        "response_seconds": {
+          "audio_partial": {
+            "count": 168,
+            "p50": 0.041606542,
+            "p95": 0.058800208,
+            "p99": 0.066351625,
+            "max": 0.067326125
+          },
+          "segment_final": {
+            "count": 6,
+            "p50": 0.11942775,
+            "p95": 0.128282958,
+            "p99": 0.128282958,
+            "max": 0.128282958
+          }
+        },
+        "measurement": {
+          "valid": true,
+          "samples": 42,
+          "max_gap_seconds": 0.500849667,
+          "max_span_seconds": 0.013311542,
+          "clock_drift_seconds": 0.000185166,
+          "resources": {
+            "workers": {
+              "rss_peak_mib": 936.859375,
+              "rss_first_mib": 921.34375,
+              "rss_last_mib": 925.1875,
+              "cpu_seconds": 23.322584999999997,
+              "cpu_core_equivalents": 1.137695358423305,
+              "window_seconds": 20.499850709,
+              "heap_peak_mib": 9.813804626464844,
+              "goroutines_peak": 35.0
+            },
+            "driver": {
+              "rss_peak_mib": 51.515625,
+              "rss_first_mib": 49.96875,
+              "rss_last_mib": 51.515625,
+              "cpu_seconds": 0.556156,
+              "cpu_core_equivalents": 0.027129758547745526,
+              "window_seconds": 20.499850709,
+              "heap_peak_mib": 20.17742156982422,
+              "goroutines_peak": 48.0
+            },
+            "gateway": {
+              "rss_peak_mib": 38.890625,
+              "rss_first_mib": 38.59375,
+              "rss_last_mib": 38.890625,
+              "cpu_seconds": 0.592072,
+              "cpu_core_equivalents": 0.028881771306757082,
+              "window_seconds": 20.499850709,
+              "heap_peak_mib": 5.417816162109375,
+              "goroutines_peak": 62.0
+            }
+          }
+        },
+        "idle": {
+          "workers": {
+            "rss_mib": 925.3125,
+            "heap_mib": 9.266014099121094,
+            "goroutines": 28.0
+          },
+          "driver": {
+            "rss_mib": 51.59375,
+            "heap_mib": 13.83340835571289,
+            "goroutines": 24.0
+          },
+          "gateway": {
+            "rss_mib": 39.015625,
+            "heap_mib": 4.261798858642578,
+            "goroutines": 19.0
+          }
+        },
+        "idle_zero_verified": true,
+        "active_peak": 6,
+        "worst_stream_partial_p95_seconds": 0.0606475
+      },
+      {
+        "name": "wave-2",
+        "realtime": true,
+        "attempts": 6,
+        "passed": true,
+        "reasons": [],
+        "response_seconds": {
+          "audio_partial": {
+            "count": 168,
+            "p50": 0.04206,
+            "p95": 0.061900291,
+            "p99": 0.070216916,
+            "max": 0.072752959
+          },
+          "segment_final": {
+            "count": 6,
+            "p50": 0.124078625,
+            "p95": 0.129747875,
+            "p99": 0.129747875,
+            "max": 0.129747875
+          }
+        },
+        "measurement": {
+          "valid": true,
+          "samples": 42,
+          "max_gap_seconds": 0.500972958,
+          "max_span_seconds": 0.069197916,
+          "clock_drift_seconds": 0.000347041,
+          "resources": {
+            "workers": {
+              "rss_peak_mib": 929.21875,
+              "rss_first_mib": 926.125,
+              "rss_last_mib": 601.515625,
+              "cpu_seconds": 21.910742,
+              "cpu_core_equivalents": 1.0688189074257317,
+              "window_seconds": 20.499957334,
+              "heap_peak_mib": 11.715057373046875,
+              "goroutines_peak": 36.0
+            },
+            "driver": {
+              "rss_peak_mib": 51.859375,
+              "rss_first_mib": 51.609375,
+              "rss_last_mib": 46.90625,
+              "cpu_seconds": 0.523498,
+              "cpu_core_equivalents": 0.02553654095327104,
+              "window_seconds": 20.499957334,
+              "heap_peak_mib": 18.42632293701172,
+              "goroutines_peak": 48.0
+            },
+            "gateway": {
+              "rss_peak_mib": 39.140625,
+              "rss_first_mib": 39.015625,
+              "rss_last_mib": 34.359375,
+              "cpu_seconds": 0.569432,
+              "cpu_core_equivalents": 0.027777228543572344,
+              "window_seconds": 20.499957334,
+              "heap_peak_mib": 5.4456939697265625,
+              "goroutines_peak": 62.0
+            }
+          }
+        },
+        "idle": {
+          "workers": {
+            "rss_mib": 597.5234375,
+            "heap_mib": 7.714717864990234,
+            "goroutines": 28.0
+          },
+          "driver": {
+            "rss_mib": 47.171875,
+            "heap_mib": 18.385116577148438,
+            "goroutines": 24.0
+          },
+          "gateway": {
+            "rss_mib": 33.640625,
+            "heap_mib": 3.5216217041015625,
+            "goroutines": 19.0
+          }
+        },
+        "idle_zero_verified": true,
+        "active_peak": 6,
+        "worst_stream_partial_p95_seconds": 0.069022041
+      },
+      {
+        "name": "wave-3",
+        "realtime": true,
+        "attempts": 6,
+        "passed": true,
+        "reasons": [],
+        "response_seconds": {
+          "audio_partial": {
+            "count": 168,
+            "p50": 0.044061125,
+            "p95": 0.060902333,
+            "p99": 0.065690166,
+            "max": 0.066742709
+          },
+          "segment_final": {
+            "count": 6,
+            "p50": 0.129034334,
+            "p95": 0.130438708,
+            "p99": 0.130438708,
+            "max": 0.130438708
+          }
+        },
+        "measurement": {
+          "valid": true,
+          "samples": 42,
+          "max_gap_seconds": 0.503340042,
+          "max_span_seconds": 0.013894792,
+          "clock_drift_seconds": 0.000510125,
+          "resources": {
+            "workers": {
+              "rss_peak_mib": 600.15625,
+              "rss_first_mib": 598.84375,
+              "rss_last_mib": 600.15625,
+              "cpu_seconds": 22.771151000000003,
+              "cpu_core_equivalents": 1.110742823440101,
+              "window_seconds": 20.500831083,
+              "heap_peak_mib": 13.312469482421875,
+              "goroutines_peak": 35.0
+            },
+            "driver": {
+              "rss_peak_mib": 49.703125,
+              "rss_first_mib": 48.09375,
+              "rss_last_mib": 49.703125,
+              "cpu_seconds": 0.544721,
+              "cpu_core_equivalents": 0.026570678905388452,
+              "window_seconds": 20.500831083,
+              "heap_peak_mib": 18.999160766601562,
+              "goroutines_peak": 48.0
+            },
+            "gateway": {
+              "rss_peak_mib": 34.328125,
+              "rss_first_mib": 33.640625,
+              "rss_last_mib": 34.328125,
+              "cpu_seconds": 0.7954400000000001,
+              "cpu_core_equivalents": 0.038800378227573734,
+              "window_seconds": 20.500831083,
+              "heap_peak_mib": 5.015724182128906,
+              "goroutines_peak": 63.0
+            }
+          }
+        },
+        "idle": {
+          "workers": {
+            "rss_mib": 600.171875,
+            "heap_mib": 8.37784194946289,
+            "goroutines": 29.0
+          },
+          "driver": {
+            "rss_mib": 49.7109375,
+            "heap_mib": 18.71307373046875,
+            "goroutines": 24.0
+          },
+          "gateway": {
+            "rss_mib": 34.3671875,
+            "heap_mib": 4.000877380371094,
+            "goroutines": 19.0
+          }
+        },
+        "idle_zero_verified": true,
+        "active_peak": 6,
+        "worst_stream_partial_p95_seconds": 0.063879458
+      },
+      {
+        "name": "arrivals",
+        "realtime": true,
+        "attempts": 18,
+        "passed": true,
+        "reasons": [],
+        "response_seconds": {
+          "audio_partial": {
+            "count": 672,
+            "p50": 0.018046375,
+            "p95": 0.032044916,
+            "p99": 0.037830667,
+            "max": 0.050672667
+          },
+          "segment_final": {
+            "count": 24,
+            "p50": 0.044447542,
+            "p95": 0.074267292,
+            "p99": 0.075634209,
+            "max": 0.075634209
+          }
+        },
+        "measurement": {
+          "valid": true,
+          "samples": 274,
+          "max_gap_seconds": 0.505664958,
+          "max_span_seconds": 0.014135083,
+          "clock_drift_seconds": 0.001397291,
+          "resources": {
+            "workers": {
+              "rss_peak_mib": 602.640625,
+              "rss_first_mib": 600.171875,
+              "rss_last_mib": 602.640625,
+              "cpu_seconds": 99.93368099999999,
+              "cpu_core_equivalents": 0.7321127692684204,
+              "window_seconds": 136.500393375,
+              "heap_peak_mib": 12.02935791015625,
+              "goroutines_peak": 34.0
+            },
+            "driver": {
+              "rss_peak_mib": 54.671875,
+              "rss_first_mib": 49.734375,
+              "rss_last_mib": 54.671875,
+              "cpu_seconds": 2.391965,
+              "cpu_core_equivalents": 0.017523502613129373,
+              "window_seconds": 136.500393375,
+              "heap_peak_mib": 21.904029846191406,
+              "goroutines_peak": 44.0
+            },
+            "gateway": {
+              "rss_peak_mib": 36.9375,
+              "rss_first_mib": 34.390625,
+              "rss_last_mib": 36.9375,
+              "cpu_seconds": 2.5396880000000004,
+              "cpu_core_equivalents": 0.01860571927454345,
+              "window_seconds": 136.500393375,
+              "heap_peak_mib": 9.051155090332031,
+              "goroutines_peak": 56.0
+            }
+          }
+        },
+        "idle": {
+          "workers": {
+            "rss_mib": 602.640625,
+            "heap_mib": 8.989425659179688,
+            "goroutines": 28.0
+          },
+          "driver": {
+            "rss_mib": 55.15625,
+            "heap_mib": 10.598579406738281,
+            "goroutines": 24.0
+          },
+          "gateway": {
+            "rss_mib": 36.9375,
+            "heap_mib": 5.4141387939453125,
+            "goroutines": 19.5
+          }
+        },
+        "idle_zero_verified": true,
+        "active_peak": 5,
+        "worst_stream_partial_p95_seconds": 0.037697375
+      },
+      {
+        "name": "long",
+        "realtime": true,
+        "attempts": 6,
+        "passed": true,
+        "reasons": [],
+        "response_seconds": {
+          "audio_partial": {
+            "count": 1008,
+            "p50": 0.044908666,
+            "p95": 0.062627917,
+            "p99": 0.068689542,
+            "max": 0.077825167
+          },
+          "segment_final": {
+            "count": 36,
+            "p50": 0.130326792,
+            "p95": 0.138625459,
+            "p99": 0.138694583,
+            "max": 0.138694583
+          }
+        },
+        "measurement": {
+          "valid": true,
+          "samples": 242,
+          "max_gap_seconds": 0.501391167,
+          "max_span_seconds": 0.01926,
+          "clock_drift_seconds": 0.002184166,
+          "resources": {
+            "workers": {
+              "rss_peak_mib": 604.84375,
+              "rss_first_mib": 602.65625,
+              "rss_last_mib": 604.84375,
+              "cpu_seconds": 136.673826,
+              "cpu_core_equivalents": 1.134222941645687,
+              "window_seconds": 120.499966084,
+              "heap_peak_mib": 12.907196044921875,
+              "goroutines_peak": 36.0
+            },
+            "driver": {
+              "rss_peak_mib": 95.71875,
+              "rss_first_mib": 55.15625,
+              "rss_last_mib": 95.71875,
+              "cpu_seconds": 3.1638469999999996,
+              "cpu_core_equivalents": 0.026255999091273567,
+              "window_seconds": 120.499966084,
+              "heap_peak_mib": 60.12431335449219,
+              "goroutines_peak": 48.0
+            },
+            "gateway": {
+              "rss_peak_mib": 37.15625,
+              "rss_first_mib": 36.9375,
+              "rss_last_mib": 36.453125,
+              "cpu_seconds": 3.443709,
+              "cpu_core_equivalents": 0.028578505969034097,
+              "window_seconds": 120.499966084,
+              "heap_peak_mib": 6.77197265625,
+              "goroutines_peak": 62.0
+            }
+          }
+        },
+        "idle": {
+          "workers": {
+            "rss_mib": 604.859375,
+            "heap_mib": 8.927688598632812,
+            "goroutines": 28.0
+          },
+          "driver": {
+            "rss_mib": 95.703125,
+            "heap_mib": 12.229949951171875,
+            "goroutines": 24.0
+          },
+          "gateway": {
+            "rss_mib": 36.453125,
+            "heap_mib": 4.8484344482421875,
+            "goroutines": 19.0
+          }
+        },
+        "idle_zero_verified": true,
+        "active_peak": 6,
+        "worst_stream_partial_p95_seconds": 0.0650055
+      },
+      {
+        "name": "probe",
+        "realtime": true,
+        "attempts": 6,
+        "passed": true,
+        "reasons": [],
+        "response_seconds": {
+          "audio_partial": {
+            "count": 168,
+            "p50": 0.045241833,
+            "p95": 0.064896708,
+            "p99": 0.068669916,
+            "max": 0.070664584
+          },
+          "segment_final": {
+            "count": 6,
+            "p50": 0.125234542,
+            "p95": 0.136177458,
+            "p99": 0.136177458,
+            "max": 0.136177458
+          }
+        },
+        "measurement": {
+          "valid": true,
+          "samples": 42,
+          "max_gap_seconds": 0.500811666,
+          "max_span_seconds": 0.01692275,
+          "clock_drift_seconds": 0.002347333,
+          "resources": {
+            "workers": {
+              "rss_peak_mib": 605.0625,
+              "rss_first_mib": 605.046875,
+              "rss_last_mib": 604.484375,
+              "cpu_seconds": 22.821973000000014,
+              "cpu_core_equivalents": 1.11324329882545,
+              "window_seconds": 20.500436,
+              "heap_peak_mib": 9.621726989746094,
+              "goroutines_peak": 35.0
+            },
+            "driver": {
+              "rss_peak_mib": 95.734375,
+              "rss_first_mib": 95.71875,
+              "rss_last_mib": 95.546875,
+              "cpu_seconds": 0.5514779999999995,
+              "cpu_core_equivalents": 0.026900793719704275,
+              "window_seconds": 20.500436,
+              "heap_peak_mib": 20.607826232910156,
+              "goroutines_peak": 48.0
+            },
+            "gateway": {
+              "rss_peak_mib": 40.75,
+              "rss_first_mib": 37.40625,
+              "rss_last_mib": 40.75,
+              "cpu_seconds": 0.5793990000000004,
+              "cpu_core_equivalents": 0.028262764752905765,
+              "window_seconds": 20.500436,
+              "heap_peak_mib": 9.688323974609375,
+              "goroutines_peak": 64.0
+            }
+          }
+        },
+        "idle": {
+          "workers": {
+            "rss_mib": 604.484375,
+            "heap_mib": 9.3359375,
+            "goroutines": 28.5
+          },
+          "driver": {
+            "rss_mib": 95.53125,
+            "heap_mib": 8.639015197753906,
+            "goroutines": 24.0
+          },
+          "gateway": {
+            "rss_mib": 40.796875,
+            "heap_mib": 8.329879760742188,
+            "goroutines": 20.0
+          }
+        },
+        "idle_zero_verified": true,
+        "active_peak": 6,
+        "worst_stream_partial_p95_seconds": 0.067776
+      }
+    ],
+    "failed_cases": [],
+    "failed_windows": []
+  }
+}
