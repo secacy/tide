@@ -1,0 +1,922 @@
+{
+  "two-1": {
+    "valid": true,
+    "errors": [],
+    "threads": 2,
+    "fuse_accept_ready": false,
+    "mechanism_valid": true,
+    "pacing_valid": true,
+    "response_slo_passed": true,
+    "resources": {
+      "valid": true,
+      "errors": [],
+      "samples": 44,
+      "window_seconds": 21.071423583,
+      "max_gap_seconds": 0.50145075,
+      "rss_sampled_peak_mib": 1158.921875,
+      "cpu_seconds": 28.137330999999996,
+      "cpu_core_equivalents": 1.3353312788368332,
+      "scope": "two Worker processes; formal wave plus about one second pre-send idle; sampled RSS, not native allocation accounting"
+    },
+    "formal_command_counts": {
+      "accept": 1600,
+      "ready": 2128,
+      "decode_snapshot": 520,
+      "finish": 8,
+      "result": 8,
+      "release_segment": 8
+    },
+    "unique_commands": {
+      "accept": {
+        "queue_seconds": {
+          "count": 1600,
+          "p50": 0.000100292,
+          "p95": 0.024424459,
+          "p99": 0.027809375,
+          "max": 0.060454666
+        },
+        "execution_seconds": {
+          "count": 1600,
+          "p50": 8.8625e-05,
+          "p95": 0.000328,
+          "p99": 0.000765125,
+          "max": 0.002610416
+        }
+      },
+      "decode_snapshot": {
+        "queue_seconds": {
+          "count": 520,
+          "p50": 0.016329708,
+          "p95": 0.046892708,
+          "p99": 0.059189167,
+          "max": 0.076869209
+        },
+        "execution_seconds": {
+          "count": 520,
+          "p50": 0.015666833,
+          "p95": 0.027691958,
+          "p99": 0.029735166,
+          "max": 0.061248542
+        }
+      },
+      "finish": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 0.000589417,
+          "p95": 0.016253834,
+          "p99": 0.016253834,
+          "max": 0.016253834
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 0.0003175,
+          "p95": 0.000336625,
+          "p99": 0.000336625,
+          "max": 0.000336625
+        }
+      },
+      "ready": {
+        "queue_seconds": {
+          "count": 2128,
+          "p50": 0.000147875,
+          "p95": 0.027766708,
+          "p99": 0.040320625,
+          "max": 0.060461833
+        },
+        "execution_seconds": {
+          "count": 2128,
+          "p50": 7.91e-07,
+          "p95": 5.125e-06,
+          "p99": 1.0584e-05,
+          "max": 5.2542e-05
+        }
+      },
+      "release_segment": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 3.75e-06,
+          "p95": 0.012724542,
+          "p99": 0.012724542,
+          "max": 0.012724542
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 1.6333e-05,
+          "p95": 0.000247416,
+          "p99": 0.000247416,
+          "max": 0.000247416
+        }
+      },
+      "result": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 0.000251166,
+          "p95": 0.023956708,
+          "p99": 0.023956708,
+          "max": 0.023956708
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 3.1542e-05,
+          "p95": 5.7e-05,
+          "p99": 5.7e-05,
+          "max": 5.7e-05
+        }
+      }
+    },
+    "partial_means_seconds": {
+      "queue_seconds": 0.03199540384821429,
+      "execution_seconds": 0.018500898803571426,
+      "ready_queue_seconds": 0.007152284022321429,
+      "decode_queue_seconds": 0.017656306950892858
+    },
+    "partial": {
+      "count": 224,
+      "p50": 0.051334625,
+      "p95": 0.081243417,
+      "p99": 0.098658375,
+      "max": 0.117344625
+    },
+    "segment_final": {
+      "count": 8,
+      "p50": 0.165801792,
+      "p95": 0.168259792,
+      "p99": 0.168259792,
+      "max": 0.168259792
+    },
+    "worst_case_partial_p95_seconds": 0.095813375,
+    "max_write_lag_seconds": 0.010269917,
+    "cases_over_partial_p95": [],
+    "formal_cases": 8,
+    "warmup_cases": 8
+  },
+  "one-1": {
+    "valid": true,
+    "errors": [],
+    "threads": 1,
+    "fuse_accept_ready": false,
+    "mechanism_valid": true,
+    "pacing_valid": true,
+    "response_slo_passed": true,
+    "resources": {
+      "valid": true,
+      "errors": [],
+      "samples": 44,
+      "window_seconds": 21.099025125,
+      "max_gap_seconds": 0.501080833,
+      "rss_sampled_peak_mib": 1145.640625,
+      "cpu_seconds": 11.305066,
+      "cpu_core_equivalents": 0.5358098742962656,
+      "scope": "two Worker processes; formal wave plus about one second pre-send idle; sampled RSS, not native allocation accounting"
+    },
+    "formal_command_counts": {
+      "accept": 1600,
+      "ready": 2128,
+      "decode_snapshot": 520,
+      "finish": 8,
+      "result": 8,
+      "release_segment": 8
+    },
+    "unique_commands": {
+      "accept": {
+        "queue_seconds": {
+          "count": 1600,
+          "p50": 0.000106375,
+          "p95": 0.0281515,
+          "p99": 0.033557958,
+          "max": 0.035028375
+        },
+        "execution_seconds": {
+          "count": 1600,
+          "p50": 8.6416e-05,
+          "p95": 0.000299708,
+          "p99": 0.0006965,
+          "max": 0.005572333
+        }
+      },
+      "decode_snapshot": {
+        "queue_seconds": {
+          "count": 520,
+          "p50": 0.022491334,
+          "p95": 0.058297125,
+          "p99": 0.073706458,
+          "max": 0.080798584
+        },
+        "execution_seconds": {
+          "count": 520,
+          "p50": 0.019129042,
+          "p95": 0.033001958,
+          "p99": 0.034761708,
+          "max": 0.03654325
+        }
+      },
+      "finish": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 0.000585333,
+          "p95": 0.015491709,
+          "p99": 0.015491709,
+          "max": 0.015491709
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 0.000297041,
+          "p95": 0.000330667,
+          "p99": 0.000330667,
+          "max": 0.000330667
+        }
+      },
+      "ready": {
+        "queue_seconds": {
+          "count": 2128,
+          "p50": 0.000145417,
+          "p95": 0.035254917,
+          "p99": 0.051924209,
+          "max": 0.075791708
+        },
+        "execution_seconds": {
+          "count": 2128,
+          "p50": 7.5e-07,
+          "p95": 5.667e-06,
+          "p99": 1.0208e-05,
+          "max": 0.000196584
+        }
+      },
+      "release_segment": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 4.275e-05,
+          "p95": 8.1916e-05,
+          "p99": 8.1916e-05,
+          "max": 8.1916e-05
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 1.175e-05,
+          "p95": 1.6167e-05,
+          "p99": 1.6167e-05,
+          "max": 1.6167e-05
+        }
+      },
+      "result": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 5.7834e-05,
+          "p95": 0.014222042,
+          "p99": 0.014222042,
+          "max": 0.014222042
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 3.075e-05,
+          "p95": 3.4291e-05,
+          "p99": 3.4291e-05,
+          "max": 3.4291e-05
+        }
+      }
+    },
+    "partial_means_seconds": {
+      "queue_seconds": 0.03580413171875,
+      "execution_seconds": 0.020793297031249998,
+      "ready_queue_seconds": 0.005682761736607143,
+      "decode_queue_seconds": 0.024513516928571427
+    },
+    "partial": {
+      "count": 224,
+      "p50": 0.056080042,
+      "p95": 0.087850417,
+      "p99": 0.096062833,
+      "max": 0.100064708
+    },
+    "segment_final": {
+      "count": 8,
+      "p50": 0.188289709,
+      "p95": 0.195834667,
+      "p99": 0.195834667,
+      "max": 0.195834667
+    },
+    "worst_case_partial_p95_seconds": 0.095543916,
+    "max_write_lag_seconds": 0.00347325,
+    "cases_over_partial_p95": [],
+    "formal_cases": 8,
+    "warmup_cases": 8
+  },
+  "four-1": {
+    "valid": true,
+    "errors": [],
+    "threads": 4,
+    "fuse_accept_ready": false,
+    "mechanism_valid": true,
+    "pacing_valid": true,
+    "response_slo_passed": false,
+    "resources": {
+      "valid": true,
+      "errors": [],
+      "samples": 44,
+      "window_seconds": 21.139566625,
+      "max_gap_seconds": 0.505647958,
+      "rss_sampled_peak_mib": 1141.0625,
+      "cpu_seconds": 57.151431,
+      "cpu_core_equivalents": 2.7035289802209936,
+      "scope": "two Worker processes; formal wave plus about one second pre-send idle; sampled RSS, not native allocation accounting"
+    },
+    "formal_command_counts": {
+      "accept": 1600,
+      "ready": 2128,
+      "decode_snapshot": 520,
+      "finish": 8,
+      "result": 8,
+      "release_segment": 8
+    },
+    "unique_commands": {
+      "accept": {
+        "queue_seconds": {
+          "count": 1600,
+          "p50": 9.1625e-05,
+          "p95": 0.02087725,
+          "p99": 0.029072958,
+          "max": 0.040759667
+        },
+        "execution_seconds": {
+          "count": 1600,
+          "p50": 8.5542e-05,
+          "p95": 0.000274209,
+          "p99": 0.000524792,
+          "max": 0.002139583
+        }
+      },
+      "decode_snapshot": {
+        "queue_seconds": {
+          "count": 520,
+          "p50": 0.015169875,
+          "p95": 0.061239541,
+          "p99": 0.080889917,
+          "max": 0.092133541
+        },
+        "execution_seconds": {
+          "count": 520,
+          "p50": 0.019061834,
+          "p95": 0.032299,
+          "p99": 0.038533625,
+          "max": 0.051763709
+        }
+      },
+      "finish": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 0.000486375,
+          "p95": 0.004132166,
+          "p99": 0.004132166,
+          "max": 0.004132166
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 0.000288292,
+          "p95": 0.000297875,
+          "p99": 0.000297875,
+          "max": 0.000297875
+        }
+      },
+      "ready": {
+        "queue_seconds": {
+          "count": 2128,
+          "p50": 0.000139,
+          "p95": 0.031440625,
+          "p99": 0.054282542,
+          "max": 0.086768417
+        },
+        "execution_seconds": {
+          "count": 2128,
+          "p50": 7.09e-07,
+          "p95": 4.75e-06,
+          "p99": 8.459e-06,
+          "max": 0.000179334
+        }
+      },
+      "release_segment": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 2.91e-07,
+          "p95": 5e-07,
+          "p99": 5e-07,
+          "max": 5e-07
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 1.3542e-05,
+          "p95": 4.575e-05,
+          "p99": 4.575e-05,
+          "max": 4.575e-05
+        }
+      },
+      "result": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 3.458e-06,
+          "p95": 0.023528459,
+          "p99": 0.023528459,
+          "max": 0.023528459
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 2.9291e-05,
+          "p95": 0.000112584,
+          "p99": 0.000112584,
+          "max": 0.000112584
+        }
+      }
+    },
+    "partial_means_seconds": {
+      "queue_seconds": 0.029474662941964287,
+      "execution_seconds": 0.02045367226339286,
+      "ready_queue_seconds": 0.006739075732142857,
+      "decode_queue_seconds": 0.016742660151785715
+    },
+    "partial": {
+      "count": 224,
+      "p50": 0.061734875,
+      "p95": 0.101520625,
+      "p99": 0.114590709,
+      "max": 0.119858042
+    },
+    "segment_final": {
+      "count": 8,
+      "p50": 0.22698875,
+      "p95": 0.236584542,
+      "p99": 0.236584542,
+      "max": 0.236584542
+    },
+    "worst_case_partial_p95_seconds": 0.108237417,
+    "max_write_lag_seconds": 0.010362292,
+    "cases_over_partial_p95": [
+      "formal-000",
+      "formal-003",
+      "formal-005",
+      "formal-007"
+    ],
+    "formal_cases": 8,
+    "warmup_cases": 8
+  },
+  "four-2": {
+    "valid": true,
+    "errors": [],
+    "threads": 4,
+    "fuse_accept_ready": false,
+    "mechanism_valid": true,
+    "pacing_valid": true,
+    "response_slo_passed": false,
+    "resources": {
+      "valid": true,
+      "errors": [],
+      "samples": 44,
+      "window_seconds": 21.166960334,
+      "max_gap_seconds": 0.504169708,
+      "rss_sampled_peak_mib": 1022.21875,
+      "cpu_seconds": 57.49608400000001,
+      "cpu_core_equivalents": 2.716312738945581,
+      "scope": "two Worker processes; formal wave plus about one second pre-send idle; sampled RSS, not native allocation accounting"
+    },
+    "formal_command_counts": {
+      "accept": 1600,
+      "ready": 2128,
+      "decode_snapshot": 520,
+      "finish": 8,
+      "result": 8,
+      "release_segment": 8
+    },
+    "unique_commands": {
+      "accept": {
+        "queue_seconds": {
+          "count": 1600,
+          "p50": 8.8792e-05,
+          "p95": 0.023050166,
+          "p99": 0.030617875,
+          "max": 0.04821725
+        },
+        "execution_seconds": {
+          "count": 1600,
+          "p50": 8.0875e-05,
+          "p95": 0.000274708,
+          "p99": 0.000580709,
+          "max": 0.006597708
+        }
+      },
+      "decode_snapshot": {
+        "queue_seconds": {
+          "count": 520,
+          "p50": 0.018277708,
+          "p95": 0.059414875,
+          "p99": 0.077387125,
+          "max": 0.170915167
+        },
+        "execution_seconds": {
+          "count": 520,
+          "p50": 0.0201205,
+          "p95": 0.033821209,
+          "p99": 0.05297875,
+          "max": 0.114092209
+        }
+      },
+      "finish": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 0.000561459,
+          "p95": 0.035582916,
+          "p99": 0.035582916,
+          "max": 0.035582916
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 0.0002985,
+          "p95": 0.000375459,
+          "p99": 0.000375459,
+          "max": 0.000375459
+        }
+      },
+      "ready": {
+        "queue_seconds": {
+          "count": 2128,
+          "p50": 0.000138042,
+          "p95": 0.035639042,
+          "p99": 0.054019084,
+          "max": 0.17092275
+        },
+        "execution_seconds": {
+          "count": 2128,
+          "p50": 6.67e-07,
+          "p95": 4.375e-06,
+          "p99": 8.333e-06,
+          "max": 0.000771667
+        }
+      },
+      "release_segment": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 4.4083e-05,
+          "p95": 5.9375e-05,
+          "p99": 5.9375e-05,
+          "max": 5.9375e-05
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 1.0625e-05,
+          "p95": 5.7208e-05,
+          "p99": 5.7208e-05,
+          "max": 5.7208e-05
+        }
+      },
+      "result": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 2.8667e-05,
+          "p95": 0.033866416,
+          "p99": 0.033866416,
+          "max": 0.033866416
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 2.6709e-05,
+          "p95": 3.1166e-05,
+          "p99": 3.1166e-05,
+          "max": 3.1166e-05
+        }
+      }
+    },
+    "partial_means_seconds": {
+      "queue_seconds": 0.03315056648214286,
+      "execution_seconds": 0.021878595062500002,
+      "ready_queue_seconds": 0.006971219334821428,
+      "decode_queue_seconds": 0.019481182508928573
+    },
+    "partial": {
+      "count": 224,
+      "p50": 0.067021834,
+      "p95": 0.104278625,
+      "p99": 0.114885459,
+      "max": 0.128970083
+    },
+    "segment_final": {
+      "count": 8,
+      "p50": 0.224440292,
+      "p95": 0.262164333,
+      "p99": 0.262164333,
+      "max": 0.262164333
+    },
+    "worst_case_partial_p95_seconds": 0.107756042,
+    "max_write_lag_seconds": 0.020189625,
+    "cases_over_partial_p95": [
+      "formal-001",
+      "formal-002",
+      "formal-003",
+      "formal-007"
+    ],
+    "formal_cases": 8,
+    "warmup_cases": 8
+  },
+  "one-2": {
+    "valid": true,
+    "errors": [],
+    "threads": 1,
+    "fuse_accept_ready": false,
+    "mechanism_valid": true,
+    "pacing_valid": true,
+    "response_slo_passed": false,
+    "resources": {
+      "valid": true,
+      "errors": [],
+      "samples": 44,
+      "window_seconds": 21.088761667,
+      "max_gap_seconds": 0.501064417,
+      "rss_sampled_peak_mib": 1131.1875,
+      "cpu_seconds": 11.253731000000002,
+      "cpu_core_equivalents": 0.5336364068076128,
+      "scope": "two Worker processes; formal wave plus about one second pre-send idle; sampled RSS, not native allocation accounting"
+    },
+    "formal_command_counts": {
+      "accept": 1600,
+      "ready": 2128,
+      "decode_snapshot": 520,
+      "finish": 8,
+      "result": 8,
+      "release_segment": 8
+    },
+    "unique_commands": {
+      "accept": {
+        "queue_seconds": {
+          "count": 1600,
+          "p50": 0.00010675,
+          "p95": 0.029978333,
+          "p99": 0.034298875,
+          "max": 0.036026458
+        },
+        "execution_seconds": {
+          "count": 1600,
+          "p50": 8.1917e-05,
+          "p95": 0.000332459,
+          "p99": 0.0005955,
+          "max": 0.004296792
+        }
+      },
+      "decode_snapshot": {
+        "queue_seconds": {
+          "count": 520,
+          "p50": 0.019723416,
+          "p95": 0.063529958,
+          "p99": 0.080489458,
+          "max": 0.088903833
+        },
+        "execution_seconds": {
+          "count": 520,
+          "p50": 0.018897916,
+          "p95": 0.03426125,
+          "p99": 0.036929333,
+          "max": 0.069288792
+        }
+      },
+      "finish": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 0.000657333,
+          "p95": 0.015354375,
+          "p99": 0.015354375,
+          "max": 0.015354375
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 0.000319917,
+          "p95": 0.000342125,
+          "p99": 0.000342125,
+          "max": 0.000342125
+        }
+      },
+      "ready": {
+        "queue_seconds": {
+          "count": 2128,
+          "p50": 0.000142875,
+          "p95": 0.034188541,
+          "p99": 0.0531485,
+          "max": 0.085303708
+        },
+        "execution_seconds": {
+          "count": 2128,
+          "p50": 7.08e-07,
+          "p95": 5.417e-06,
+          "p99": 1.0334e-05,
+          "max": 0.000374708
+        }
+      },
+      "release_segment": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 5.7125e-05,
+          "p95": 0.000114875,
+          "p99": 0.000114875,
+          "max": 0.000114875
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 1.3584e-05,
+          "p95": 3.0375e-05,
+          "p99": 3.0375e-05,
+          "max": 3.0375e-05
+        }
+      },
+      "result": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 6.1667e-05,
+          "p95": 0.013942916,
+          "p99": 0.013942916,
+          "max": 0.013942916
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 3.2542e-05,
+          "p95": 5.8416e-05,
+          "p99": 5.8416e-05,
+          "max": 5.8416e-05
+        }
+      }
+    },
+    "partial_means_seconds": {
+      "queue_seconds": 0.03802749532142857,
+      "execution_seconds": 0.02205549954017857,
+      "ready_queue_seconds": 0.006395737549107143,
+      "decode_queue_seconds": 0.022907686575892854
+    },
+    "partial": {
+      "count": 224,
+      "p50": 0.060257667,
+      "p95": 0.097903375,
+      "p99": 0.108412708,
+      "max": 0.121649042
+    },
+    "segment_final": {
+      "count": 8,
+      "p50": 0.181061292,
+      "p95": 0.184493792,
+      "p99": 0.184493792,
+      "max": 0.184493792
+    },
+    "worst_case_partial_p95_seconds": 0.107100708,
+    "max_write_lag_seconds": 0.004399959,
+    "cases_over_partial_p95": [
+      "formal-001",
+      "formal-003",
+      "formal-006"
+    ],
+    "formal_cases": 8,
+    "warmup_cases": 8
+  },
+  "two-2": {
+    "valid": true,
+    "errors": [],
+    "threads": 2,
+    "fuse_accept_ready": false,
+    "mechanism_valid": true,
+    "pacing_valid": true,
+    "response_slo_passed": true,
+    "resources": {
+      "valid": true,
+      "errors": [],
+      "samples": 44,
+      "window_seconds": 21.079283083,
+      "max_gap_seconds": 0.501620834,
+      "rss_sampled_peak_mib": 933.78125,
+      "cpu_seconds": 28.316978,
+      "cpu_core_equivalents": 1.343355838455296,
+      "scope": "two Worker processes; formal wave plus about one second pre-send idle; sampled RSS, not native allocation accounting"
+    },
+    "formal_command_counts": {
+      "accept": 1600,
+      "ready": 2128,
+      "decode_snapshot": 520,
+      "finish": 8,
+      "result": 8,
+      "release_segment": 8
+    },
+    "unique_commands": {
+      "accept": {
+        "queue_seconds": {
+          "count": 1600,
+          "p50": 0.000105459,
+          "p95": 0.026326959,
+          "p99": 0.030807125,
+          "max": 0.050974917
+        },
+        "execution_seconds": {
+          "count": 1600,
+          "p50": 9.1208e-05,
+          "p95": 0.000345792,
+          "p99": 0.00063825,
+          "max": 0.001366792
+        }
+      },
+      "decode_snapshot": {
+        "queue_seconds": {
+          "count": 520,
+          "p50": 0.016855583,
+          "p95": 0.049447666,
+          "p99": 0.059420958,
+          "max": 0.070739125
+        },
+        "execution_seconds": {
+          "count": 520,
+          "p50": 0.015487583,
+          "p95": 0.029425667,
+          "p99": 0.032485458,
+          "max": 0.051410667
+        }
+      },
+      "finish": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 0.000578209,
+          "p95": 0.02077,
+          "p99": 0.02077,
+          "max": 0.02077
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 0.000314083,
+          "p95": 0.000324583,
+          "p99": 0.000324583,
+          "max": 0.000324583
+        }
+      },
+      "ready": {
+        "queue_seconds": {
+          "count": 2128,
+          "p50": 0.000153208,
+          "p95": 0.028296333,
+          "p99": 0.04226725,
+          "max": 0.05628525
+        },
+        "execution_seconds": {
+          "count": 2128,
+          "p50": 7.09e-07,
+          "p95": 5.083e-06,
+          "p99": 9.875e-06,
+          "max": 0.000752541
+        }
+      },
+      "release_segment": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 1.2e-05,
+          "p95": 0.011415833,
+          "p99": 0.011415833,
+          "max": 0.011415833
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 1.3042e-05,
+          "p95": 2.5291e-05,
+          "p99": 2.5291e-05,
+          "max": 2.5291e-05
+        }
+      },
+      "result": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 5.4917e-05,
+          "p95": 0.011448375,
+          "p99": 0.011448375,
+          "max": 0.011448375
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 2.95e-05,
+          "p95": 4.9208e-05,
+          "p99": 4.9208e-05,
+          "max": 4.9208e-05
+        }
+      }
+    },
+    "partial_means_seconds": {
+      "queue_seconds": 0.03372069294196429,
+      "execution_seconds": 0.01917075407142857,
+      "ready_queue_seconds": 0.0062657522142857145,
+      "decode_queue_seconds": 0.01824857125892857
+    },
+    "partial": {
+      "count": 224,
+      "p50": 0.0545615,
+      "p95": 0.086833583,
+      "p99": 0.098313167,
+      "max": 0.102577292
+    },
+    "segment_final": {
+      "count": 8,
+      "p50": 0.165538708,
+      "p95": 0.175723042,
+      "p99": 0.175723042,
+      "max": 0.175723042
+    },
+    "worst_case_partial_p95_seconds": 0.092094958,
+    "max_write_lag_seconds": 0.0109405,
+    "cases_over_partial_p95": [],
+    "formal_cases": 8,
+    "warmup_cases": 8
+  }
+}

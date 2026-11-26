@@ -1,0 +1,117 @@
+{
+  "pairs": [
+    {
+      "baseline": "two-1",
+      "candidate": "one-1",
+      "eligible": true,
+      "both_response_slos_passed": true,
+      "partial": {
+        "p50": {
+          "baseline_seconds": 0.051334625,
+          "candidate_seconds": 0.056080042,
+          "change_seconds": 0.004745416999999995
+        },
+        "p95": {
+          "baseline_seconds": 0.081243417,
+          "candidate_seconds": 0.087850417,
+          "change_seconds": 0.006607000000000002
+        },
+        "p99": {
+          "baseline_seconds": 0.098658375,
+          "candidate_seconds": 0.096062833,
+          "change_seconds": -0.0025955420000000062
+        },
+        "max": {
+          "baseline_seconds": 0.117344625,
+          "candidate_seconds": 0.100064708,
+          "change_seconds": -0.017279916999999992
+        }
+      }
+    },
+    {
+      "baseline": "two-1",
+      "candidate": "four-1",
+      "eligible": true,
+      "both_response_slos_passed": false,
+      "partial": {
+        "p50": {
+          "baseline_seconds": 0.051334625,
+          "candidate_seconds": 0.061734875,
+          "change_seconds": 0.01040025
+        },
+        "p95": {
+          "baseline_seconds": 0.081243417,
+          "candidate_seconds": 0.101520625,
+          "change_seconds": 0.020277208000000005
+        },
+        "p99": {
+          "baseline_seconds": 0.098658375,
+          "candidate_seconds": 0.114590709,
+          "change_seconds": 0.015932333999999992
+        },
+        "max": {
+          "baseline_seconds": 0.117344625,
+          "candidate_seconds": 0.119858042,
+          "change_seconds": 0.002513417000000004
+        }
+      }
+    },
+    {
+      "baseline": "two-2",
+      "candidate": "one-2",
+      "eligible": true,
+      "both_response_slos_passed": false,
+      "partial": {
+        "p50": {
+          "baseline_seconds": 0.0545615,
+          "candidate_seconds": 0.060257667,
+          "change_seconds": 0.005696167000000002
+        },
+        "p95": {
+          "baseline_seconds": 0.086833583,
+          "candidate_seconds": 0.097903375,
+          "change_seconds": 0.011069791999999995
+        },
+        "p99": {
+          "baseline_seconds": 0.098313167,
+          "candidate_seconds": 0.108412708,
+          "change_seconds": 0.01009954099999999
+        },
+        "max": {
+          "baseline_seconds": 0.102577292,
+          "candidate_seconds": 0.121649042,
+          "change_seconds": 0.01907175
+        }
+      }
+    },
+    {
+      "baseline": "two-2",
+      "candidate": "four-2",
+      "eligible": true,
+      "both_response_slos_passed": false,
+      "partial": {
+        "p50": {
+          "baseline_seconds": 0.0545615,
+          "candidate_seconds": 0.067021834,
+          "change_seconds": 0.012460334000000003
+        },
+        "p95": {
+          "baseline_seconds": 0.086833583,
+          "candidate_seconds": 0.104278625,
+          "change_seconds": 0.017445041999999994
+        },
+        "p99": {
+          "baseline_seconds": 0.098313167,
+          "candidate_seconds": 0.114885459,
+          "change_seconds": 0.01657229199999999
+        },
+        "max": {
+          "baseline_seconds": 0.102577292,
+          "candidate_seconds": 0.128970083,
+          "change_seconds": 0.026392791000000013
+        }
+      }
+    }
+  ],
+  "scope": "two opposite-order short scans; no confidence or sustained-capacity claim; each point remains separate"
+}
