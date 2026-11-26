@@ -181,21 +181,21 @@ type pacingGateway struct {
 	clients     []*gatewayObservedClient
 }
 
-func newPacingGateway(t *testing.T, ctx context.Context, addresses []string, out string) *pacingGateway {
+func newPacingGateway(t *testing.T, ctx context.Context, addresses []string, out string, streams int) *pacingGateway {
 	t.Helper()
 	var clients []*gatewayObservedClient
 	var capacities []workerpool.WorkerCapacity
 	for i, address := range addresses {
 		c := &gatewayObservedClient{client: sharedClient(t, address)}
 		clients = append(clients, c)
-		capacities = append(capacities, workerpool.WorkerCapacity{Worker: workerpool.Worker{ID: fmt.Sprint(i), Client: c}, Limit: 4})
+		capacities = append(capacities, workerpool.WorkerCapacity{Worker: workerpool.Worker{ID: fmt.Sprint(i), Client: c}, Limit: streams})
 	}
 	pool, err := workerpool.NewCapacityRoundRobin(capacities)
 	if err != nil {
 		t.Fatal(err)
 	}
 	registry := telemetry.NewRegistry()
-	g, err := gateway.NewWithAllocator(ctx, pool, gateway.Config{MaxSessions: 8, Metrics: gateway.NewMetrics(registry), V2: &gateway.V2Config{}})
+	g, err := gateway.NewWithAllocator(ctx, pool, gateway.Config{MaxSessions: len(addresses) * streams, Metrics: gateway.NewMetrics(registry), V2: &gateway.V2Config{}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +211,7 @@ func newPacingGateway(t *testing.T, ctx context.Context, addresses []string, out
 		switch op {
 		case "probe":
 			var leases []*workerpool.WorkerLease
-			for range 8 {
+			for range len(addresses) * streams {
 				l, e := pool.TryAcquire()
 				if e != nil {
 					break
@@ -250,7 +250,7 @@ func newPacingGateway(t *testing.T, ctx context.Context, addresses []string, out
 		_ = json.NewEncoder(w).Encode(status)
 	})
 	p.server = httptest.NewServer(mux)
-	writeGatewayJSON(t, filepath.Join(out, "ready.json"), map[string]any{"url": p.server.URL, "pid": os.Getpid()})
+	writeGatewayJSON(t, filepath.Join(out, "ready.json"), map[string]any{"url": p.server.URL, "pid": os.Getpid(), "streams_per_worker": streams, "max_sessions": len(addresses) * streams})
 	return p
 }
 func (p *pacingGateway) stopTrace() {
@@ -308,9 +308,20 @@ func TestPacingGatewayProcess(t *testing.T) {
 	if err := os.Mkdir(out, 0700); err != nil {
 		t.Fatal(err)
 	}
-	p := newPacingGateway(t, t.Context(), strings.Split(os.Getenv("TIDE_PACING_WORKERS"), ","), out)
+	data, err := os.ReadFile(os.Getenv("TIDE_SOAK_PLAN"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var plan soakPlan
+	if err := json.Unmarshal(data, &plan); err != nil {
+		t.Fatal(err)
+	}
+	streams, err := plan.streamLimit()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := newPacingGateway(t, t.Context(), strings.Split(os.Getenv("TIDE_PACING_WORKERS"), ","), out, streams)
 	defer p.close(t)
-	writeGatewayJSON(t, filepath.Join(out, "ready.json"), map[string]any{"url": p.server.URL, "pid": os.Getpid()})
 	select {
 	case <-p.stop:
 	case <-t.Context().Done():
@@ -478,6 +489,10 @@ func TestRealPacingDiagnostic(t *testing.T) {
 	if e = json.Unmarshal(data, &plan); e != nil {
 		t.Fatal(e)
 	}
+	streams, e := plan.streamLimit()
+	if e != nil {
+		t.Fatal(e)
+	}
 	base, e := os.ReadFile(os.Getenv("TIDE_SOAK_PCM"))
 	if e != nil || len(base) != 640000 {
 		t.Fatal(e)
@@ -485,6 +500,7 @@ func TestRealPacingDiagnostic(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 900*time.Second)
 	defer cancel()
 	var workers []*realWorkerProcess
+	var workerMeta []map[string]any
 	var addresses []string
 	targets := map[string]string{}
 	for i := 0; i < 2; i++ {
@@ -492,11 +508,13 @@ func TestRealPacingDiagnostic(t *testing.T) {
 		if e := os.Mkdir(dir, 0700); e != nil {
 			t.Fatal(e)
 		}
-		p := startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", "-max-sessions=4", "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-result-input-anchors", "-metrics-listen=127.0.0.1:0")
+		p := startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", fmt.Sprintf("-max-sessions=%d", streams), "-threads=2", "-fuse-accept-ready=false", "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-result-input-anchors", "-metrics-listen=127.0.0.1:0")
 		workers = append(workers, p)
+		workerMeta = append(workerMeta, map[string]any{"pid": p.cmd.Process.Pid, "address": p.address})
 		addresses = append(addresses, p.address)
 		targets[fmt.Sprintf("worker-%02d", i)] = sharedMetricsURL(t, dir)
 	}
+	writeGatewayJSON(t, filepath.Join(out, "workers-meta.json"), workerMeta)
 	gatewayDir := filepath.Join(out, "gateway")
 	split := os.Getenv("TIDE_PACING_SPLIT") == "1"
 	gateURL := ""
@@ -553,7 +571,7 @@ func TestRealPacingDiagnostic(t *testing.T) {
 		if e := os.Mkdir(gatewayDir, 0700); e != nil {
 			t.Fatal(e)
 		}
-		local = newPacingGateway(t, ctx, addresses, gatewayDir)
+		local = newPacingGateway(t, ctx, addresses, gatewayDir, streams)
 		defer closeLocal.Do(func() { local.close(t) })
 		gateURL = local.server.URL
 	}
@@ -732,14 +750,33 @@ func TestPacingFlightWriterCap(t *testing.T) {
 }
 
 func TestPacingGatewayControlLifecycle(t *testing.T) {
+	for _, streams := range []int{3, 4} {
+		t.Run(fmt.Sprint(streams), func(t *testing.T) {
+			testPacingGatewayControlLifecycle(t, streams)
+		})
+	}
+}
+
+func testPacingGatewayControlLifecycle(t *testing.T, streams int) {
 	out := t.TempDir()
-	p := newPacingGateway(t, t.Context(), []string{"127.0.0.1:1", "127.0.0.1:2"}, out)
+	p := newPacingGateway(t, t.Context(), []string{"127.0.0.1:1", "127.0.0.1:2"}, out, streams)
 	status, err := pacingControl(p.server.URL, "probe")
-	if err != nil || status.Leases != 8 || status.Snapshot.ActiveSessions != 0 {
+	if err != nil || status.Leases != 2*streams || status.Snapshot.ActiveSessions != 0 {
 		t.Fatal(status, err)
 	}
+	data, err := os.ReadFile(filepath.Join(out, "ready.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ready struct {
+		Streams int `json:"streams_per_worker"`
+		Total   int `json:"max_sessions"`
+	}
+	if err := json.Unmarshal(data, &ready); err != nil || ready.Streams != streams || ready.Total != 2*streams {
+		t.Fatal(string(data), err)
+	}
 	p.close(t)
-	data, err := os.ReadFile(filepath.Join(out, "completion.json"))
+	data, err = os.ReadFile(filepath.Join(out, "completion.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -750,5 +787,19 @@ func TestPacingGatewayControlLifecycle(t *testing.T) {
 	}
 	if json.Unmarshal(data, &c) != nil || c.Archived != 0 || c.Retained != 0 || c.Active != 0 {
 		t.Fatal(string(data))
+	}
+}
+
+func TestSoakStreamLimit(t *testing.T) {
+	for configured, want := range map[int]int{0: 4, 3: 3, 4: 4} {
+		got, err := (soakPlan{StreamsPerWorker: configured}).streamLimit()
+		if err != nil || got != want {
+			t.Fatal(configured, got, err)
+		}
+	}
+	for _, configured := range []int{-1, 5} {
+		if _, err := (soakPlan{StreamsPerWorker: configured}).streamLimit(); err == nil {
+			t.Fatal("accepted invalid diagnostic limit", configured)
+		}
 	}
 }

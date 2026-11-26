@@ -38,9 +38,23 @@ type soakPhase struct {
 	Jobs     []soakJob `json:"jobs"`
 }
 type soakPlan struct {
-	Phases      []soakPhase `json:"phases"`
-	IdleSeconds int         `json:"idle_seconds"`
+	Phases           []soakPhase `json:"phases"`
+	IdleSeconds      int         `json:"idle_seconds"`
+	StreamsPerWorker int         `json:"streams_per_worker"`
 }
+
+// streamLimit keeps historical plans at four streams and bounds diagnostics.
+// This configures fixture Worker/RPC slots and Gateway leases, not defaults.
+func (p soakPlan) streamLimit() (int, error) {
+	if p.StreamsPerWorker == 0 {
+		return 4, nil
+	}
+	if p.StreamsPerWorker < 1 || p.StreamsPerWorker > 4 {
+		return 0, fmt.Errorf("diagnostic streams per Worker must be in [1,4]")
+	}
+	return p.StreamsPerWorker, nil
+}
+
 type soakCase struct {
 	loadCase
 	ID                    string    `json:"id"`
@@ -233,6 +247,10 @@ func TestRealMultistreamSustained(t *testing.T) {
 	if err := json.Unmarshal(data, &plan); err != nil || len(plan.Phases) == 0 || plan.IdleSeconds < 2 {
 		t.Fatal("invalid plan", err)
 	}
+	streams, err := plan.streamLimit()
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, phase := range plan.Phases {
 		for _, job := range phase.Jobs {
 			if job.Seconds < 1 || job.Seconds > 120 || job.OffsetSeconds < 0 {
@@ -255,19 +273,19 @@ func TestRealMultistreamSustained(t *testing.T) {
 		if err := os.Mkdir(dir, 0700); err != nil {
 			t.Fatal(err)
 		}
-		p := startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", "-max-sessions=4", "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-result-input-anchors", "-metrics-listen=127.0.0.1:0")
+		p := startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", fmt.Sprintf("-max-sessions=%d", streams), "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-result-input-anchors", "-metrics-listen=127.0.0.1:0")
 		processes = append(processes, p)
 		urls = append(urls, sharedMetricsURL(t, dir))
 		observer := &gatewayObservedClient{client: sharedClient(t, p.address)}
 		observers = append(observers, observer)
-		caps = append(caps, workerpool.WorkerCapacity{Worker: workerpool.Worker{ID: fmt.Sprint(i), Client: observer}, Limit: 4})
+		caps = append(caps, workerpool.WorkerCapacity{Worker: workerpool.Worker{ID: fmt.Sprint(i), Client: observer}, Limit: streams})
 	}
 	pool, err := workerpool.NewCapacityRoundRobin(caps)
 	if err != nil {
 		t.Fatal(err)
 	}
 	registry := telemetry.NewRegistry()
-	g, err := gateway.NewWithAllocator(ctx, pool, gateway.Config{MaxSessions: 8, Metrics: gateway.NewMetrics(registry), V2: &gateway.V2Config{}})
+	g, err := gateway.NewWithAllocator(ctx, pool, gateway.Config{MaxSessions: 2 * streams, Metrics: gateway.NewMetrics(registry), V2: &gateway.V2Config{}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -340,8 +358,8 @@ func TestRealMultistreamSustained(t *testing.T) {
 		case <-ctx.Done():
 		}
 		timer.Stop()
-		leases := make([]*workerpool.WorkerLease, 0, 8)
-		for range 8 {
+		leases := make([]*workerpool.WorkerLease, 0, 2*streams)
+		for range 2 * streams {
 			l, e := pool.TryAcquire()
 			if e != nil {
 				break

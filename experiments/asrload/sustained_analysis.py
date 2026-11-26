@@ -91,7 +91,7 @@ def analyze(root):
             pcm=(base*((job['seconds']+19)//20))[:job['seconds']*32000];expected_rpc[(len(pcm),hashlib.sha256(pcm).hexdigest())]+=1
         measure=measurements(raw,loaded,timestamp(record['planned_at']),timestamp(record['finished_at']),sample_targets)
         if not measure['valid']:problems.append('sampling_invalid')
-        if record['cleanup_error'] or record['returned_leases']!=8 or record['active_after_idle']!=0 or record['memory_guard']:problems.append('cleanup_or_guard')
+        if record['cleanup_error'] or record['returned_leases']!=2*plan.get('streams_per_worker',4) or record['active_after_idle']!=0 or record['memory_guard']:problems.append('cleanup_or_guard')
         idle=[(r,m) for r,m in zip(raw,loaded) if timestamp(record['idle_finished_at'])-2<=r['wall_ns']/1e9<=timestamp(record['idle_finished_at'])]
         idle_ok=len(idle)>=3 and all(r['gateway']['ActiveSessions']==0 and all(t in m and all(m[t].get(k)==0 for k in ZERO_METRICS) for t in TARGETS[:2]) and gateway_target in m and all(m[gateway_target].get(k)==0 for k in BUFFER_METRICS) for r,m in idle)
         if not idle_ok:problems.append('idle_not_zero')

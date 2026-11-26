@@ -158,3 +158,14 @@ python3 experiments/asrload/admission_margin.py --model-dir /path/to/pinned/mode
 沿用逐场100ms P95门槛，并单独报告20ms余量目标（最慢会话P95≤80ms）。两对均增加余量、3流两点均达目标且质量有效时，才选为6路持续验证候选。CPU总量和均摊每流分别报告；6路比8路少承载25%，不能称同负载提速。条件、权衡及失败保留规则见[预登记](../../docs/worklog/2026-11-27-stream-admission-margin-design.md)。
 
 4/3/3/4四点已完成，3流两次余量均超过20ms，较对应4流增加10.25/17.34ms，但总承载8→6路。4流本轮也达到余量目标，第一对P99还反向变大；全部证据、代价及候选边界见[结果报告](../../docs/experiments/results/stream-admission-margin-2026-11-27/README.md)。产品默认名额未变。
+
+## Gateway持续6/8路验证
+
+```sh
+python3 experiments/asrload/gateway_margin.py --model-dir /path/to/pinned/model \
+  --output /tmp/tide-gateway-margin-new
+```
+
+同一冻结构建，split客户端/Gateway，两个常驻Worker，按每模型4流后3流各观察一次。各组同步三波短场、18场相同开放到达、120秒长流与新场probe；开放到达每6秒一场，计划峰值5，避免将6路预期准入拒绝混成处理能力失败。同步阶段占满各自6/8个名额，总承载不同，不能称同负载优化。
+
+沿用逐场门槛，另核对长流每20秒窗口及20ms余量目标。实际Worker/Gateway上限和四进程身份、每期名额/缓存归零、模型只初始化一次、源/结果完整性、时序与采样质量均保留。启用异常flight与probe trace，不因未通过就补跑。`--pilot`只跑独立3流装配短测，不用于性能结论。详见[预登记与取舍](../../docs/worklog/2026-11-27-gateway-sustained-margin-design.md)。
