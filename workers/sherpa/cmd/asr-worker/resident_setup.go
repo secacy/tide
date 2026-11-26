@@ -15,7 +15,7 @@ func configuredResidentWorker(ctx context.Context, cfg config, logger *slog.Logg
 	start := time.Now()
 	model, err := native.NewResidentModel(ctx, cfg.model)
 	logCreation(logger, 1, start, err)
-	limits := realasr.Config{MaxAudioBytes: cfg.maxAudioBytes, MaxChunkBytes: 3200, MaxTextBytes: 4096, EmitInputAnchors: cfg.resultInputAnchors}
+	limits := realasr.Config{MaxSessions: 1, MaxAudioBytes: cfg.maxAudioBytes, MaxChunkBytes: 3200, MaxTextBytes: 4096, EmitInputAnchors: cfg.resultInputAnchors}
 	if err != nil {
 		return nil, limits, nil, err
 	}

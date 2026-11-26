@@ -197,7 +197,7 @@ func TestWorkerConstruction(t *testing.T) {
 	factoryCalls := 0
 	factory := func(context.Context) (Engine, error) { factoryCalls++; return newWorkerTestEngine(), nil }
 	for _, cfg := range []Config{
-		{MaxAudioBytes: -2}, {MaxChunkBytes: -2}, {MaxTextBytes: -1},
+		{MaxAudioBytes: -2}, {MaxChunkBytes: -2}, {MaxTextBytes: -1}, {MaxSessions: -1},
 		{MaxAudioBytes: 3}, {MaxChunkBytes: 3},
 	} {
 		if w, err := New(cfg, factory); w != nil || err == nil {
@@ -208,7 +208,7 @@ func TestWorkerConstruction(t *testing.T) {
 		t.Fatalf("nil factory accepted: %v, %v", w, err)
 	}
 	w := newWorkerTestWorker(t, Config{}, factory)
-	if w.cfg != (Config{MaxAudioBytes: 960000, MaxChunkBytes: 3200, MaxTextBytes: 4096}) || cap(w.active) != 1 || len(w.active) != 0 {
+	if w.cfg != (Config{MaxSessions: 1, MaxAudioBytes: 960000, MaxChunkBytes: 3200, MaxTextBytes: 4096}) || cap(w.active) != 1 || len(w.active) != 0 {
 		t.Fatalf("unexpected default configuration: %+v, slot %d/%d", w.cfg, len(w.active), cap(w.active))
 	}
 	cfg := Config{MaxAudioBytes: 8, MaxChunkBytes: 4, MaxTextBytes: 6}

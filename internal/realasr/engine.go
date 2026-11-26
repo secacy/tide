@@ -2,7 +2,8 @@ package realasr
 
 import "context"
 
-// Engine 拥有一场识别的模型资源，由 RPC 执行流程串行调用。
+// Engine 持有一次识别状态的同步操作与释放责任，由使用它的执行流程串行调用。
+// 独占实现可以拥有模型；SharedModel 返回的实现只拥有本场 stream。
 // 方法同步返回；不承诺正在执行的原生调用可以被强制取消。
 type Engine interface {
 	// Accept 接收非空的 16kHz 单声道样本。
@@ -24,7 +25,7 @@ type Engine interface {
 	Finish() error
 
 	// Close 释放资源；只能在其他调用结束后执行，恰好调用一次。
-	// 不补做正常输入刷新；实际返回后 Worker 才能归还名额。
+	// 不补做正常输入刷新；调用者等实际返回后才能归还对应资源名额。
 	Close()
 }
 

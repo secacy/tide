@@ -11,17 +11,17 @@ import (
 
 // recognizeSegmented 串行拥有整场模型、当前片段快照和原始输入计数。
 // 每场仅调用工厂一次；无论成功或失败，Close 返回后才离开此分支。
-func (w *Worker) recognizeSegmented(stream asrv1.ASRService_StreamingRecognizeServer) error {
+func (w *Worker) recognizeSegmented(stream asrv1.ASRService_StreamingRecognizeServer) (runErr error) {
 	ctx := stream.Context()
 	engine, factoryErr := w.segmentedFactory(ctx)
 	if factoryErr == nil && engine != nil {
-		defer engine.Close()
+		defer finishEngine(engine, &runErr)
 	}
 	if err := contextFailure(ctx); err != nil {
 		return err
 	}
 	if factoryErr != nil {
-		return status.Error(codes.Internal, "model creation failed")
+		return modelFailure(factoryErr, "model creation failed")
 	}
 	if engine == nil {
 		return status.Error(codes.Internal, "model factory returned nil engine")
@@ -87,7 +87,7 @@ func (w *Worker) recognizeSegmented(stream asrv1.ASRService_StreamingRecognizeSe
 					return err
 				}
 				if startErr != nil {
-					return status.Error(codes.Internal, "model segment creation failed")
+					return modelFailure(startErr, "model segment creation failed")
 				}
 				if err := cursor.advance(); err != nil {
 					return status.Error(codes.Internal, "segment cursor advance failed")
@@ -111,7 +111,7 @@ func (w *Worker) recognizeSegmented(stream asrv1.ASRService_StreamingRecognizeSe
 				return err
 			}
 			if acceptErr != nil {
-				return status.Error(codes.Internal, "model accept failed")
+				return modelFailure(acceptErr, "model accept failed")
 			}
 			if err := cursor.commit(n); err != nil {
 				return status.Error(codes.Internal, "segment cursor commit failed")

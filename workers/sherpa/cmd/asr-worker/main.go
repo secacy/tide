@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net"
 	"os"
 	"os/signal"
@@ -22,7 +23,7 @@ import (
 )
 
 type config struct {
-	modelLifecycle     string        // per-session (default) or resident.
+	modelLifecycle     string        // per-session (default), resident or shared.
 	metricsListenAddr  string        // 空字符串关闭 Prometheus 抓取入口。
 	listen             string        // 实际监听前仍由 net.Listen 校验地址。
 	model              native.Config // 仅参数值；解析不加载模型或访问文件。
@@ -30,6 +31,9 @@ type config struct {
 	segmentAudioBytes  int           // 0 使用单段模式，正偶数显式启用分段。
 	resultInputAnchors bool          // 显式输出每条结果的输入位置和生成阶段。
 	observeSegments    bool          // 显式实验观察；记录流边界和成功提交的样本摘要。
+	maxSessions        int           // shared 模式的 RPC/执行器名额，其他模式仅支持 1。
+	sharedSampleBytes  uint64        // shared float32 命令预算，0 使用 N*6400。
+	fuseAcceptReady    bool          // 仅shared显式启用输入事务；默认false保持原路径。
 }
 
 // parseConfig 解析独立 Worker 参数；帮助输出不会创建原生对象。
@@ -37,7 +41,10 @@ func parseConfig(args []string, output io.Writer) (config, error) {
 	cfg := config{}
 	fs := flag.NewFlagSet("sherpa-asr-worker", flag.ContinueOnError)
 	fs.SetOutput(output)
-	fs.StringVar(&cfg.modelLifecycle, "model-lifecycle", "per-session", "model lifetime: per-session or resident")
+	fs.StringVar(&cfg.modelLifecycle, "model-lifecycle", "per-session", "model lifetime: per-session, resident or shared")
+	fs.IntVar(&cfg.maxSessions, "max-sessions", 1, "whole-session limit; values above 1 require shared mode")
+	fs.Uint64Var(&cfg.sharedSampleBytes, "shared-sample-bytes", 0, "shared float32 command payload budget including in-flight; 0 uses max-sessions*6400")
+	fs.BoolVar(&cfg.fuseAcceptReady, "fuse-accept-ready", false, "opt-in shared Accept+Ready transaction; Ready errors return from Accept")
 	fs.StringVar(&cfg.metricsListenAddr, "metrics-listen", "", "Prometheus scrape address; empty disables it")
 	fs.StringVar(&cfg.listen, "listen", "127.0.0.1:50051", "gRPC TCP listen address")
 	fs.StringVar(&cfg.model.ModelDir, "model-dir", "", "required fixed int8 Zipformer asset directory")
@@ -49,8 +56,11 @@ func parseConfig(args []string, output io.Writer) (config, error) {
 	if err := fs.Parse(args); err != nil {
 		return config{}, err
 	}
-	if (cfg.modelLifecycle != "per-session" && cfg.modelLifecycle != "resident") || fs.NArg() != 0 || strings.TrimSpace(cfg.listen) == "" || strings.TrimSpace(cfg.model.ModelDir) == "" || cfg.model.Threads < 1 || cfg.model.Threads > 16 || cfg.maxAudioBytes <= 0 || cfg.maxAudioBytes%2 != 0 || cfg.segmentAudioBytes < 0 || cfg.segmentAudioBytes%2 != 0 || cfg.segmentAudioBytes > cfg.maxAudioBytes || (cfg.observeSegments && cfg.segmentAudioBytes == 0) {
+	if (cfg.modelLifecycle != "per-session" && cfg.modelLifecycle != "resident" && cfg.modelLifecycle != "shared") || fs.NArg() != 0 || strings.TrimSpace(cfg.listen) == "" || strings.TrimSpace(cfg.model.ModelDir) == "" || cfg.model.Threads < 1 || cfg.model.Threads > 16 || cfg.maxAudioBytes <= 0 || cfg.maxAudioBytes%2 != 0 || cfg.segmentAudioBytes < 0 || cfg.segmentAudioBytes%2 != 0 || cfg.segmentAudioBytes > cfg.maxAudioBytes || (cfg.observeSegments && cfg.segmentAudioBytes == 0) {
 		return config{}, errors.New("require model-dir, nonempty listen, threads 1..16, positive even max-audio-bytes and even segment-audio-bytes in [0,max]; no positional arguments")
+	}
+	if cfg.maxSessions <= 0 || cfg.maxSessions > math.MaxInt/6400 || (cfg.modelLifecycle != "shared" && (cfg.maxSessions != 1 || cfg.sharedSampleBytes != 0 || cfg.fuseAcceptReady)) || (cfg.modelLifecycle == "shared" && (cfg.observeSegments || cfg.sharedSampleBytes != 0 && cfg.sharedSampleBytes < 6400)) {
+		return config{}, errors.New("require positive sessions and valid shared sample budget; multiple sessions and fusion require shared mode; shared does not support observe-segments")
 	}
 	return cfg, nil
 }
@@ -84,7 +94,23 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) (runErr error) {
 	var w *realasr.Worker
 	var limits realasr.Config
 	var err error
-	if cfg.modelLifecycle == "resident" {
+	registry := telemetry.NewRegistry()
+	var executor *realasr.Executor
+	if cfg.modelLifecycle == "shared" {
+		var metrics *sharedMetrics
+		if cfg.metricsListenAddr != "" {
+			metrics = newSharedMetrics(registry)
+		}
+		w, limits, executor, err = configuredSharedWorker(ctx, cfg, logger, metrics)
+		if executor != nil {
+			defer func() {
+				executor.StopAccepting()
+				waitErr := executor.Wait(context.Background())
+				logger.Info("model_closed", "model_id", 1)
+				runErr = errors.Join(runErr, waitErr)
+			}()
+		}
+	} else if cfg.modelLifecycle == "resident" {
 		var closeModel func() error
 		w, limits, closeModel, err = configuredResidentWorker(ctx, cfg, logger)
 		if closeModel != nil {
@@ -108,16 +134,20 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) (runErr error) {
 	defer listener.Close()
 
 	if cfg.metricsListenAddr != "" {
-		metricsServer, err := telemetry.Listen(cfg.metricsListenAddr, telemetry.NewRegistry())
+		metricsServer, err := telemetry.Listen(cfg.metricsListenAddr, registry)
 		if err != nil {
 			return fmt.Errorf("listen for worker metrics: %w", err)
 		}
 		defer metricsServer.Close()
+		logger.Info("metrics_listening", "address", metricsServer.Addr)
 	}
-	logger.Info("listening", "address", listener.Addr().String(), "model_loaded", cfg.modelLifecycle == "resident", "model_lifecycle", cfg.modelLifecycle, "startup_ms", float64(time.Since(started))/float64(time.Millisecond),
+	logger.Info("listening", "address", listener.Addr().String(), "model_loaded", cfg.modelLifecycle == "resident" || cfg.modelLifecycle == "shared", "model_lifecycle", cfg.modelLifecycle, "startup_ms", float64(time.Since(started))/float64(time.Millisecond),
 		"backend", "sherpa-onnx-go-macos@v1.13.8", "threads", cfg.model.Threads,
 		"max_audio_bytes", limits.MaxAudioBytes, "max_chunk_bytes", limits.MaxChunkBytes, "max_text_bytes", limits.MaxTextBytes,
-		"segment_audio_bytes", cfg.segmentAudioBytes, "observe_segments", cfg.observeSegments, "progress_available", false, "result_input_anchors", cfg.resultInputAnchors)
+		"segment_audio_bytes", cfg.segmentAudioBytes, "observe_segments", cfg.observeSegments, "progress_available", false, "result_input_anchors", cfg.resultInputAnchors, "max_sessions", limits.MaxSessions, "fuse_accept_ready", cfg.fuseAcceptReady)
+	if executor != nil {
+		return serveShared(ctx, server, listener, 5*time.Second, executor)
+	}
 	return serve(ctx, server, listener, 5*time.Second)
 }
 

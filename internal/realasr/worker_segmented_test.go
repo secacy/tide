@@ -121,7 +121,7 @@ func TestSegmentedWorkerConstruction(t *testing.T) {
 		t.Fatal("accepted nil factory")
 	}
 	w := segmentedTestWorker(t, 0, 960000, func(context.Context) (SegmentedEngine, error) { return nil, nil })
-	if w.cfg != (Config{MaxAudioBytes: 960000, MaxChunkBytes: 3200, MaxTextBytes: 4096}) || w.factory != nil || len(w.active) != 0 {
+	if w.cfg != (Config{MaxAudioBytes: 960000, MaxChunkBytes: 3200, MaxTextBytes: 4096, MaxSessions: 1}) || w.factory != nil || len(w.active) != 0 {
 		t.Fatalf("unexpected normalized mode: %+v", w)
 	}
 }

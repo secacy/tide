@@ -23,6 +23,7 @@ type Config struct {
 	MaxChunkBytes    int  // 单个请求的 PCM 上限，默认 3200；须为偶数。
 	MaxTextBytes     int  // 单条完整快照上限，默认 4096。
 	EmitInputAnchors bool // 显式附加结果生成时的输入前缀；默认关闭，不表示处理确认。
+	MaxSessions      int  // 整场 RPC 名额，零值为 1；包含创建、运行和实际 Close。
 }
 
 // Worker 实现流式识别服务；通过 New 创建后以指针使用，不得复制。
@@ -32,10 +33,10 @@ type Worker struct {
 	factory          EngineFactory          // 单段入口设置；只在取得名额后调用。
 	segmentedFactory SegmentedEngineFactory // 分段入口设置；与 factory 互斥。
 	maxSegmentBytes  int                    // 分段入口的单段原始输入上限。
-	active           chan struct{}          // 容量固定 1；覆盖整场创建、运行及实际释放。
+	active           chan struct{}          // 容量为 cfg.MaxSessions；覆盖整场创建、运行及实际释放。
 }
 
-// New 校验并复制配置，创建一个名额；不加载模型、不启动 goroutine。
+// New 校验并复制配置，建立配置数量的名额；不加载模型、不启动 goroutine。
 func New(cfg Config, factory EngineFactory) (*Worker, error) {
 	if factory == nil {
 		return nil, errors.New("engine factory must not be nil")
@@ -44,7 +45,7 @@ func New(cfg Config, factory EngineFactory) (*Worker, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Worker{cfg: cfg, factory: factory, active: make(chan struct{}, 1)}, nil
+	return &Worker{cfg: cfg, factory: factory, active: make(chan struct{}, cfg.MaxSessions)}, nil
 }
 
 // NewSegmented 显式启用分段；整场默认配置与 New 一致。
@@ -63,14 +64,17 @@ func NewSegmented(cfg Config, maxSegmentBytes int, factory SegmentedEngineFactor
 	}
 	return &Worker{
 		cfg: cfg, segmentedFactory: factory, maxSegmentBytes: maxSegmentBytes,
-		active: make(chan struct{}, 1),
+		active: make(chan struct{}, cfg.MaxSessions),
 	}, nil
 }
 
 // normalizeConfig 复制并校验短场与分段共用的整场、单块和快照预算。
 func normalizeConfig(cfg Config) (Config, error) {
-	if cfg.MaxAudioBytes < 0 || cfg.MaxChunkBytes < 0 || cfg.MaxTextBytes < 0 {
+	if cfg.MaxAudioBytes < 0 || cfg.MaxChunkBytes < 0 || cfg.MaxTextBytes < 0 || cfg.MaxSessions < 0 {
 		return Config{}, errors.New("worker limits must not be negative")
+	}
+	if cfg.MaxSessions == 0 {
+		cfg.MaxSessions = 1
 	}
 	if cfg.MaxAudioBytes == 0 {
 		cfg.MaxAudioBytes = defaultMaxAudioBytes
@@ -134,7 +138,7 @@ func (w *Worker) StreamingRecognize(stream asrv1.ASRService_StreamingRecognizeSe
 
 // recognizeSingle 拥有本 RPC 的单段 Engine、mapper 和输入计数。
 // 正常尾部刷新及 final 发送成功后返回 nil；异常路径不补发 final。
-func (w *Worker) recognizeSingle(stream asrv1.ASRService_StreamingRecognizeServer) error {
+func (w *Worker) recognizeSingle(stream asrv1.ASRService_StreamingRecognizeServer) (runErr error) {
 	ctx := stream.Context()
 	// 获取名额后才创建模型资源。
 	engine, factoryErr := w.factory(ctx)
@@ -142,7 +146,7 @@ func (w *Worker) recognizeSingle(stream asrv1.ASRService_StreamingRecognizeServe
 	// 成功取得 Engine 后立即注册清理。
 	// 即使已经取消，也必须等待 Close 执行完成。
 	if factoryErr == nil && engine != nil {
-		defer engine.Close()
+		defer finishEngine(engine, &runErr)
 	}
 
 	if err := contextFailure(ctx); err != nil {
@@ -150,7 +154,7 @@ func (w *Worker) recognizeSingle(stream asrv1.ASRService_StreamingRecognizeServe
 	}
 	if factoryErr != nil {
 		// 创建失败时，Factory 负责清理部分创建的资源。
-		return status.Error(codes.Internal, "model creation failed")
+		return modelFailure(factoryErr, "model creation failed")
 	}
 	if engine == nil {
 		return status.Error(codes.Internal, "model factory returned nil engine")
@@ -231,7 +235,7 @@ func (w *Worker) recognizeSingle(stream asrv1.ASRService_StreamingRecognizeServe
 			return err
 		}
 		if acceptErr != nil {
-			return status.Error(codes.Internal, "model accept failed")
+			return modelFailure(acceptErr, "model accept failed")
 		}
 
 		// Accept 成功后才计入本场原始音频预算。
@@ -259,7 +263,7 @@ func (w *Worker) finishSegment(stream asrv1.ASRService_StreamingRecognizeServer,
 		return err
 	}
 	if finishErr != nil {
-		return status.Error(codes.Internal, "model finish failed")
+		return modelFailure(finishErr, "model finish failed")
 	}
 	if err := w.drain(stream, engine, mapper, endOffset, origin); err != nil {
 		return err
@@ -284,7 +288,7 @@ func (w *Worker) drain(stream asrv1.ASRService_StreamingRecognizeServer,
 			return err
 		}
 		if readyErr != nil {
-			return status.Error(codes.Internal, "model ready check failed")
+			return modelFailure(readyErr, "model ready check failed")
 		}
 
 		if !ready {
@@ -303,7 +307,7 @@ func (w *Worker) drain(stream asrv1.ASRService_StreamingRecognizeServer,
 			return err
 		}
 		if decodeErr != nil {
-			return status.Error(codes.Internal, "model decode failed")
+			return modelFailure(decodeErr, "model decode failed")
 		}
 
 		if err := w.sendSnapshot(
@@ -334,10 +338,7 @@ func (w *Worker) sendSnapshot(stream asrv1.ASRService_StreamingRecognizeServer,
 		return err
 	}
 	if resultErr != nil {
-		return status.Error(
-			codes.Internal,
-			"model result failed",
-		)
+		return modelFailure(resultErr, "model result failed")
 	}
 
 	resp, err := mapper.mapSnapshot(text, final)

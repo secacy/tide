@@ -19,7 +19,7 @@ func configuredWorker(cfg config, logger *slog.Logger) (*realasr.Worker, realasr
 	if maxAudio == 0 {
 		maxAudio = 960000 // 兼容直接构造内部 config 的既有调用。
 	}
-	limits := realasr.Config{MaxAudioBytes: maxAudio, MaxChunkBytes: 3200, MaxTextBytes: 4096, EmitInputAnchors: cfg.resultInputAnchors}
+	limits := realasr.Config{MaxSessions: 1, MaxAudioBytes: maxAudio, MaxChunkBytes: 3200, MaxTextBytes: 4096, EmitInputAnchors: cfg.resultInputAnchors}
 	var modelID atomic.Uint64
 	if cfg.segmentAudioBytes == 0 {
 		factory, err := native.NewFactory(cfg.model)
