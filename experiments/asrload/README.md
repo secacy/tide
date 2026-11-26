@@ -145,3 +145,14 @@ python3 experiments/asrload/thread_sweep.py --model-dir /path/to/pinned/model \
 固定两模型各4流、融合关闭，同一构建按2/1/4/4/1/2线程执行；每点独立预热后跑8场20秒实时输入。默认产品配置不变。逐场检查参考快照、命令身份、实际配置、清理与发送质量，再比较partial/final、唯一Decode+快照命令耗时及排队。
 
 夹具提供本地进程指标端点，正式波次前后每500ms采样两Worker的CPU/RSS；报告实际资源窗口及采样质量，缺失/回退/时间缺口不插补。CPU是累计CPU增量/单调窗口，RSS是采样峰值。见[预登记与取舍](../../docs/worklog/2026-11-27-native-thread-margin-design.md)。这是直接gRPC短波次，不报告Gateway或持续容量。
+
+## 每模型3/4流的延迟余量
+
+```sh
+python3 experiments/asrload/admission_margin.py --model-dir /path/to/pinned/model \
+  --output /tmp/tide-admission-margin-new
+```
+
+固定两模型、各2线程、融合关闭，按4/3/3/4流固定顺序运行；各点按本点并发数fast预热后，发送同步20秒实时输入。不修改产品默认名额。夹具默认仍为每Worker4流，显式环境变量`TIDE_CHAIN_STREAMS_PER_WORKER`支持1～4；请求数、实际Worker名额及两阶段/两实例的原始记录必须一致，分析器拒绝漏场或假配置。
+
+沿用逐场100ms P95门槛，并单独报告20ms余量目标（最慢会话P95≤80ms）。两对均增加余量、3流两点均达目标且质量有效时，才选为6路持续验证候选。CPU总量和均摊每流分别报告；6路比8路少承载25%，不能称同负载提速。条件、权衡及失败保留规则见[预登记](../../docs/worklog/2026-11-27-stream-admission-margin-design.md)。

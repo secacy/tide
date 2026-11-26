@@ -68,8 +68,15 @@ def analyze(root):
     root=Path(root);candidate=root/'candidate';pcm=(root/'input.pcm').read_bytes();reference=json.loads((root/'references/20.json').read_text());cases=[];warm=[];identities={};sessions={}
     conditions=json.loads((root/'conditions.json').read_text()) if (root/'conditions.json').exists() else {}
     expected_threads=conditions.get('threads',2)
+    streams=conditions.get('streams_per_worker',4)
+    if type(streams) is not int or not 1<=streams<=4:raise ValueError('invalid diagnostic streams per worker')
+    errors=[]
     for name,dest,realtime in (('warmup',warm,False),('cases',cases,True)):
-        for client in json.loads((candidate/(name+'.json')).read_text()):
+        clients=json.loads((candidate/(name+'.json')).read_text())
+        phase='formal' if realtime else 'warmup'
+        if [(c['ID'],c['Worker']) for c in clients]!=[(f'{phase}-{i:03d}',i//streams) for i in range(2*streams)]:errors.append('client_case_coverage')
+        for client in clients:
+            if client['Worker'] not in (0,1):errors.append('client_worker_identity');continue
             directory=candidate/f"worker-{client['Worker']:02d}";trace=json.loads((directory/(client['ID']+'.json')).read_text())
             if trace['pid']!=json.loads((directory/'ready.json').read_text())['pid']:raise ValueError('RPC process identity mismatch')
             dest.append(link_case(client,trace,reference,pcm,realtime))
@@ -80,15 +87,14 @@ def analyze(root):
                 session=(client['Worker'],command['Session'])
                 if session in sessions and sessions[session]!=client['ID']:raise ValueError('session identity shared by different RPCs')
                 sessions[session]=client['ID']
-    errors=[]
-    if len(cases)!=8 or len(warm)!=8 or any(sum(c['worker']==i for c in cases)!=4 for i in range(2)):errors.append('case_coverage')
+    if len(cases)!=2*streams or len(warm)!=2*streams or any(sum(c['worker']==i for c in group)!=streams for group in (cases,warm) for i in range(2)):errors.append('case_coverage')
     pids=[];modes=[]
     for i in range(2):
         directory=candidate/f'worker-{i:02d}';closed=json.loads((directory/'closed.json').read_text());ready=json.loads((directory/'ready.json').read_text());pids.append(ready['pid'])
         modes.append(ready.get('fuse_accept_ready',False))
-        if ready.get('max_sessions',4)!=4 or ready.get('threads',2)!=expected_threads:errors.append('worker_configuration')
+        if ready.get('max_sessions',4)!=streams or ready.get('threads',2)!=expected_threads:errors.append('worker_configuration')
         if not closed['actual_model_close_completed'] or any(closed['snapshot'].values()):errors.append('cleanup')
-        if len(list(directory.glob('formal-*.json')))!=4 or len(list(directory.glob('warmup-*.json')))!=4:errors.append('server_case_coverage')
+        if len(list(directory.glob('formal-*.json')))!=streams or len(list(directory.glob('warmup-*.json')))!=streams:errors.append('server_case_coverage')
     if len(set(pids))!=2:errors.append('worker_process_identity')
     expected_mode=conditions.get('fuse_accept_ready',False)
     if modes!=[expected_mode]*2:errors.append('fusion_mode_mismatch')
@@ -102,7 +108,7 @@ def analyze(root):
     response_slo=all(c['partial_distribution']['count'] and c['partial_distribution']['p95']<=.1 and c['partial_distribution']['p99']<=.2 for c in cases)
     response_slo=response_slo and all(r['end_to_end_seconds']<=.5 for c in cases for r in c['results'] if r['kind']!='partial')
     return {'valid':not errors,'errors':errors,'worker_pids':pids,'cases':cases,'warmup':warm,'distributions':distributions,
-        'threads':expected_threads,'fuse_accept_ready':expected_mode,'formal_command_counts':dict(counts),'response_slo_passed':response_slo,
+        'threads':expected_threads,'streams_per_worker':streams,'fuse_accept_ready':expected_mode,'formal_command_counts':dict(counts),'response_slo_passed':response_slo,
         'pacing_valid':all(c['max_write_lag_seconds'] is not None and c['max_write_lag_seconds']<=.05 for c in cases),
         'scope':'one instrumented direct gRPC wave; no Gateway/WebSocket, no causal claim about prior violations. Per-result command prefixes overlap; do not sum them as CPU cost.'}
 

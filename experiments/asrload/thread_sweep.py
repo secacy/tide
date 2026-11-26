@@ -58,7 +58,8 @@ def point_summary(root):
                               'execution_seconds':quantiles([(e['At']-e['Run'])/1e9 for e in rows])} for kind,rows in sorted(commands.items())}
     partial=[r for c in p['cases'] for r in c['results'] if r['kind']=='partial']
     p['partial_means_seconds']={k:statistics.fmean(r[k] for r in partial) for k in ('queue_seconds','execution_seconds','ready_queue_seconds','decode_queue_seconds')} if partial else {}
-    p['mechanism_valid']=p['formal_command_counts']==COUNTS and not p['fuse_accept_ready']
+    expected={k:(v//8)*(2*p['streams_per_worker']) for k,v in COUNTS.items()}
+    p['mechanism_valid']=p['formal_command_counts']==expected and not p['fuse_accept_ready']
     return p
 
 

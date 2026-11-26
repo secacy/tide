@@ -110,6 +110,19 @@ type chainService struct {
 
 var chainID = regexp.MustCompile(`^[a-z0-9-]{1,64}$`)
 
+// parseChainStreams bounds this diagnostic fixture independently of product
+// configuration. Empty retains the historical four streams per Worker.
+func parseChainStreams(raw string) (int, error) {
+	if raw == "" {
+		return 4, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 || n > 4 {
+		return 0, fmt.Errorf("diagnostic streams per Worker must be in [1,4]")
+	}
+	return n, nil
+}
+
 func (s *chainService) StreamingRecognize(stream asrv1.ASRService_StreamingRecognizeServer) error {
 	ids := metadata.ValueFromIncomingContext(stream.Context(), "tide-chain-id")
 	if len(ids) != 1 || !chainID.MatchString(ids[0]) {
@@ -155,7 +168,11 @@ func TestCommandChainWorkerProcess(t *testing.T) {
 	if threads == "" {
 		threads = "2"
 	}
-	cfg, err := parseConfig([]string{"-model-dir=" + os.Getenv("TIDE_SHERPA_MODEL_DIR"), "-model-lifecycle=shared", "-max-sessions=4", "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-threads=" + threads, "-result-input-anchors", "-fuse-accept-ready=" + fusion}, io.Discard)
+	streams, err := parseChainStreams(os.Getenv("TIDE_CHAIN_STREAMS_PER_WORKER"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := parseConfig([]string{"-model-dir=" + os.Getenv("TIDE_SHERPA_MODEL_DIR"), "-model-lifecycle=shared", fmt.Sprintf("-max-sessions=%d", streams), "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-threads=" + threads, "-result-input-anchors", "-fuse-accept-ready=" + fusion}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,9 +315,9 @@ func startChainChild(t *testing.T, ctx context.Context, out string) *chainChild 
 	return nil
 }
 
-func runChainWave(t *testing.T, ctx context.Context, clients []asrv1.ASRServiceClient, pcm []byte, realtime bool, phase string, epoch time.Time) []chainCase {
+func runChainWave(t *testing.T, ctx context.Context, clients []asrv1.ASRServiceClient, pcm []byte, realtime bool, phase string, epoch time.Time, streamsPerWorker int) []chainCase {
 	t.Helper()
-	rows := make([]chainCase, 8)
+	rows := make([]chainCase, len(clients)*streamsPerWorker)
 	planned := time.Now().Add(time.Second)
 	var wg sync.WaitGroup
 	for i := range rows {
@@ -311,8 +328,8 @@ func runChainWave(t *testing.T, ctx context.Context, clients []asrv1.ASRServiceC
 			defer cancel()
 			row := &rows[i]
 			row.ID = fmt.Sprintf("%s-%03d", phase, i)
-			row.Worker = i / 4
-			stream, err := clients[i/4].StreamingRecognize(metadata.AppendToOutgoingContext(ctx, "tide-chain-id", row.ID))
+			row.Worker = i / streamsPerWorker
+			stream, err := clients[row.Worker].StreamingRecognize(metadata.AppendToOutgoingContext(ctx, "tide-chain-id", row.ID))
 			if err != nil {
 				row.Error = err.Error()
 				return
@@ -376,6 +393,10 @@ func TestRealCommandChain(t *testing.T) {
 	if out == "" {
 		t.Skip("explicit finite command-chain probe")
 	}
+	streams, err := parseChainStreams(os.Getenv("TIDE_CHAIN_STREAMS_PER_WORKER"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := os.Mkdir(out, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -393,7 +414,7 @@ func TestRealCommandChain(t *testing.T) {
 		clients = append(clients, sharedClient(t, p.address))
 	}
 	epoch := time.Now()
-	warm := runChainWave(t, ctx, clients, pcm, false, "warmup", epoch)
+	warm := runChainWave(t, ctx, clients, pcm, false, "warmup", epoch, streams)
 	writeGatewayJSON(t, filepath.Join(out, "warmup.json"), warm)
 	// Opt-in resource sampling keeps historical command-chain probes comparable.
 	var stopSample context.CancelFunc
@@ -406,7 +427,7 @@ func TestRealCommandChain(t *testing.T) {
 			sampled <- sampleChainResources(sampleCtx, out, []string{children[0].metrics, children[1].metrics})
 		}()
 	}
-	rows := runChainWave(t, ctx, clients, pcm, true, "formal", epoch)
+	rows := runChainWave(t, ctx, clients, pcm, true, "formal", epoch, streams)
 	writeGatewayJSON(t, filepath.Join(out, "cases.json"), rows)
 	if stopSample != nil {
 		stopSample()
@@ -429,5 +450,19 @@ func TestChainCollectorBound(t *testing.T) {
 	}
 	if len(r.events) != 8192 || r.dropped != 1 {
 		t.Fatal(len(r.events), r.dropped)
+	}
+}
+
+func TestChainStreamLimit(t *testing.T) {
+	for raw, want := range map[string]int{"": 4, "1": 1, "3": 3, "4": 4} {
+		got, err := parseChainStreams(raw)
+		if err != nil || got != want {
+			t.Fatalf("%q: got %d, %v", raw, got, err)
+		}
+	}
+	for _, raw := range []string{"0", "-1", "5", "three", "3.0"} {
+		if _, err := parseChainStreams(raw); err == nil {
+			t.Fatalf("accepted unbounded diagnostic configuration %q", raw)
+		}
 	}
 }
