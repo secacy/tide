@@ -1,0 +1,117 @@
+{
+  "pairs": [
+    {
+      "four": "four-1",
+      "three": "three-1",
+      "eligible": true,
+      "both_response_slos_passed": true,
+      "headroom_change_seconds": 0.010250333,
+      "end_to_end": {
+        "partial": {
+          "p50": {
+            "four_seconds": 0.047826167,
+            "three_seconds": 0.043867791,
+            "change_seconds": -0.0039583759999999996
+          },
+          "p95": {
+            "four_seconds": 0.072457666,
+            "three_seconds": 0.062182416,
+            "change_seconds": -0.010275250000000007
+          },
+          "p99": {
+            "four_seconds": 0.075557333,
+            "three_seconds": 0.09287275,
+            "change_seconds": 0.017315417
+          },
+          "max": {
+            "four_seconds": 0.083547458,
+            "three_seconds": 0.099156792,
+            "change_seconds": 0.015609333999999989
+          }
+        },
+        "segment_end_final": {
+          "p50": {
+            "four_seconds": 0.1375745,
+            "three_seconds": 0.119339083,
+            "change_seconds": -0.01823541699999999
+          },
+          "p95": {
+            "four_seconds": 0.140391667,
+            "three_seconds": 0.123975791,
+            "change_seconds": -0.016415875999999996
+          },
+          "p99": {
+            "four_seconds": 0.140391667,
+            "three_seconds": 0.123975791,
+            "change_seconds": -0.016415875999999996
+          },
+          "max": {
+            "four_seconds": 0.140391667,
+            "three_seconds": 0.123975791,
+            "change_seconds": -0.016415875999999996
+          }
+        }
+      }
+    },
+    {
+      "four": "four-2",
+      "three": "three-2",
+      "eligible": true,
+      "both_response_slos_passed": true,
+      "headroom_change_seconds": 0.017337874999999996,
+      "end_to_end": {
+        "partial": {
+          "p50": {
+            "four_seconds": 0.046633458,
+            "three_seconds": 0.03510225,
+            "change_seconds": -0.011531208000000001
+          },
+          "p95": {
+            "four_seconds": 0.074225416,
+            "three_seconds": 0.0596595,
+            "change_seconds": -0.014565916000000005
+          },
+          "p99": {
+            "four_seconds": 0.128468292,
+            "three_seconds": 0.068212834,
+            "change_seconds": -0.06025545800000001
+          },
+          "max": {
+            "four_seconds": 0.151073625,
+            "three_seconds": 0.068461584,
+            "change_seconds": -0.08261204099999998
+          }
+        },
+        "segment_end_final": {
+          "p50": {
+            "four_seconds": 0.160461167,
+            "three_seconds": 0.126973083,
+            "change_seconds": -0.033488084
+          },
+          "p95": {
+            "four_seconds": 0.163128833,
+            "three_seconds": 0.128132,
+            "change_seconds": -0.034996833000000005
+          },
+          "p99": {
+            "four_seconds": 0.163128833,
+            "three_seconds": 0.128132,
+            "change_seconds": -0.034996833000000005
+          },
+          "max": {
+            "four_seconds": 0.163128833,
+            "three_seconds": 0.128132,
+            "change_seconds": -0.034996833000000005
+          }
+        }
+      }
+    }
+  ],
+  "six_stream_candidate_for_sustained_validation": true,
+  "admitted_streams": {
+    "four_per_model": 8,
+    "three_per_model": 6,
+    "reduction_fraction": 0.25
+  },
+  "scope": "fewer concurrent inputs at fixed two models; no same-load optimization or sustained capacity claim. Warmup stream count also differs."
+}

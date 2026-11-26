@@ -1,0 +1,622 @@
+{
+  "four-1": {
+    "valid": true,
+    "errors": [],
+    "threads": 2,
+    "streams_per_worker": 4,
+    "fuse_accept_ready": false,
+    "mechanism_valid": true,
+    "pacing_valid": true,
+    "response_slo_passed": true,
+    "resources": {
+      "valid": true,
+      "errors": [],
+      "samples": 44,
+      "window_seconds": 21.043163083,
+      "max_gap_seconds": 0.501089291,
+      "rss_sampled_peak_mib": 895.515625,
+      "cpu_seconds": 28.187002,
+      "cpu_core_equivalents": 1.3394850331588812,
+      "scope": "two Worker processes; formal wave plus about one second pre-send idle; sampled RSS, not native allocation accounting"
+    },
+    "formal_command_counts": {
+      "accept": 1600,
+      "ready": 2128,
+      "decode_snapshot": 520,
+      "finish": 8,
+      "result": 8,
+      "release_segment": 8
+    },
+    "unique_commands": {
+      "accept": {
+        "queue_seconds": {
+          "count": 1600,
+          "p50": 0.000103417,
+          "p95": 0.02170525,
+          "p99": 0.02767425,
+          "max": 0.031719209
+        },
+        "execution_seconds": {
+          "count": 1600,
+          "p50": 9.1417e-05,
+          "p95": 0.000299,
+          "p99": 0.000695875,
+          "max": 0.002260625
+        }
+      },
+      "decode_snapshot": {
+        "queue_seconds": {
+          "count": 520,
+          "p50": 0.016007583,
+          "p95": 0.043895667,
+          "p99": 0.056514875,
+          "max": 0.058428333
+        },
+        "execution_seconds": {
+          "count": 520,
+          "p50": 0.014471208,
+          "p95": 0.02765925,
+          "p99": 0.029211708,
+          "max": 0.034094125
+        }
+      },
+      "finish": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 0.000569167,
+          "p95": 0.010866291,
+          "p99": 0.010866291,
+          "max": 0.010866291
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 0.000298417,
+          "p95": 0.000422583,
+          "p99": 0.000422583,
+          "max": 0.000422583
+        }
+      },
+      "ready": {
+        "queue_seconds": {
+          "count": 2128,
+          "p50": 0.000156667,
+          "p95": 0.027031375,
+          "p99": 0.031668125,
+          "max": 0.056193542
+        },
+        "execution_seconds": {
+          "count": 2128,
+          "p50": 7.5e-07,
+          "p95": 5.375e-06,
+          "p99": 1.1583e-05,
+          "max": 8.5e-05
+        }
+      },
+      "release_segment": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 4.3e-05,
+          "p95": 6.1708e-05,
+          "p99": 6.1708e-05,
+          "max": 6.1708e-05
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 1.1708e-05,
+          "p95": 1.65e-05,
+          "p99": 1.65e-05,
+          "max": 1.65e-05
+        }
+      },
+      "result": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 5.2458e-05,
+          "p95": 0.010637292,
+          "p99": 0.010637292,
+          "max": 0.010637292
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 2.9333e-05,
+          "p95": 3.1792e-05,
+          "p99": 3.1792e-05,
+          "max": 3.1792e-05
+        }
+      }
+    },
+    "partial_means_seconds": {
+      "queue_seconds": 0.030367592223214286,
+      "execution_seconds": 0.017340384312500002,
+      "ready_queue_seconds": 0.006663415892857143,
+      "decode_queue_seconds": 0.016092603794642855
+    },
+    "worst_case_partial_p95_seconds": 0.0754515,
+    "headroom_to_100ms_seconds": 0.0245485,
+    "meets_20ms_headroom_target": true,
+    "cpu_core_equivalents_per_active_stream": 0.16743562914486015,
+    "partial": {
+      "count": 224,
+      "p50": 0.047826167,
+      "p95": 0.072457666,
+      "p99": 0.075557333,
+      "max": 0.083547458
+    },
+    "segment_final": {
+      "count": 8,
+      "p50": 0.1375745,
+      "p95": 0.140391667,
+      "p99": 0.140391667,
+      "max": 0.140391667
+    },
+    "max_write_lag_seconds": 0.004194417,
+    "cases_over_partial_p95": [],
+    "formal_cases": 8,
+    "warmup_cases": 8
+  },
+  "three-1": {
+    "valid": true,
+    "errors": [],
+    "threads": 2,
+    "streams_per_worker": 3,
+    "fuse_accept_ready": false,
+    "mechanism_valid": true,
+    "pacing_valid": true,
+    "response_slo_passed": true,
+    "resources": {
+      "valid": true,
+      "errors": [],
+      "samples": 44,
+      "window_seconds": 21.02648025,
+      "max_gap_seconds": 0.501111791,
+      "rss_sampled_peak_mib": 1047.9375,
+      "cpu_seconds": 22.178134999999997,
+      "cpu_core_equivalents": 1.0547716373024438,
+      "scope": "two Worker processes; formal wave plus about one second pre-send idle; sampled RSS, not native allocation accounting"
+    },
+    "formal_command_counts": {
+      "accept": 1200,
+      "ready": 1596,
+      "decode_snapshot": 390,
+      "finish": 6,
+      "result": 6,
+      "release_segment": 6
+    },
+    "unique_commands": {
+      "accept": {
+        "queue_seconds": {
+          "count": 1200,
+          "p50": 6.6333e-05,
+          "p95": 0.000415291,
+          "p99": 0.024444417,
+          "max": 0.055305375
+        },
+        "execution_seconds": {
+          "count": 1200,
+          "p50": 0.000103458,
+          "p95": 0.000255667,
+          "p99": 0.000485792,
+          "max": 0.001597167
+        }
+      },
+      "decode_snapshot": {
+        "queue_seconds": {
+          "count": 390,
+          "p50": 0.011963583,
+          "p95": 0.029380166,
+          "p99": 0.043623334,
+          "max": 0.045922333
+        },
+        "execution_seconds": {
+          "count": 390,
+          "p50": 0.015734708,
+          "p95": 0.0274135,
+          "p99": 0.032387375,
+          "max": 0.055883708
+        }
+      },
+      "finish": {
+        "queue_seconds": {
+          "count": 6,
+          "p50": 0.000333667,
+          "p95": 0.01489725,
+          "p99": 0.01489725,
+          "max": 0.01489725
+        },
+        "execution_seconds": {
+          "count": 6,
+          "p50": 0.0003285,
+          "p95": 0.000360459,
+          "p99": 0.000360459,
+          "max": 0.000360459
+        }
+      },
+      "ready": {
+        "queue_seconds": {
+          "count": 1596,
+          "p50": 0.000102084,
+          "p95": 0.021729208,
+          "p99": 0.029693125,
+          "max": 0.045152
+        },
+        "execution_seconds": {
+          "count": 1596,
+          "p50": 9.58e-07,
+          "p95": 5.375e-06,
+          "p99": 1.0208e-05,
+          "max": 3.2167e-05
+        }
+      },
+      "release_segment": {
+        "queue_seconds": {
+          "count": 6,
+          "p50": 4.59e-07,
+          "p95": 3e-05,
+          "p99": 3e-05,
+          "max": 3e-05
+        },
+        "execution_seconds": {
+          "count": 6,
+          "p50": 1.1292e-05,
+          "p95": 1.4542e-05,
+          "p99": 1.4542e-05,
+          "max": 1.4542e-05
+        }
+      },
+      "result": {
+        "queue_seconds": {
+          "count": 6,
+          "p50": 2.6291e-05,
+          "p95": 0.011333667,
+          "p99": 0.011333667,
+          "max": 0.011333667
+        },
+        "execution_seconds": {
+          "count": 6,
+          "p50": 3.0666e-05,
+          "p95": 3.5375e-05,
+          "p99": 3.5375e-05,
+          "max": 3.5375e-05
+        }
+      }
+    },
+    "partial_means_seconds": {
+      "queue_seconds": 0.02189267854166667,
+      "execution_seconds": 0.018989653744047617,
+      "ready_queue_seconds": 0.006929950619047619,
+      "decode_queue_seconds": 0.010686603654761904
+    },
+    "worst_case_partial_p95_seconds": 0.065201167,
+    "headroom_to_100ms_seconds": 0.034798833,
+    "meets_20ms_headroom_target": true,
+    "cpu_core_equivalents_per_active_stream": 0.17579527288374064,
+    "partial": {
+      "count": 168,
+      "p50": 0.043867791,
+      "p95": 0.062182416,
+      "p99": 0.09287275,
+      "max": 0.099156792
+    },
+    "segment_final": {
+      "count": 6,
+      "p50": 0.119339083,
+      "p95": 0.123975791,
+      "p99": 0.123975791,
+      "max": 0.123975791
+    },
+    "max_write_lag_seconds": 0.012412541,
+    "cases_over_partial_p95": [],
+    "formal_cases": 6,
+    "warmup_cases": 6
+  },
+  "three-2": {
+    "valid": true,
+    "errors": [],
+    "threads": 2,
+    "streams_per_worker": 3,
+    "fuse_accept_ready": false,
+    "mechanism_valid": true,
+    "pacing_valid": true,
+    "response_slo_passed": true,
+    "resources": {
+      "valid": true,
+      "errors": [],
+      "samples": 44,
+      "window_seconds": 21.031101084,
+      "max_gap_seconds": 0.501078959,
+      "rss_sampled_peak_mib": 1062.109375,
+      "cpu_seconds": 20.811512999999998,
+      "cpu_core_equivalents": 0.9895588879002127,
+      "scope": "two Worker processes; formal wave plus about one second pre-send idle; sampled RSS, not native allocation accounting"
+    },
+    "formal_command_counts": {
+      "accept": 1200,
+      "ready": 1596,
+      "decode_snapshot": 390,
+      "finish": 6,
+      "result": 6,
+      "release_segment": 6
+    },
+    "unique_commands": {
+      "accept": {
+        "queue_seconds": {
+          "count": 1200,
+          "p50": 6.1917e-05,
+          "p95": 0.000267542,
+          "p99": 0.024711084,
+          "max": 0.029474958
+        },
+        "execution_seconds": {
+          "count": 1200,
+          "p50": 7.8208e-05,
+          "p95": 0.000202792,
+          "p99": 0.00029175,
+          "max": 0.000696666
+        }
+      },
+      "decode_snapshot": {
+        "queue_seconds": {
+          "count": 390,
+          "p50": 0.013906292,
+          "p95": 0.029464333,
+          "p99": 0.043122334,
+          "max": 0.043854
+        },
+        "execution_seconds": {
+          "count": 390,
+          "p50": 0.015304209,
+          "p95": 0.025769417,
+          "p99": 0.027676833,
+          "max": 0.030061416
+        }
+      },
+      "finish": {
+        "queue_seconds": {
+          "count": 6,
+          "p50": 0.000222167,
+          "p95": 0.013876583,
+          "p99": 0.013876583,
+          "max": 0.013876583
+        },
+        "execution_seconds": {
+          "count": 6,
+          "p50": 0.000293709,
+          "p95": 0.000358709,
+          "p99": 0.000358709,
+          "max": 0.000358709
+        }
+      },
+      "ready": {
+        "queue_seconds": {
+          "count": 1596,
+          "p50": 9.0292e-05,
+          "p95": 0.019070625,
+          "p99": 0.0284525,
+          "max": 0.032311916
+        },
+        "execution_seconds": {
+          "count": 1596,
+          "p50": 1.083e-06,
+          "p95": 4.792e-06,
+          "p99": 1.1209e-05,
+          "max": 3.9584e-05
+        }
+      },
+      "release_segment": {
+        "queue_seconds": {
+          "count": 6,
+          "p50": 3.2125e-05,
+          "p95": 9.3584e-05,
+          "p99": 9.3584e-05,
+          "max": 9.3584e-05
+        },
+        "execution_seconds": {
+          "count": 6,
+          "p50": 1.2417e-05,
+          "p95": 2.525e-05,
+          "p99": 2.525e-05,
+          "max": 2.525e-05
+        }
+      },
+      "result": {
+        "queue_seconds": {
+          "count": 6,
+          "p50": 2.3208e-05,
+          "p95": 0.011389417,
+          "p99": 0.011389417,
+          "max": 0.011389417
+        },
+        "execution_seconds": {
+          "count": 6,
+          "p50": 2.8833e-05,
+          "p95": 6.0875e-05,
+          "p99": 6.0875e-05,
+          "max": 6.0875e-05
+        }
+      }
+    },
+    "partial_means_seconds": {
+      "queue_seconds": 0.018440358392857143,
+      "execution_seconds": 0.01671942713690476,
+      "ready_queue_seconds": 0.005584555535714285,
+      "decode_queue_seconds": 0.010159744571428573
+    },
+    "worst_case_partial_p95_seconds": 0.060809125,
+    "headroom_to_100ms_seconds": 0.03919087500000001,
+    "meets_20ms_headroom_target": true,
+    "cpu_core_equivalents_per_active_stream": 0.16492648131670212,
+    "partial": {
+      "count": 168,
+      "p50": 0.03510225,
+      "p95": 0.0596595,
+      "p99": 0.068212834,
+      "max": 0.068461584
+    },
+    "segment_final": {
+      "count": 6,
+      "p50": 0.126973083,
+      "p95": 0.128132,
+      "p99": 0.128132,
+      "max": 0.128132
+    },
+    "max_write_lag_seconds": 0.002192042,
+    "cases_over_partial_p95": [],
+    "formal_cases": 6,
+    "warmup_cases": 6
+  },
+  "four-2": {
+    "valid": true,
+    "errors": [],
+    "threads": 2,
+    "streams_per_worker": 4,
+    "fuse_accept_ready": false,
+    "mechanism_valid": true,
+    "pacing_valid": true,
+    "response_slo_passed": true,
+    "resources": {
+      "valid": true,
+      "errors": [],
+      "samples": 44,
+      "window_seconds": 21.067219084,
+      "max_gap_seconds": 0.509469125,
+      "rss_sampled_peak_mib": 1101.484375,
+      "cpu_seconds": 27.42403,
+      "cpu_core_equivalents": 1.3017394412928391,
+      "scope": "two Worker processes; formal wave plus about one second pre-send idle; sampled RSS, not native allocation accounting"
+    },
+    "formal_command_counts": {
+      "accept": 1600,
+      "ready": 2128,
+      "decode_snapshot": 520,
+      "finish": 8,
+      "result": 8,
+      "release_segment": 8
+    },
+    "unique_commands": {
+      "accept": {
+        "queue_seconds": {
+          "count": 1600,
+          "p50": 9.9834e-05,
+          "p95": 0.000850584,
+          "p99": 0.028190333,
+          "max": 0.046489292
+        },
+        "execution_seconds": {
+          "count": 1600,
+          "p50": 8.5291e-05,
+          "p95": 0.00033925,
+          "p99": 0.000593709,
+          "max": 0.00271475
+        }
+      },
+      "decode_snapshot": {
+        "queue_seconds": {
+          "count": 520,
+          "p50": 0.022831625,
+          "p95": 0.04890125,
+          "p99": 0.059947875,
+          "max": 0.0988815
+        },
+        "execution_seconds": {
+          "count": 520,
+          "p50": 0.015241042,
+          "p95": 0.027464458,
+          "p99": 0.03172525,
+          "max": 0.066602417
+        }
+      },
+      "finish": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 0.000653875,
+          "p95": 0.0143885,
+          "p99": 0.0143885,
+          "max": 0.0143885
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 0.000325459,
+          "p95": 0.000964042,
+          "p99": 0.000964042,
+          "max": 0.000964042
+        }
+      },
+      "ready": {
+        "queue_seconds": {
+          "count": 2128,
+          "p50": 0.000149375,
+          "p95": 0.028999125,
+          "p99": 0.042540458,
+          "max": 0.098986083
+        },
+        "execution_seconds": {
+          "count": 2128,
+          "p50": 7.5e-07,
+          "p95": 4.75e-06,
+          "p99": 9.958e-06,
+          "max": 0.000205542
+        }
+      },
+      "release_segment": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 2.3167e-05,
+          "p95": 0.000311417,
+          "p99": 0.000311417,
+          "max": 0.000311417
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 1.7291e-05,
+          "p95": 0.000288042,
+          "p99": 0.000288042,
+          "max": 0.000288042
+        }
+      },
+      "result": {
+        "queue_seconds": {
+          "count": 8,
+          "p50": 3.425e-05,
+          "p95": 0.012596416,
+          "p99": 0.012596416,
+          "max": 0.012596416
+        },
+        "execution_seconds": {
+          "count": 8,
+          "p50": 2.9167e-05,
+          "p95": 5.975e-05,
+          "p99": 5.975e-05,
+          "max": 5.975e-05
+        }
+      }
+    },
+    "partial_means_seconds": {
+      "queue_seconds": 0.02946617167857143,
+      "execution_seconds": 0.017403619272321428,
+      "ready_queue_seconds": 0.004465198852678571,
+      "decode_queue_seconds": 0.02112259838839286
+    },
+    "worst_case_partial_p95_seconds": 0.078147,
+    "headroom_to_100ms_seconds": 0.02185300000000001,
+    "meets_20ms_headroom_target": true,
+    "cpu_core_equivalents_per_active_stream": 0.1627174301616049,
+    "partial": {
+      "count": 224,
+      "p50": 0.046633458,
+      "p95": 0.074225416,
+      "p99": 0.128468292,
+      "max": 0.151073625
+    },
+    "segment_final": {
+      "count": 8,
+      "p50": 0.160461167,
+      "p95": 0.163128833,
+      "p99": 0.163128833,
+      "max": 0.163128833
+    },
+    "max_write_lag_seconds": 0.011017666,
+    "cases_over_partial_p95": [],
+    "formal_cases": 8,
+    "warmup_cases": 8
+  }
+}

@@ -156,3 +156,5 @@ python3 experiments/asrload/admission_margin.py --model-dir /path/to/pinned/mode
 固定两模型、各2线程、融合关闭，按4/3/3/4流固定顺序运行；各点按本点并发数fast预热后，发送同步20秒实时输入。不修改产品默认名额。夹具默认仍为每Worker4流，显式环境变量`TIDE_CHAIN_STREAMS_PER_WORKER`支持1～4；请求数、实际Worker名额及两阶段/两实例的原始记录必须一致，分析器拒绝漏场或假配置。
 
 沿用逐场100ms P95门槛，并单独报告20ms余量目标（最慢会话P95≤80ms）。两对均增加余量、3流两点均达目标且质量有效时，才选为6路持续验证候选。CPU总量和均摊每流分别报告；6路比8路少承载25%，不能称同负载提速。条件、权衡及失败保留规则见[预登记](../../docs/worklog/2026-11-27-stream-admission-margin-design.md)。
+
+4/3/3/4四点已完成，3流两次余量均超过20ms，较对应4流增加10.25/17.34ms，但总承载8→6路。4流本轮也达到余量目标，第一对P99还反向变大；全部证据、代价及候选边界见[结果报告](../../docs/experiments/results/stream-admission-margin-2026-11-27/README.md)。产品默认名额未变。
