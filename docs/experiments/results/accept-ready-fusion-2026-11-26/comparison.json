@@ -1,0 +1,203 @@
+{
+  "mechanism": {
+    "off-1": {
+      "passed": true,
+      "actual": {
+        "accept": 1600,
+        "ready": 2128,
+        "decode_snapshot": 520,
+        "finish": 8,
+        "result": 8,
+        "release_segment": 8
+      },
+      "expected": {
+        "accept": 1600,
+        "ready": 2128,
+        "decode_snapshot": 520,
+        "finish": 8,
+        "result": 8,
+        "release_segment": 8
+      }
+    },
+    "on-1": {
+      "passed": true,
+      "actual": {
+        "accept_ready": 1600,
+        "decode_snapshot": 520,
+        "ready": 528,
+        "finish": 8,
+        "result": 8,
+        "release_segment": 8
+      },
+      "expected": {
+        "accept_ready": 1600,
+        "ready": 528,
+        "decode_snapshot": 520,
+        "finish": 8,
+        "result": 8,
+        "release_segment": 8
+      }
+    },
+    "on-2": {
+      "passed": true,
+      "actual": {
+        "accept_ready": 1600,
+        "decode_snapshot": 520,
+        "ready": 528,
+        "finish": 8,
+        "result": 8,
+        "release_segment": 8
+      },
+      "expected": {
+        "accept_ready": 1600,
+        "ready": 528,
+        "decode_snapshot": 520,
+        "finish": 8,
+        "result": 8,
+        "release_segment": 8
+      }
+    },
+    "off-2": {
+      "passed": true,
+      "actual": {
+        "accept": 1600,
+        "ready": 2128,
+        "decode_snapshot": 520,
+        "finish": 8,
+        "result": 8,
+        "release_segment": 8
+      },
+      "expected": {
+        "accept": 1600,
+        "ready": 2128,
+        "decode_snapshot": 520,
+        "finish": 8,
+        "result": 8,
+        "release_segment": 8
+      }
+    }
+  },
+  "pairs": [
+    {
+      "off": "off-1",
+      "on": "on-1",
+      "eligible_for_performance_comparison": true,
+      "both_response_slos_passed": true,
+      "end_to_end": {
+        "partial": {
+          "p50": {
+            "off_seconds": 0.051719,
+            "on_seconds": 0.050233625,
+            "change_seconds": -0.001485375000000004,
+            "reduction_fraction": 0.02872010286355119
+          },
+          "p95": {
+            "off_seconds": 0.085161334,
+            "on_seconds": 0.08623975,
+            "change_seconds": 0.0010784159999999987,
+            "reduction_fraction": -0.012663211687125505
+          },
+          "p99": {
+            "off_seconds": 0.087999458,
+            "on_seconds": 0.130098625,
+            "change_seconds": 0.04209916699999999,
+            "reduction_fraction": -0.47840257152492904
+          },
+          "max": {
+            "off_seconds": 0.089496208,
+            "on_seconds": 0.148887958,
+            "change_seconds": 0.05939174999999999,
+            "reduction_fraction": -0.6636230889246167
+          }
+        },
+        "segment_end_final": {
+          "p50": {
+            "off_seconds": 0.159215208,
+            "on_seconds": 0.160937833,
+            "change_seconds": 0.0017226250000000054,
+            "reduction_fraction": -0.010819475235054212
+          },
+          "p95": {
+            "off_seconds": 0.162540458,
+            "on_seconds": 0.163905083,
+            "change_seconds": 0.0013646250000000082,
+            "reduction_fraction": -0.008395602035279169
+          },
+          "p99": {
+            "off_seconds": 0.162540458,
+            "on_seconds": 0.163905083,
+            "change_seconds": 0.0013646250000000082,
+            "reduction_fraction": -0.008395602035279169
+          },
+          "max": {
+            "off_seconds": 0.162540458,
+            "on_seconds": 0.163905083,
+            "change_seconds": 0.0013646250000000082,
+            "reduction_fraction": -0.008395602035279169
+          }
+        }
+      }
+    },
+    {
+      "off": "off-2",
+      "on": "on-2",
+      "eligible_for_performance_comparison": true,
+      "both_response_slos_passed": true,
+      "end_to_end": {
+        "partial": {
+          "p50": {
+            "off_seconds": 0.045326625,
+            "on_seconds": 0.051720208,
+            "change_seconds": 0.006393582999999994,
+            "reduction_fraction": -0.14105579226337708
+          },
+          "p95": {
+            "off_seconds": 0.0722315,
+            "on_seconds": 0.0777975,
+            "change_seconds": 0.0055660000000000015,
+            "reduction_fraction": -0.07705779334500877
+          },
+          "p99": {
+            "off_seconds": 0.107124084,
+            "on_seconds": 0.08574375,
+            "change_seconds": -0.021380334,
+            "reduction_fraction": 0.1995847544423344
+          },
+          "max": {
+            "off_seconds": 0.117255583,
+            "on_seconds": 0.094688084,
+            "change_seconds": -0.02256749899999999,
+            "reduction_fraction": 0.192464174605656
+          }
+        },
+        "segment_end_final": {
+          "p50": {
+            "off_seconds": 0.160262916,
+            "on_seconds": 0.157796709,
+            "change_seconds": -0.002466206999999998,
+            "reduction_fraction": 0.015388506970633169
+          },
+          "p95": {
+            "off_seconds": 0.164444875,
+            "on_seconds": 0.160044125,
+            "change_seconds": -0.004400749999999981,
+            "reduction_fraction": 0.026761247500112006
+          },
+          "p99": {
+            "off_seconds": 0.164444875,
+            "on_seconds": 0.160044125,
+            "change_seconds": -0.004400749999999981,
+            "reduction_fraction": 0.026761247500112006
+          },
+          "max": {
+            "off_seconds": 0.164444875,
+            "on_seconds": 0.160044125,
+            "change_seconds": -0.004400749999999981,
+            "reduction_fraction": 0.026761247500112006
+          }
+        }
+      }
+    }
+  ],
+  "scope": "Two opposite-order short pairs, direct gRPC only; fewer observer callbacks are part of measured change. No statistical or production-capacity claim."
+}

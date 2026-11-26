@@ -1,0 +1,27 @@
+{
+  "levels": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32
+  ],
+  "threads": 2,
+  "input_seconds": 20,
+  "warmup": "one full fast wave per topology",
+  "formal": "one synchronized real-time wave per topology/level",
+  "sample_interval_seconds": 0.5,
+  "worker_rss_budget_bytes": 8589934592,
+  "partial_p95_seconds": 0.1,
+  "partial_p99_seconds": 0.2,
+  "input_end_final_p95_seconds": 0.5,
+  "max_launch_lag_seconds": 0.05,
+  "max_audio_write_lag_seconds": 0.05,
+  "max_source_gap_seconds": 0.25,
+  "max_sampling_gap_seconds": 2,
+  "max_sampling_span_seconds": 0.25,
+  "max_clock_drift_seconds": 0.1,
+  "order": "A/B/C at even level index, C/B/A at odd index",
+  "scope": "short screening; no sustained capacity claim"
+}

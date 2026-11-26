@@ -1,0 +1,285 @@
+[
+  {
+    "phase": "boundary",
+    "topology": "one-model",
+    "streams": 4,
+    "waves": 3,
+    "expected_waves": 3,
+    "passing_waves": 3,
+    "fair_passing_waves": 3,
+    "all_waves_recommended": true,
+    "partial_p95_seconds_by_wave": [
+      0.071145167,
+      0.070983958,
+      0.076763416
+    ],
+    "worst_stream_p95_seconds_by_wave": [
+      0.076283625,
+      0.0720555,
+      0.079758625
+    ],
+    "worker_rss_peak_mib_by_wave": [
+      606.078125,
+      487.5,
+      480.3125
+    ],
+    "worker_cpu_core_equivalents_by_wave": [
+      0.6622542850839455,
+      0.640862313700087,
+      0.6628563645034588
+    ],
+    "reasons_by_wave": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "phase": "boundary",
+    "topology": "one-model",
+    "streams": 5,
+    "waves": 3,
+    "expected_waves": 3,
+    "passing_waves": 3,
+    "fair_passing_waves": 3,
+    "all_waves_recommended": true,
+    "partial_p95_seconds_by_wave": [
+      0.08142875,
+      0.084222916,
+      0.088586959
+    ],
+    "worst_stream_p95_seconds_by_wave": [
+      0.08449425,
+      0.093580542,
+      0.096443291
+    ],
+    "worker_rss_peak_mib_by_wave": [
+      540.25,
+      618.984375,
+      609.609375
+    ],
+    "worker_cpu_core_equivalents_by_wave": [
+      0.7846649599994243,
+      0.7780016273426279,
+      0.7929435108103241
+    ],
+    "reasons_by_wave": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "phase": "boundary",
+    "topology": "one-model",
+    "streams": 6,
+    "waves": 3,
+    "expected_waves": 3,
+    "passing_waves": 3,
+    "fair_passing_waves": 1,
+    "all_waves_recommended": false,
+    "partial_p95_seconds_by_wave": [
+      0.093085166,
+      0.093067791,
+      0.090160167
+    ],
+    "worst_stream_p95_seconds_by_wave": [
+      0.106389709,
+      0.104521042,
+      0.094325666
+    ],
+    "worker_rss_peak_mib_by_wave": [
+      551.40625,
+      630.0625,
+      459.796875
+    ],
+    "worker_cpu_core_equivalents_by_wave": [
+      0.88802404775804,
+      0.8863978753776659,
+      0.8890468672705765
+    ],
+    "reasons_by_wave": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "phase": "boundary",
+    "topology": "one-model",
+    "streams": 7,
+    "waves": 3,
+    "expected_waves": 3,
+    "passing_waves": 0,
+    "fair_passing_waves": 0,
+    "all_waves_recommended": false,
+    "partial_p95_seconds_by_wave": [
+      0.107327792,
+      0.108062375,
+      0.100964916
+    ],
+    "worst_stream_p95_seconds_by_wave": [
+      0.116976459,
+      0.118270959,
+      0.102340083
+    ],
+    "worker_rss_peak_mib_by_wave": [
+      540.390625,
+      521.390625,
+      453.453125
+    ],
+    "worker_cpu_core_equivalents_by_wave": [
+      0.9993118026583543,
+      1.0101183576665012,
+      0.9916498591580934
+    ],
+    "reasons_by_wave": [
+      [
+        "response_slo_failed"
+      ],
+      [
+        "response_slo_failed"
+      ],
+      [
+        "response_slo_failed"
+      ]
+    ]
+  },
+  {
+    "phase": "boundary",
+    "topology": "one-model",
+    "streams": 8,
+    "waves": 3,
+    "expected_waves": 3,
+    "passing_waves": 0,
+    "fair_passing_waves": 0,
+    "all_waves_recommended": false,
+    "partial_p95_seconds_by_wave": [
+      0.108394417,
+      0.112360417,
+      0.112182083
+    ],
+    "worst_stream_p95_seconds_by_wave": [
+      0.110244542,
+      0.11958925,
+      0.1134615
+    ],
+    "worker_rss_peak_mib_by_wave": [
+      459.921875,
+      532.515625,
+      643.328125
+    ],
+    "worker_cpu_core_equivalents_by_wave": [
+      1.104437583818511,
+      1.1216830671922955,
+      1.1145098142042253
+    ],
+    "reasons_by_wave": [
+      [
+        "response_slo_failed"
+      ],
+      [
+        "response_slo_failed"
+      ],
+      [
+        "response_slo_failed"
+      ]
+    ]
+  },
+  {
+    "phase": "deployment",
+    "topology": "resident-8",
+    "streams": 8,
+    "waves": 2,
+    "expected_waves": 2,
+    "passing_waves": 1,
+    "fair_passing_waves": 1,
+    "all_waves_recommended": false,
+    "partial_p95_seconds_by_wave": [
+      0.066374,
+      0.085606833
+    ],
+    "worst_stream_p95_seconds_by_wave": [
+      0.069387625,
+      0.099544833
+    ],
+    "worker_rss_peak_mib_by_wave": [
+      3492.3125,
+      3170.9375
+    ],
+    "worker_cpu_core_equivalents_by_wave": [
+      1.9417401747326157,
+      1.935986653228115
+    ],
+    "reasons_by_wave": [
+      [],
+      [
+        "response_slo_failed"
+      ]
+    ]
+  },
+  {
+    "phase": "deployment",
+    "topology": "shared-1",
+    "streams": 8,
+    "waves": 2,
+    "expected_waves": 2,
+    "passing_waves": 0,
+    "fair_passing_waves": 0,
+    "all_waves_recommended": false,
+    "partial_p95_seconds_by_wave": [
+      0.106813333,
+      0.11074625
+    ],
+    "worst_stream_p95_seconds_by_wave": [
+      0.115271375,
+      0.116587208
+    ],
+    "worker_rss_peak_mib_by_wave": [
+      525.78125,
+      511.46875
+    ],
+    "worker_cpu_core_equivalents_by_wave": [
+      1.1050974154418947,
+      1.1009312786245637
+    ],
+    "reasons_by_wave": [
+      [
+        "response_slo_failed"
+      ],
+      [
+        "response_slo_failed"
+      ]
+    ]
+  },
+  {
+    "phase": "deployment",
+    "topology": "shared-2",
+    "streams": 8,
+    "waves": 2,
+    "expected_waves": 2,
+    "passing_waves": 2,
+    "fair_passing_waves": 2,
+    "all_waves_recommended": true,
+    "partial_p95_seconds_by_wave": [
+      0.081395875,
+      0.077840375
+    ],
+    "worst_stream_p95_seconds_by_wave": [
+      0.091570959,
+      0.088741
+    ],
+    "worker_rss_peak_mib_by_wave": [
+      879.6875,
+      1150.875
+    ],
+    "worker_cpu_core_equivalents_by_wave": [
+      1.3892036669984344,
+      1.3608338542174172
+    ],
+    "reasons_by_wave": [
+      [],
+      []
+    ]
+  }
+]

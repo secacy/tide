@@ -75,3 +75,24 @@ histogram_quantile(0.95,
 两组退出后都核对了活跃会话、音频字节和结果条目归零。Prometheus 校验了抓取配置并接受仪表盘的 25 条查询。验证采用本机临时端口 19090，默认的 9090 在首次准备时发生绑定冲突。以上是埋点和采集验证，容量和延迟分布需要独立负载实验。
 
 后续已通过 Grafana 实际导入、数据源映射和显示核对。两组浏览器截图、查询及逐场记录见 [Grafana 显示链路验收](../docs/worklog/2026-11-22-grafana-acceptance.md)。
+
+## shared 模型执行器
+
+Sherpa Worker 显式使用 `-model-lifecycle=shared -max-sessions=N -metrics-listen=...` 时额外暴露：
+
+| 指标 | 含义 |
+| --- | --- |
+| `tide_asr_executor_sessions` | 包括建流、活动和实际清理的逻辑槽 |
+| `tide_asr_executor_queued_commands` / `running_commands` | 等待与已选中的普通命令；运行数至多 1，不包括建流 |
+| `tide_asr_executor_retained_sample_bytes` | 排队/在途 Accept 的 float32 副本有效载荷，非 RSS |
+| `tide_asr_executor_queue_seconds{command}` | 命令受理到 owner 开始；撤销且未执行的命令不进入分布 |
+| `tide_asr_executor_execution_seconds{command}` | owner 命令耗时；Decode 包括取快照及本地收尾，不能称纯 native Decode |
+| `tide_asr_executor_commands_total{command,outcome}` | 固定命令类别与 completed/failed/skipped 次数 |
+
+不以会话 ID 作为标签。缓存 Result 不额外排队，不新增队列样本。未启用 metrics 地址时，此适配器不安装命令计时观察器。模型初始化与建流不属于上述普通命令直方图；生命周期和容量判定仍结合结果、会话及进程指标阅读。这些新指标可直接查询，尚未增加到现有 Grafana 面板。
+
+```promql
+histogram_quantile(0.95,
+  sum by (le, command) (rate(tide_asr_executor_queue_seconds_bucket[5m]))
+)
+```

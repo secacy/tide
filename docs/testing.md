@@ -24,6 +24,14 @@ go test ./internal/gateway -run '^TestGatewaySelectorNilContract$' -count=1
 
 当前没有基于 build tags 或 `testing.Short()` 的完整单元/集成分层。`make test-fast` 只是两个明确的包，`go test -short ./...` 不会自动跳过所有网络和进程测试。默认测试也包含短时保护探测，不能仅凭文件名中的 `experiment` 判断它是否运行。
 
+## 通用执行器生命周期（M1）
+
+```sh
+go test -race ./internal/realasr -run '^TestExecutor' -count=1 -timeout=60s
+```
+
+使用可控 SharedModel 和 synctest 事件屏障检查初始化、建流/关闭期间占位、取消回滚、旧槽隔离、自然/强制停服及共享故障通知。该定向入口不加载真实模型、不监听 TCP；完整 realasr 包仍包含本地网络测试。M1范围见 [生命周期记录](worklog/2026-11-09-real-asr-executor-lifecycle.md)；后续 [M2 命令代理](worklog/2026-11-23-executor-commands.md)与 [M3 原生接入](worklog/2026-11-23-shared-worker-integration.md)已接通，完整检查还需在独立 `workers/sherpa` 模块执行 `go test -race ./...`。
+
 ## 真实 SDK 多流可行性探针
 
 独立 `workers/sherpa` 模块中的 `TestRealMultistreamFeasibility` 默认跳过；普通根模块测试不包含该嵌套模块。显式 runner 才加载固定模型，在七种模式、三个顺序轮次中核对顺序复用、多流交错、ready 集合批解码和调用间取消/换流。工具验证入口：

@@ -1,0 +1,262 @@
+{
+  "pilot": {
+    "passed_original_gates": false,
+    "gate_failures": [
+      "phase_failed:pilot"
+    ],
+    "formal_attempts": 8,
+    "rpc_count": 16,
+    "models": [
+      {
+        "model_created": 1,
+        "model_closed": 1
+      },
+      {
+        "model_created": 1,
+        "model_closed": 1
+      }
+    ],
+    "timeline_valid": true,
+    "phases": [
+      {
+        "name": "warmup",
+        "realtime": false,
+        "max_lag_ns": null,
+        "late_chunks": 0
+      },
+      {
+        "name": "pilot",
+        "realtime": true,
+        "max_lag_ns": 75669583,
+        "late_chunks": 1
+      }
+    ],
+    "heartbeats_valid": true,
+    "heartbeats": {
+      "client": {
+        "pid": 52700,
+        "samples": 1556,
+        "max_wall_drift_ns": 467041,
+        "gaps_over_50ms": [],
+        "max_interval_wall_step_ns": 1292,
+        "first_wall_ns": 1795627093837627000,
+        "last_wall_ns": 1795627109397900000,
+        "epoch_wall_ns": 1795627093824692000
+      },
+      "peer": {
+        "pid": 52709,
+        "samples": 1553,
+        "max_wall_drift_ns": 466667,
+        "gaps_over_50ms": [],
+        "max_interval_wall_step_ns": 4916,
+        "first_wall_ns": 1795627093845135000,
+        "last_wall_ns": 1795627109395600000,
+        "epoch_wall_ns": 1795627093833961000
+      }
+    },
+    "anomaly": {
+      "valid_alignment": true,
+      "anchors": 9,
+      "alignment_spread_ns": 7742,
+      "trace_minus_process_epoch_ns": 344446031753477,
+      "late_chunks": [
+        {
+          "case": "pilot-000",
+          "offset": 32000,
+          "write_lag_ns": 75669583,
+          "before_read_ns": 212583,
+          "read_ns": 75430209,
+          "after_read_to_write_ns": 26791,
+          "write_call_ns": 24709,
+          "stw_overlap_ns": 0,
+          "stw_ranges": [],
+          "runtime_write_log": {
+            "trace_ns": 344455495121536,
+            "writer_goroutine": 192
+          },
+          "writer_intervals_near_lag": [
+            {
+              "start_ns": 344455119766016,
+              "end_ns": 344455219650112,
+              "state": "Waiting",
+              "reason": "select",
+              "stack": [
+                "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/io_v2.go:143)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/client_v2_connection.go:194)",
+                "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+              ],
+              "before_read_overlap_ns": 0
+            },
+            {
+              "start_ns": 344455219715777,
+              "end_ns": 344455319704640,
+              "state": "Waiting",
+              "reason": "select",
+              "stack": [
+                "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/io_v2.go:143)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/client_v2_connection.go:194)",
+                "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+              ],
+              "before_read_overlap_ns": 0
+            },
+            {
+              "start_ns": 344455319800064,
+              "end_ns": 344455495078144,
+              "state": "Waiting",
+              "reason": "select",
+              "stack": [
+                "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/io_v2.go:143)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/client_v2_connection.go:194)",
+                "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+              ],
+              "before_read_overlap_ns": 212583
+            }
+          ],
+          "runtime_read_log": {
+            "trace_ns": 344455495070784,
+            "source_goroutine": 193,
+            "start_ns": 9387882750,
+            "end_ns": 9463312959
+          },
+          "read_log_matches_timeline": true,
+          "source_intervals_near_lag": [
+            {
+              "start_ns": 344455119743360,
+              "end_ns": 344455219621056,
+              "state": "Waiting",
+              "reason": "select",
+              "stack": [
+                "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/io_v2.go:78)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/client_v2_run.go:133)",
+                "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+              ],
+              "before_read_overlap_ns": 0
+            },
+            {
+              "start_ns": 344455219641152,
+              "end_ns": 344455319666240,
+              "state": "Waiting",
+              "reason": "select",
+              "stack": [
+                "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/io_v2.go:78)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/client_v2_run.go:133)",
+                "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+              ],
+              "before_read_overlap_ns": 0
+            },
+            {
+              "start_ns": 344455319698688,
+              "end_ns": 344455419629824,
+              "state": "Waiting",
+              "reason": "select",
+              "stack": [
+                "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/io_v2.go:78)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/client_v2_run.go:133)",
+                "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+              ],
+              "before_read_overlap_ns": 206180
+            },
+            {
+              "start_ns": 344455419637696,
+              "end_ns": 344455495058688,
+              "state": "Waiting",
+              "reason": "select",
+              "stack": [
+                "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+                "github.com/secacy/tide-artisan/workers/sherpa/cmd/asr-worker.(*pacingSource).Read (/private/tmp/tide-pacing-source-pilot-20261126/source/workers/sherpa/cmd/asr-worker/pacing_diagnostic_test.go:150)",
+                "io.ReadAtLeast (/opt/homebrew/Cellar/go/1.26.5/libexec/src/io/io.go:335)",
+                "io.ReadFull (/opt/homebrew/Cellar/go/1.26.5/libexec/src/io/io.go:354)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/io_v2.go:86)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/client_v2_run.go:133)",
+                "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+              ],
+              "before_read_overlap_ns": 0
+            },
+            {
+              "start_ns": 344455495075008,
+              "end_ns": 344455519638720,
+              "state": "Waiting",
+              "reason": "select",
+              "stack": [
+                "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/io_v2.go:78)",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-pacing-source-pilot-20261126/source/internal/wsclient/client_v2_run.go:133)",
+                "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+              ],
+              "before_read_overlap_ns": 0
+            }
+          ]
+        }
+      ],
+      "uncovered_late_chunks": [],
+      "trace_start_ns": 344451040206848,
+      "trace_end_ns": 344456495416449,
+      "stw_count": 4,
+      "max_stw_ns": 3700480,
+      "interpretation": "Temporal overlap is not causal attribution. These clocks belong to the same client process."
+    },
+    "worst_stream_partial_p95_seconds": 0.071898875
+  },
+  "formal": {
+    "passed_original_gates": true,
+    "gate_failures": [],
+    "formal_attempts": 40,
+    "rpc_count": 48,
+    "models": [
+      {
+        "model_created": 1,
+        "model_closed": 1
+      },
+      {
+        "model_created": 1,
+        "model_closed": 1
+      }
+    ],
+    "timeline_valid": true,
+    "phases": [
+      {
+        "name": "warmup",
+        "realtime": false,
+        "max_lag_ns": null,
+        "late_chunks": 0
+      },
+      {
+        "name": "arrivals",
+        "realtime": true,
+        "max_lag_ns": 5995666,
+        "late_chunks": 0
+      }
+    ],
+    "heartbeats_valid": true,
+    "heartbeats": {
+      "client": {
+        "pid": 53251,
+        "samples": 20398,
+        "max_wall_drift_ns": 6121334,
+        "gaps_over_50ms": [],
+        "max_interval_wall_step_ns": 13500,
+        "first_wall_ns": 1795627206324566000,
+        "last_wall_ns": 1795627410349957000,
+        "epoch_wall_ns": 1795627206311409000
+      },
+      "peer": {
+        "pid": 53255,
+        "samples": 20400,
+        "max_wall_drift_ns": 6120709,
+        "gaps_over_50ms": [],
+        "max_interval_wall_step_ns": 33709,
+        "first_wall_ns": 1795627206332047000,
+        "last_wall_ns": 1795627410358841000,
+        "epoch_wall_ns": 1795627206321602000
+      }
+    },
+    "anomaly": null,
+    "worst_stream_partial_p95_seconds": 0.070780792
+  }
+}

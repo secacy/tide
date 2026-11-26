@@ -1,0 +1,201 @@
+{
+  "jobs": [
+    {
+      "phase": "boundary",
+      "repeat": 1,
+      "streams": 4,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r1-n04"
+    },
+    {
+      "phase": "boundary",
+      "repeat": 1,
+      "streams": 5,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r1-n05"
+    },
+    {
+      "phase": "boundary",
+      "repeat": 1,
+      "streams": 6,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r1-n06"
+    },
+    {
+      "phase": "boundary",
+      "repeat": 1,
+      "streams": 7,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r1-n07"
+    },
+    {
+      "phase": "boundary",
+      "repeat": 1,
+      "streams": 8,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r1-n08"
+    },
+    {
+      "phase": "boundary",
+      "repeat": 2,
+      "streams": 8,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r2-n08"
+    },
+    {
+      "phase": "boundary",
+      "repeat": 2,
+      "streams": 7,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r2-n07"
+    },
+    {
+      "phase": "boundary",
+      "repeat": 2,
+      "streams": 6,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r2-n06"
+    },
+    {
+      "phase": "boundary",
+      "repeat": 2,
+      "streams": 5,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r2-n05"
+    },
+    {
+      "phase": "boundary",
+      "repeat": 2,
+      "streams": 4,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r2-n04"
+    },
+    {
+      "phase": "boundary",
+      "repeat": 3,
+      "streams": 6,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r3-n06"
+    },
+    {
+      "phase": "boundary",
+      "repeat": 3,
+      "streams": 4,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r3-n04"
+    },
+    {
+      "phase": "boundary",
+      "repeat": 3,
+      "streams": 8,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r3-n08"
+    },
+    {
+      "phase": "boundary",
+      "repeat": 3,
+      "streams": 5,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r3-n05"
+    },
+    {
+      "phase": "boundary",
+      "repeat": 3,
+      "streams": 7,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "one-model",
+      "point": "boundary-r3-n07"
+    },
+    {
+      "phase": "deployment",
+      "repeat": 1,
+      "streams": 8,
+      "mode": "resident",
+      "workers": 8,
+      "topology": "resident-8",
+      "point": "deployment-r1-resident-8"
+    },
+    {
+      "phase": "deployment",
+      "repeat": 1,
+      "streams": 8,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "shared-1",
+      "point": "deployment-r1-shared-1"
+    },
+    {
+      "phase": "deployment",
+      "repeat": 1,
+      "streams": 8,
+      "mode": "shared",
+      "workers": 2,
+      "topology": "shared-2",
+      "point": "deployment-r1-shared-2"
+    },
+    {
+      "phase": "deployment",
+      "repeat": 2,
+      "streams": 8,
+      "mode": "shared",
+      "workers": 2,
+      "topology": "shared-2",
+      "point": "deployment-r2-shared-2"
+    },
+    {
+      "phase": "deployment",
+      "repeat": 2,
+      "streams": 8,
+      "mode": "shared",
+      "workers": 1,
+      "topology": "shared-1",
+      "point": "deployment-r2-shared-1"
+    },
+    {
+      "phase": "deployment",
+      "repeat": 2,
+      "streams": 8,
+      "mode": "resident",
+      "workers": 8,
+      "topology": "resident-8",
+      "point": "deployment-r2-resident-8"
+    }
+  ],
+  "input_seconds": 20,
+  "warmup": "one full fast wave; fresh Worker processes per point",
+  "threads_per_model": 2,
+  "primary_gate": "unchanged from screen: complete/hash/snapshots/cleanup/pacing/sampling, partial P95<=100ms/P99<=200ms, final P95<=500ms",
+  "recommendation_gate": "all registered waves pass primary gate and every stream partial P95<=100ms",
+  "stopping": "run all preregistered points despite SLO failures; stop on infrastructure or measurement quality failure; no replacements",
+  "rss_guard_bytes": 8589934592,
+  "scope": "repeated synchronized short waves, not continuous capacity"
+}

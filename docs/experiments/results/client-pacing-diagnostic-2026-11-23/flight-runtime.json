@@ -1,0 +1,210 @@
+{
+  "combined": {
+    "pilot": {
+      "valid_alignment": true,
+      "anchors": 8,
+      "alignment_spread_ns": 11229,
+      "trace_minus_process_epoch_ns": 213768501925998,
+      "late_chunks": [],
+      "uncovered_late_chunks": [],
+      "trace_start_ns": 213775513624000,
+      "trace_end_ns": 213783623070017,
+      "stw_count": 12,
+      "max_stw_ns": 435264,
+      "interpretation": "Temporal overlap is not causal attribution. These clocks belong to the same client process."
+    }
+  },
+  "split": {
+    "pilot": {
+      "valid_alignment": true,
+      "anchors": 9,
+      "alignment_spread_ns": 8660,
+      "trace_minus_process_epoch_ns": 213784842864831,
+      "late_chunks": [
+        {
+          "case": "pilot-000",
+          "offset": 32000,
+          "write_lag_ns": 76082875,
+          "before_read_ns": 5791,
+          "read_ns": 76057125,
+          "after_read_to_write_ns": 19959,
+          "write_call_ns": 30000,
+          "stw_overlap_ns": 102912,
+          "stw_ranges": [
+            {
+              "name": "stop-the-world (GC sweep termination)",
+              "start_ns": 213793849219328,
+              "end_ns": 213793849277440,
+              "overlap_ns": 58112
+            },
+            {
+              "name": "stop-the-world (GC mark termination)",
+              "start_ns": 213793849779200,
+              "end_ns": 213793849824000,
+              "overlap_ns": 44800
+            }
+          ],
+          "runtime_write_log": {
+            "trace_ns": 213793923442048,
+            "writer_goroutine": 370
+          },
+          "writer_intervals_near_lag": [
+            {
+              "start_ns": 213793552564096,
+              "end_ns": 213793648301824,
+              "state": "Waiting",
+              "reason": "select",
+              "stack": [
+                "runtime.selectgo",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2",
+                "sync.(*WaitGroup).Go.func1",
+                "runtime.selectgo",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2",
+                "sync.(*WaitGroup).Go.func1"
+              ]
+            },
+            {
+              "start_ns": 213793648314560,
+              "end_ns": 213793748207040,
+              "state": "Waiting",
+              "reason": "select",
+              "stack": [
+                "runtime.selectgo",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2",
+                "sync.(*WaitGroup).Go.func1",
+                "runtime.selectgo",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2",
+                "sync.(*WaitGroup).Go.func1"
+              ]
+            },
+            {
+              "start_ns": 213793748221120,
+              "end_ns": 213793923395968,
+              "state": "Waiting",
+              "reason": "select",
+              "stack": [
+                "runtime.selectgo",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2",
+                "sync.(*WaitGroup).Go.func1",
+                "runtime.selectgo",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2",
+                "sync.(*WaitGroup).Go.func1"
+              ]
+            }
+          ]
+        }
+      ],
+      "uncovered_late_chunks": [],
+      "trace_start_ns": 213791840671744,
+      "trace_end_ns": 213799948857921,
+      "stw_count": 12,
+      "max_stw_ns": 203328,
+      "interpretation": "Temporal overlap is not causal attribution. These clocks belong to the same client process."
+    },
+    "anomaly": {
+      "valid_alignment": true,
+      "anchors": 9,
+      "alignment_spread_ns": 8660,
+      "trace_minus_process_epoch_ns": 213784842864831,
+      "late_chunks": [
+        {
+          "case": "pilot-000",
+          "offset": 32000,
+          "write_lag_ns": 76082875,
+          "before_read_ns": 5791,
+          "read_ns": 76057125,
+          "after_read_to_write_ns": 19959,
+          "write_call_ns": 30000,
+          "stw_overlap_ns": 102912,
+          "stw_ranges": [
+            {
+              "name": "stop-the-world (GC sweep termination)",
+              "start_ns": 213793849219328,
+              "end_ns": 213793849277440,
+              "overlap_ns": 58112
+            },
+            {
+              "name": "stop-the-world (GC mark termination)",
+              "start_ns": 213793849779200,
+              "end_ns": 213793849824000,
+              "overlap_ns": 44800
+            }
+          ],
+          "runtime_write_log": {
+            "trace_ns": 213793923442048,
+            "writer_goroutine": 370
+          },
+          "writer_intervals_near_lag": [
+            {
+              "start_ns": 213793552564096,
+              "end_ns": 213793648301824,
+              "state": "Waiting",
+              "reason": "select",
+              "stack": [
+                "runtime.selectgo",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2",
+                "sync.(*WaitGroup).Go.func1",
+                "runtime.selectgo",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2",
+                "sync.(*WaitGroup).Go.func1"
+              ]
+            },
+            {
+              "start_ns": 213793648314560,
+              "end_ns": 213793748207040,
+              "state": "Waiting",
+              "reason": "select",
+              "stack": [
+                "runtime.selectgo",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2",
+                "sync.(*WaitGroup).Go.func1",
+                "runtime.selectgo",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2",
+                "sync.(*WaitGroup).Go.func1"
+              ]
+            },
+            {
+              "start_ns": 213793748221120,
+              "end_ns": 213793923395968,
+              "state": "Waiting",
+              "reason": "select",
+              "stack": [
+                "runtime.selectgo",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2",
+                "sync.(*WaitGroup).Go.func1",
+                "runtime.selectgo",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs",
+                "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2",
+                "sync.(*WaitGroup).Go.func1"
+              ]
+            }
+          ]
+        }
+      ],
+      "uncovered_late_chunks": [],
+      "trace_start_ns": 213789849018880,
+      "trace_end_ns": 213794924723777,
+      "stw_count": 8,
+      "max_stw_ns": 228288,
+      "interpretation": "Temporal overlap is not causal attribution. These clocks belong to the same client process."
+    },
+    "gateway": {
+      "valid_alignment": false,
+      "reason": "no client-process anchors (expected for Gateway-only trace)",
+      "stw_count": 11,
+      "max_stw_ns": 519232,
+      "interpretation": "Gateway-local ranges only; not aligned by subtracting a client epoch."
+    }
+  }
+}
