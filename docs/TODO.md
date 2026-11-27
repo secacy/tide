@@ -103,3 +103,5 @@
 同日[Gateway持续6/8路验证](experiments/results/gateway-sustained-margin-2026-11-27/README.md)已完成：两组约6分钟、正式106场全部完成，最坏局部P95=79.62/71.87ms。8路本轮也保留20ms余量，不自动采用6路；只形成固定条件候选，未找到容量上限。下一项真实多流下单场取消/断线恢复的隔离，其他更长、多样输入和过载验证仍待推进。
 
 [真实8路隔离](experiments/results/multistream-isolation-2026-11-27/README.md)已验证既有客户端停止保留/到期复用及原RPC恢复的数据完整性；v2仍无显式cancel消息。另一Worker健康流局部P95=118.86ms，严格时延未全过，下一项先离线定位。该失败及分析器对重放的修正均保留，不覆盖先前正常负载结果。
+
+[隔离长尾离线定位](experiments/results/isolation-tail-review-2026-11-27/README.md)已缩小到写出后等待；正常基线也有长尾，原118.86ms失败仍保留。Worker粗窗口有慢命令，但缺逐RPC队列/执行/发送链，尚未确认根因。下一项补最小诊断关联，固定预算且不阻塞owner；不据粗指标改调度或GC策略。

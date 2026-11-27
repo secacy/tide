@@ -194,3 +194,5 @@ python3 experiments/asrload/isolation_tail.py \
 ```
 
 固定归档SHA并先独立核验原测量/修订分析；只读源时序、结果、RPC归属和Prometheus，不启动模型。扫描全部正常普通partial，逐条对齐触发块及同输入对照。用同事件墙钟/单调锚点关联宽metrics窗口，报告慢命令桶增量、GC/分配/CPU以及未关联区间；这些都是粗关联，不能当作逐请求队列/Decode分解。方案见[离线定位登记](../../docs/worklog/2026-11-27-isolation-tail-review-design.md)。
+
+离线复盘已完成：1344条正常partial中8条>100ms，正常基线已有4条；两条导致失败的结果在客户端Write返回后等待约120ms，同Worker宽指标窗有慢命令，但尚不能逐请求归因。全部对照、时钟校准与反向检查见[分析结果](../../docs/experiments/results/isolation-tail-review-2026-11-27/README.md)。
