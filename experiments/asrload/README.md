@@ -184,3 +184,13 @@ python3 experiments/asrload/isolation.py --model-dir /path/to/pinned/model \
 不同输入由固定PCM的0～8秒移位产生，各自独立参考；通过完整或连续前缀SHA逐场匹配RPC/Worker，不能用全局完成数替代隔离证明。健康流逐场/逐段及故障前后短窗口分别检验，实际恢复和名额复用时间单列。参见[预登记](../../docs/worklog/2026-11-27-multistream-isolation-design.md)。不修改产品协议、调度或名额默认值。
 
 一轮真实隔离已完成：功能完整性通过，取消遵循10秒保留，恢复保持原RPC；但健康流局部P95=118.86ms，严格时延未全过。初版无重连分析器的重放误判已离线修正，未重跑模型。原始/初版/修订结果均可复算，见[完整报告](../../docs/experiments/results/multistream-isolation-2026-11-27/README.md)。
+
+## 旧隔离数据的长尾定位
+
+```sh
+python3 experiments/asrload/isolation_tail.py \
+  --archive docs/experiments/results/multistream-isolation-2026-11-27/collection.tar.xz \
+  --output /tmp/tide-isolation-tail-new
+```
+
+固定归档SHA并先独立核验原测量/修订分析；只读源时序、结果、RPC归属和Prometheus，不启动模型。扫描全部正常普通partial，逐条对齐触发块及同输入对照。用同事件墙钟/单调锚点关联宽metrics窗口，报告慢命令桶增量、GC/分配/CPU以及未关联区间；这些都是粗关联，不能当作逐请求队列/Decode分解。方案见[离线定位登记](../../docs/worklog/2026-11-27-isolation-tail-review-design.md)。
