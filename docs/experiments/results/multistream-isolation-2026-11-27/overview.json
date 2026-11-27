@@ -1,0 +1,612 @@
+{
+  "passed": false,
+  "integrity_valid": true,
+  "errors": [],
+  "healthy_latency_slo_passed": false,
+  "healthy_pacing_passed": true,
+  "sampling_valid": true,
+  "models": [
+    {
+      "model_created": 1,
+      "model_closed": 1
+    },
+    {
+      "model_created": 1,
+      "model_closed": 1
+    }
+  ],
+  "process_pids": [
+    12774,
+    12769,
+    12770,
+    12772
+  ],
+  "scope": "one ordered real-model isolation observation; client stop retains RPC until recovery expiry; recovery target timing is kept separate from healthy peers",
+  "phases": [
+    {
+      "name": "warmup",
+      "integrity_valid": true,
+      "errors": [],
+      "healthy_groups": {
+        "same_model": [],
+        "other_model": []
+      },
+      "fault_windows": {},
+      "measurement": {
+        "valid": true,
+        "samples": 9,
+        "max_gap_seconds": 0.500790208,
+        "max_span_seconds": 0.025077291,
+        "clock_drift_seconds": 1.1292e-05,
+        "resources": {
+          "workers": {
+            "rss_peak_mib": 930.484375,
+            "rss_first_mib": 870.78125,
+            "rss_last_mib": 930.484375,
+            "cpu_seconds": 19.954356,
+            "cpu_core_equivalents": 4.988562550641357,
+            "window_seconds": 4.000021208,
+            "heap_peak_mib": 6.7398223876953125,
+            "goroutines_peak": 37.0
+          },
+          "driver": {
+            "rss_peak_mib": 51.15625,
+            "rss_first_mib": 24.5,
+            "rss_last_mib": 51.15625,
+            "cpu_seconds": 0.15875,
+            "cpu_core_equivalents": 0.03968728957799066,
+            "window_seconds": 4.000021208,
+            "heap_peak_mib": 21.507850646972656,
+            "goroutines_peak": 49.0
+          },
+          "gateway": {
+            "rss_peak_mib": 41.703125,
+            "rss_first_mib": 21.671875,
+            "rss_last_mib": 41.703125,
+            "cpu_seconds": 0.267301,
+            "cpu_core_equivalents": 0.06682489569440303,
+            "window_seconds": 4.000021208,
+            "heap_peak_mib": 12.160423278808594,
+            "goroutines_peak": 77.0
+          }
+        }
+      },
+      "idle_zero_verified": true,
+      "control": {
+        "name": "warmup",
+        "planned_at": "2026-11-27T10:41:22.379687+08:00",
+        "finished_at": "2026-11-27T10:41:25.50337+08:00",
+        "idle_started_at": "2026-11-27T10:41:25.503523+08:00",
+        "idle_finished_at": "2026-11-27T10:41:30.504618+08:00",
+        "rpc_before": 0,
+        "rpc_after": 8,
+        "returned_leases": 8,
+        "active_after_idle": 0,
+        "fault_at_ns": 0,
+        "client_exited_ns": 0,
+        "reusable_ns": 0,
+        "held": {
+          "snapshot": {
+            "ActiveSessions": 0,
+            "MaxSessions": 0,
+            "Stopping": false
+          },
+          "leases": 0,
+          "archived_rpcs": 0,
+          "retained_rpcs": 0
+        },
+        "held_native": 0,
+        "released": {
+          "snapshot": {
+            "ActiveSessions": 0,
+            "MaxSessions": 0,
+            "Stopping": false
+          },
+          "leases": 0,
+          "archived_rpcs": 0,
+          "retained_rpcs": 0
+        },
+        "released_native": 0,
+        "proxy": {
+          "CutAt": 0,
+          "ReadyAt": 0,
+          "FreshResultAt": 0,
+          "Connections": 0,
+          "Refused": 0
+        }
+      }
+    },
+    {
+      "name": "baseline",
+      "integrity_valid": true,
+      "errors": [],
+      "healthy_groups": {
+        "same_model": [
+          "baseline-002",
+          "baseline-003",
+          "baseline-005"
+        ],
+        "other_model": [
+          "baseline-001",
+          "baseline-004",
+          "baseline-006",
+          "baseline-007"
+        ]
+      },
+      "fault_windows": {
+        "before": {
+          "partial": {
+            "count": 46,
+            "p50": 0.042300209,
+            "p95": 0.074449,
+            "p99": 0.077725083,
+            "max": 0.077725083
+          },
+          "passed": true
+        },
+        "during": {
+          "partial": {
+            "count": 40,
+            "p50": 0.058917333,
+            "p95": 0.07830975,
+            "p99": 0.084181916,
+            "max": 0.084181916
+          },
+          "passed": true
+        },
+        "after": {
+          "partial": {
+            "count": 91,
+            "p50": 0.052389625,
+            "p95": 0.085941459,
+            "p99": 0.097784625,
+            "max": 0.097784625
+          },
+          "passed": true
+        }
+      },
+      "measurement": {
+        "valid": true,
+        "samples": 82,
+        "max_gap_seconds": 0.511632375,
+        "max_span_seconds": 0.017486417,
+        "clock_drift_seconds": 0.000120042,
+        "resources": {
+          "workers": {
+            "rss_peak_mib": 950.421875,
+            "rss_first_mib": 934.40625,
+            "rss_last_mib": 950.421875,
+            "cpu_seconds": 56.55187,
+            "cpu_core_equivalents": 1.39634156696124,
+            "window_seconds": 40.500026167,
+            "heap_peak_mib": 12.416839599609375,
+            "goroutines_peak": 39.0
+          },
+          "driver": {
+            "rss_peak_mib": 60.9375,
+            "rss_first_mib": 51.3125,
+            "rss_last_mib": 60.9375,
+            "cpu_seconds": 1.0202149999999999,
+            "cpu_core_equivalents": 0.025190477551624044,
+            "window_seconds": 40.500026167,
+            "heap_peak_mib": 30.57263946533203,
+            "goroutines_peak": 57.0
+          },
+          "gateway": {
+            "rss_peak_mib": 43.796875,
+            "rss_first_mib": 43.359375,
+            "rss_last_mib": 43.796875,
+            "cpu_seconds": 1.338902,
+            "cpu_core_equivalents": 0.03305928728241061,
+            "window_seconds": 40.500026167,
+            "heap_peak_mib": 6.0966949462890625,
+            "goroutines_peak": 77.0
+          }
+        }
+      },
+      "idle_zero_verified": true,
+      "control": {
+        "name": "baseline",
+        "planned_at": "2026-11-27T10:41:31.507904+08:00",
+        "finished_at": "2026-11-27T10:42:11.583315+08:00",
+        "idle_started_at": "2026-11-27T10:42:11.583488+08:00",
+        "idle_finished_at": "2026-11-27T10:42:16.583731+08:00",
+        "rpc_before": 8,
+        "rpc_after": 16,
+        "returned_leases": 8,
+        "active_after_idle": 0,
+        "fault_at_ns": 15137870125,
+        "client_exited_ns": 0,
+        "reusable_ns": 0,
+        "held": {
+          "snapshot": {
+            "ActiveSessions": 0,
+            "MaxSessions": 0,
+            "Stopping": false
+          },
+          "leases": 0,
+          "archived_rpcs": 0,
+          "retained_rpcs": 0
+        },
+        "held_native": 0,
+        "released": {
+          "snapshot": {
+            "ActiveSessions": 0,
+            "MaxSessions": 0,
+            "Stopping": false
+          },
+          "leases": 0,
+          "archived_rpcs": 0,
+          "retained_rpcs": 0
+        },
+        "released_native": 0,
+        "proxy": {
+          "CutAt": 0,
+          "ReadyAt": 0,
+          "FreshResultAt": 0,
+          "Connections": 0,
+          "Refused": 0
+        }
+      }
+    },
+    {
+      "name": "stop",
+      "integrity_valid": true,
+      "errors": [],
+      "healthy_groups": {
+        "same_model": [
+          "stop-001",
+          "stop-006",
+          "stop-007"
+        ],
+        "other_model": [
+          "stop-002",
+          "stop-003",
+          "stop-004",
+          "stop-005"
+        ]
+      },
+      "fault_windows": {
+        "before": {
+          "partial": {
+            "count": 46,
+            "p50": 0.045029875,
+            "p95": 0.072439541,
+            "p99": 0.078879541,
+            "max": 0.078879541
+          },
+          "passed": true
+        },
+        "during": {
+          "partial": {
+            "count": 40,
+            "p50": 0.045043459,
+            "p95": 0.075037,
+            "p99": 0.153960542,
+            "max": 0.153960542
+          },
+          "passed": true
+        },
+        "after": {
+          "partial": {
+            "count": 91,
+            "p50": 0.044775,
+            "p95": 0.0738065,
+            "p99": 0.080467167,
+            "max": 0.080467167
+          },
+          "passed": true
+        }
+      },
+      "measurement": {
+        "valid": true,
+        "samples": 82,
+        "max_gap_seconds": 0.50093575,
+        "max_span_seconds": 0.013331458,
+        "clock_drift_seconds": 0.000229375,
+        "resources": {
+          "workers": {
+            "rss_peak_mib": 954.25,
+            "rss_first_mib": 951.0625,
+            "rss_last_mib": 903.203125,
+            "cpu_seconds": 51.906434000000004,
+            "cpu_core_equivalents": 1.2816464691010316,
+            "window_seconds": 40.4998065,
+            "heap_peak_mib": 12.303398132324219,
+            "goroutines_peak": 38.0
+          },
+          "driver": {
+            "rss_peak_mib": 61.203125,
+            "rss_first_mib": 60.9375,
+            "rss_last_mib": 61.203125,
+            "cpu_seconds": 1.0236349999999999,
+            "cpu_core_equivalents": 0.0252750590302203,
+            "window_seconds": 40.4998065,
+            "heap_peak_mib": 25.08716583251953,
+            "goroutines_peak": 57.0
+          },
+          "gateway": {
+            "rss_peak_mib": 44.234375,
+            "rss_first_mib": 43.828125,
+            "rss_last_mib": 44.234375,
+            "cpu_seconds": 1.9594619999999998,
+            "cpu_core_equivalents": 0.04838200893626492,
+            "window_seconds": 40.4998065,
+            "heap_peak_mib": 5.135063171386719,
+            "goroutines_peak": 77.0
+          }
+        }
+      },
+      "idle_zero_verified": true,
+      "control": {
+        "name": "stop",
+        "planned_at": "2026-11-27T10:42:17.586227+08:00",
+        "finished_at": "2026-11-27T10:42:57.65446+08:00",
+        "idle_started_at": "2026-11-27T10:42:57.654592+08:00",
+        "idle_finished_at": "2026-11-27T10:43:02.654729+08:00",
+        "rpc_before": 16,
+        "rpc_after": 25,
+        "returned_leases": 8,
+        "active_after_idle": 0,
+        "fault_at_ns": 61216048958,
+        "client_exited_ns": 61216095875,
+        "reusable_ns": 71384991417,
+        "held": {
+          "snapshot": {
+            "ActiveSessions": 8,
+            "MaxSessions": 8,
+            "Stopping": false
+          },
+          "leases": 0,
+          "archived_rpcs": 16,
+          "retained_rpcs": 8
+        },
+        "held_native": 8,
+        "released": {
+          "snapshot": {
+            "ActiveSessions": 7,
+            "MaxSessions": 8,
+            "Stopping": false
+          },
+          "leases": 1,
+          "archived_rpcs": 17,
+          "retained_rpcs": 7
+        },
+        "released_native": 7,
+        "proxy": {
+          "CutAt": 0,
+          "ReadyAt": 0,
+          "FreshResultAt": 0,
+          "Connections": 0,
+          "Refused": 0
+        }
+      }
+    },
+    {
+      "name": "resume",
+      "integrity_valid": true,
+      "errors": [],
+      "healthy_groups": {
+        "same_model": [
+          "resume-001",
+          "resume-002",
+          "resume-004"
+        ],
+        "other_model": [
+          "resume-003",
+          "resume-005",
+          "resume-006",
+          "resume-007"
+        ]
+      },
+      "fault_windows": {
+        "before": {
+          "partial": {
+            "count": 46,
+            "p50": 0.047553584,
+            "p95": 0.072071167,
+            "p99": 0.074599958,
+            "max": 0.074599958
+          },
+          "passed": true
+        },
+        "during": {
+          "partial": {
+            "count": 40,
+            "p50": 0.042345125,
+            "p95": 0.06733925,
+            "p99": 0.074183958,
+            "max": 0.074183958
+          },
+          "passed": true
+        },
+        "after": {
+          "partial": {
+            "count": 91,
+            "p50": 0.053085917,
+            "p95": 0.073145208,
+            "p99": 0.077780291,
+            "max": 0.077780291
+          },
+          "passed": true
+        }
+      },
+      "measurement": {
+        "valid": true,
+        "samples": 82,
+        "max_gap_seconds": 0.500669125,
+        "max_span_seconds": 0.016973584,
+        "clock_drift_seconds": 0.000338209,
+        "resources": {
+          "workers": {
+            "rss_peak_mib": 873.28125,
+            "rss_first_mib": 873.234375,
+            "rss_last_mib": 813.140625,
+            "cpu_seconds": 55.558448,
+            "cpu_core_equivalents": 1.3718100505312913,
+            "window_seconds": 40.50010275,
+            "heap_peak_mib": 11.747108459472656,
+            "goroutines_peak": 37.0
+          },
+          "driver": {
+            "rss_peak_mib": 61.671875,
+            "rss_first_mib": 60.46875,
+            "rss_last_mib": 61.671875,
+            "cpu_seconds": 1.0836770000000002,
+            "cpu_core_equivalents": 0.02675738890563679,
+            "window_seconds": 40.50010275,
+            "heap_peak_mib": 27.952789306640625,
+            "goroutines_peak": 59.0
+          },
+          "gateway": {
+            "rss_peak_mib": 44.390625,
+            "rss_first_mib": 44.234375,
+            "rss_last_mib": 44.390625,
+            "cpu_seconds": 1.317942,
+            "cpu_core_equivalents": 0.032541695218291755,
+            "window_seconds": 40.50010275,
+            "heap_peak_mib": 5.124305725097656,
+            "goroutines_peak": 77.0
+          }
+        }
+      },
+      "idle_zero_verified": true,
+      "control": {
+        "name": "resume",
+        "planned_at": "2026-11-27T10:43:03.658003+08:00",
+        "finished_at": "2026-11-27T10:43:43.729642+08:00",
+        "idle_started_at": "2026-11-27T10:43:43.730055+08:00",
+        "idle_finished_at": "2026-11-27T10:43:48.731167+08:00",
+        "rpc_before": 25,
+        "rpc_after": 33,
+        "returned_leases": 8,
+        "active_after_idle": 0,
+        "fault_at_ns": 107290267042,
+        "client_exited_ns": 0,
+        "reusable_ns": 0,
+        "held": {
+          "snapshot": {
+            "ActiveSessions": 0,
+            "MaxSessions": 0,
+            "Stopping": false
+          },
+          "leases": 0,
+          "archived_rpcs": 0,
+          "retained_rpcs": 0
+        },
+        "held_native": 0,
+        "released": {
+          "snapshot": {
+            "ActiveSessions": 0,
+            "MaxSessions": 0,
+            "Stopping": false
+          },
+          "leases": 0,
+          "archived_rpcs": 0,
+          "retained_rpcs": 0
+        },
+        "released_native": 0,
+        "proxy": {
+          "CutAt": 107290267042,
+          "ReadyAt": 109797673208,
+          "FreshResultAt": 109822848083,
+          "Connections": 2,
+          "Refused": 5
+        }
+      }
+    },
+    {
+      "name": "probe",
+      "integrity_valid": true,
+      "errors": [],
+      "healthy_groups": {
+        "same_model": [],
+        "other_model": []
+      },
+      "fault_windows": {},
+      "measurement": {
+        "valid": true,
+        "samples": 42,
+        "max_gap_seconds": 0.500412625,
+        "max_span_seconds": 0.0225095,
+        "clock_drift_seconds": 0.000399459,
+        "resources": {
+          "workers": {
+            "rss_peak_mib": 813.3125,
+            "rss_first_mib": 813.140625,
+            "rss_last_mib": 813.3125,
+            "cpu_seconds": 27.690943000000004,
+            "cpu_core_equivalents": 1.350781770666315,
+            "window_seconds": 20.499938333,
+            "heap_peak_mib": 10.044548034667969,
+            "goroutines_peak": 37.0
+          },
+          "driver": {
+            "rss_peak_mib": 64.140625,
+            "rss_first_mib": 64.09375,
+            "rss_last_mib": 64.140625,
+            "cpu_seconds": 0.5286670000000004,
+            "cpu_core_equivalents": 0.025788711722560306,
+            "window_seconds": 20.499938333,
+            "heap_peak_mib": 17.022201538085938,
+            "goroutines_peak": 55.0
+          },
+          "gateway": {
+            "rss_peak_mib": 44.53125,
+            "rss_first_mib": 44.390625,
+            "rss_last_mib": 44.53125,
+            "cpu_seconds": 0.7308379999999994,
+            "cpu_core_equivalents": 0.035650741388988716,
+            "window_seconds": 20.499938333,
+            "heap_peak_mib": 5.812873840332031,
+            "goroutines_peak": 76.0
+          }
+        }
+      },
+      "idle_zero_verified": true,
+      "control": {
+        "name": "probe",
+        "planned_at": "2026-11-27T10:43:49.733511+08:00",
+        "finished_at": "2026-11-27T10:44:09.807655+08:00",
+        "idle_started_at": "2026-11-27T10:44:09.807795+08:00",
+        "idle_finished_at": "2026-11-27T10:44:14.80799+08:00",
+        "rpc_before": 33,
+        "rpc_after": 41,
+        "returned_leases": 8,
+        "active_after_idle": 0,
+        "fault_at_ns": 0,
+        "client_exited_ns": 0,
+        "reusable_ns": 0,
+        "held": {
+          "snapshot": {
+            "ActiveSessions": 0,
+            "MaxSessions": 0,
+            "Stopping": false
+          },
+          "leases": 0,
+          "archived_rpcs": 0,
+          "retained_rpcs": 0
+        },
+        "held_native": 0,
+        "released": {
+          "snapshot": {
+            "ActiveSessions": 0,
+            "MaxSessions": 0,
+            "Stopping": false
+          },
+          "leases": 0,
+          "archived_rpcs": 0,
+          "retained_rpcs": 0
+        },
+        "released_native": 0,
+        "proxy": {
+          "CutAt": 0,
+          "ReadyAt": 0,
+          "FreshResultAt": 0,
+          "Connections": 0,
+          "Refused": 0
+        }
+      }
+    }
+  ]
+}

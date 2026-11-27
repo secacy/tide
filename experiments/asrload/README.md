@@ -182,3 +182,5 @@ python3 experiments/asrload/isolation.py --model-dir /path/to/pinned/model \
 客户端/Gateway/两Worker四进程，全程同一两模型，固定预热、正常基线、单场停止、单连接2秒断网恢复及新场probe。v2没有显式cancel消息，客户端停止后须观察10秒恢复保留，再核对本地/真实Worker空额并发起一次替代。断网目标恢复原RPC，其余7场不重连；目标自身的秒级迟到独立报告。
 
 不同输入由固定PCM的0～8秒移位产生，各自独立参考；通过完整或连续前缀SHA逐场匹配RPC/Worker，不能用全局完成数替代隔离证明。健康流逐场/逐段及故障前后短窗口分别检验，实际恢复和名额复用时间单列。参见[预登记](../../docs/worklog/2026-11-27-multistream-isolation-design.md)。不修改产品协议、调度或名额默认值。
+
+一轮真实隔离已完成：功能完整性通过，取消遵循10秒保留，恢复保持原RPC；但健康流局部P95=118.86ms，严格时延未全过。初版无重连分析器的重放误判已离线修正，未重跑模型。原始/初版/修订结果均可复算，见[完整报告](../../docs/experiments/results/multistream-isolation-2026-11-27/README.md)。
