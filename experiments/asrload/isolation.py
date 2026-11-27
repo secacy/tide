@@ -9,7 +9,7 @@ import shutil
 import subprocess
 
 from analyze import metrics,quantiles,timestamp
-from pacing_analysis import timeline
+from pacing_analysis import timeline,timeline_data
 from run import freeze,save,sha
 from sustained_analysis import measurements,summarize_case,TARGETS,ZERO_METRICS,BUFFER_METRICS
 
@@ -54,6 +54,20 @@ def proxy_control_valid(proxy):
             and 2<=(proxy['ReadyAt']-proxy['CutAt'])/1e9<=5)
 
 
+def recovery_timeline(path,case):
+    # Replay is legitimate, but must not replace the initial write timestamp.
+    # Preserve raw evidence; only this analysis view selects first attempts.
+    data=json.loads(Path(path).read_text());seen=set();records=[];replayed=0
+    for event in data['records']:
+        if event['kind']=='client.audio_write':
+            if event['offset'] in seen:replayed+=1;continue
+            seen.add(event['offset'])
+        records.append(event)
+    result=timeline_data(dict(data,records=records),case,True)
+    result['replayed_audio_writes']=replayed
+    return result
+
+
 def analyze(root):
     root=Path(root);out=root/'candidate';base=(root/'input.pcm').read_bytes()
     phases=json.loads((out/'phases.json').read_text());refs={p.stem:json.loads(p.read_text()) for p in (root/'references').glob('*.json')}
@@ -96,7 +110,7 @@ def analyze(root):
             else:
                 q,_=summarize_case(row,ref)
                 if set(q['reasons'])-PERFORMANCE:problems.append('case_integrity:'+row['id'])
-                timing=timeline(out/'timeline'/(row['id']+'.json'),row,name!='warmup')
+                timing=recovery_timeline(out/'timeline'/(row['id']+'.json'),row) if recovering else timeline(out/'timeline'/(row['id']+'.json'),row,name!='warmup')
                 if not timing['valid']:problems.append('timeline:'+row['id'])
                 if name!='warmup' and not recovering:
                     latency_passed &= not any(r in q['reasons'] for r in PERFORMANCE-{'pacing'})

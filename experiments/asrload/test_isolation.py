@@ -1,8 +1,11 @@
 import copy
 import hashlib
+import json
+from pathlib import Path
+import tempfile
 import unittest
 
-from isolation import fault_windows,match_rpc,pcm_variant,proxy_control_valid,stop_control_valid
+from isolation import fault_windows,match_rpc,pcm_variant,proxy_control_valid,stop_control_valid,recovery_timeline
 
 
 class IsolationTests(unittest.TestCase):
@@ -43,3 +46,17 @@ class IsolationTests(unittest.TestCase):
         self.assertTrue(result['before']['passed']);self.assertFalse(result['during']['passed']);self.assertTrue(result['after']['passed'])
         self.assertEqual(result['during']['partial']['count'],1)
         row['arrivals']=[];self.assertFalse(fault_windows([row],at)['during']['passed'])
+
+    def test_replay_does_not_overwrite_initial_write_time_or_denominator(self):
+        events=[]
+        for i in range(10):
+            plan=i*100_000_000;offset=i*3200
+            for kind,start,at in (('diag.source_read',plan+1,plan+2),('client.source_chunk',0,plan+3),('client.audio_write',plan+5,plan+6)):
+                events.append({'kind':kind,'offset':offset,'bytes':3200,'start_ns':start,'at_ns':at,'plan_ns':plan,'failed':False})
+        replay=dict(events[2],start_ns=2_000_000_000,at_ns=2_000_000_100);events.append(replay)
+        case={'id':'x','seconds':1,'client':{'Timings':{'MaxAudioWriteLag':5}}}
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'trace.json';p.write_text(json.dumps({'epoch':'x','dropped':0,'records':events}))
+            result=recovery_timeline(p,case)
+            self.assertTrue(result['valid'],result['errors']);self.assertEqual(result['replayed_audio_writes'],1);self.assertEqual(result['max_lag_ns'],5)
+            self.assertEqual(len(json.loads(p.read_text())['records']),31)

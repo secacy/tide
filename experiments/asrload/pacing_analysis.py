@@ -13,7 +13,11 @@ def decompose(read,source,write):
 
 
 def timeline(path,case,realtime):
-    data=json.loads(Path(path).read_text());events=data['records'];errors=[];kinds={}
+    return timeline_data(json.loads(Path(path).read_text()),case,realtime)
+
+
+def timeline_data(data,case,realtime):
+    events=data['records'];errors=[];kinds={}
     if data['dropped']:errors.append('event_budget_exhausted')
     for e in events:
         if e['kind'] in ('diag.source_read','client.source_chunk','client.audio_write') and e['bytes']>0:
