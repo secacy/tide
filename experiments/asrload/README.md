@@ -207,3 +207,5 @@ python3 experiments/asrload/gateway_command_link.py --model-dir /path/to/pinned/
 复用原8路隔离负载，测试观察客户端显式附加非敏感RPC元数据，Worker测试子进程复用生产shared装配并记录Recv/命令/Send。每Worker上限24个诊断RPC、每RPC8192事件；默认旧夹具不附加元数据，生产协议/CLI不改。完成后用ID和输入SHA同时关联，正常结果和受扰恢复目标分开，停止目标保留前缀/Canceled。
 
 Worker本地队列/执行间隔与客户端整体间隔按同结果关联，剩余是传输/Gateway/接收调度的合计，不叫纯网关开销；Send可与接收重叠。只做一轮，未出现长尾也不能说旧失败已修复。条件和取舍见[预登记](../../docs/worklog/2026-11-28-gateway-command-link-design.md)。
+
+本轮全链路关联已完成：41个RPC、33,799命令、1,709条完整会话结果核对；正常普通partial P95=71.01ms、最大89.60ms。未复现旧118.86ms，不能声称已修复。当前样本的排队/执行分解、分类分布和独立复算见[报告](../../docs/experiments/results/gateway-command-link-2026-11-28/README.md)。

@@ -105,3 +105,5 @@
 [真实8路隔离](experiments/results/multistream-isolation-2026-11-27/README.md)已验证既有客户端停止保留/到期复用及原RPC恢复的数据完整性；v2仍无显式cancel消息。另一Worker健康流局部P95=118.86ms，严格时延未全过，下一项先离线定位。该失败及分析器对重放的修正均保留，不覆盖先前正常负载结果。
 
 [隔离长尾离线定位](experiments/results/isolation-tail-review-2026-11-27/README.md)已缩小到写出后等待；正常基线也有长尾，原118.86ms失败仍保留。Worker粗窗口有慢命令，但缺逐RPC队列/执行/发送链，尚未确认根因。下一项补最小诊断关联，固定预算且不阻塞owner；不据粗指标改调度或GC策略。
+
+2026-11-28：[完整Gateway逐RPC关联](experiments/results/gateway-command-link-2026-11-28/README.md)已接通并真实验证，旧失败仍保留。本轮未复现>100ms普通结果，不能确定旧根因；当前最慢89.60ms的队列/执行可准确分解。下一项收口多流设计、已测收益和边界，诊断入口供后续固定负载使用，不无限重跑或贸然调优。

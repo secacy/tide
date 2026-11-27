@@ -1,0 +1,943 @@
+{
+  "linkage_valid": true,
+  "errors": [],
+  "worker_rpc_counts": {
+    "0": 20,
+    "1": 21
+  },
+  "unique_command_count": 33799,
+  "command_counts": {
+    "accept": 12651,
+    "ready": 16825,
+    "decode_snapshot": 4111,
+    "finish": 63,
+    "result": 63,
+    "release_segment": 63,
+    "start_segment": 23
+  },
+  "healthy_distributions": {
+    "audio_partial": {
+      "end_to_end_seconds": {
+        "count": 1344,
+        "p50": 0.044692083,
+        "p95": 0.071013667,
+        "p99": 0.077208416,
+        "max": 0.089602459
+      },
+      "worker_pre_send_seconds": {
+        "count": 1344,
+        "p50": 0.043208167,
+        "p95": 0.069057625,
+        "p99": 0.074891375,
+        "max": 0.08817225
+      },
+      "queue_seconds": {
+        "count": 1344,
+        "p50": 0.026952291,
+        "p95": 0.055947125,
+        "p99": 0.060932501,
+        "max": 0.076017207
+      },
+      "execution_seconds": {
+        "count": 1344,
+        "p50": 0.014899375,
+        "p95": 0.027321792,
+        "p99": 0.028877917,
+        "max": 0.042320125
+      },
+      "worker_other_seconds": {
+        "count": 1344,
+        "p50": 0.000115001,
+        "p95": 0.00115925,
+        "p99": 0.0033135,
+        "max": 0.007729334
+      },
+      "ready_queue_seconds": {
+        "count": 1344,
+        "p50": 0.000177709,
+        "p95": 0.026442708,
+        "p99": 0.029740959,
+        "max": 0.055421
+      },
+      "accept_queue_seconds": {
+        "count": 1344,
+        "p50": 0.000508042,
+        "p95": 0.026971458,
+        "p99": 0.034983833,
+        "max": 0.054336375
+      },
+      "decode_queue_seconds": {
+        "count": 1344,
+        "p50": 0.000162459,
+        "p95": 0.030478875,
+        "p99": 0.045575375,
+        "max": 0.068606917
+      },
+      "outside_worker_pre_send_seconds": {
+        "count": 1344,
+        "p50": 0.001234749,
+        "p95": 0.004933125,
+        "p99": 0.008392666,
+        "max": 0.011251208
+      },
+      "worker_send_call_seconds": {
+        "count": 1344,
+        "p50": 1.425e-05,
+        "p95": 3.0583e-05,
+        "p99": 5.7958e-05,
+        "max": 0.008903625
+      }
+    },
+    "segment_final": {
+      "end_to_end_seconds": {
+        "count": 53,
+        "p50": 0.156683125,
+        "p95": 0.167935542,
+        "p99": 0.169469292,
+        "max": 0.169469292
+      },
+      "worker_pre_send_seconds": {
+        "count": 53,
+        "p50": 0.152421541,
+        "p95": 0.166622083,
+        "p99": 0.167965,
+        "max": 0.167965
+      },
+      "queue_seconds": {
+        "count": 53,
+        "p50": 0.111809543,
+        "p95": 0.128131834,
+        "p99": 0.131888584,
+        "max": 0.131888584
+      },
+      "execution_seconds": {
+        "count": 53,
+        "p50": 0.037527959,
+        "p95": 0.053724956,
+        "p99": 0.055612709,
+        "max": 0.055612709
+      },
+      "worker_other_seconds": {
+        "count": 53,
+        "p50": 0.000869499,
+        "p95": 0.004878499,
+        "p99": 0.005078876,
+        "max": 0.005078876
+      },
+      "ready_queue_seconds": {
+        "count": 53,
+        "p50": 0.046636124,
+        "p95": 0.083539291,
+        "p99": 0.086470209,
+        "max": 0.086470209
+      },
+      "accept_queue_seconds": {
+        "count": 53,
+        "p50": 0.000262541,
+        "p95": 0.026877416,
+        "p99": 0.031216084,
+        "max": 0.031216084
+      },
+      "decode_queue_seconds": {
+        "count": 53,
+        "p50": 0.033686125,
+        "p95": 0.087718793,
+        "p99": 0.092952375,
+        "max": 0.092952375
+      },
+      "outside_worker_pre_send_seconds": {
+        "count": 53,
+        "p50": 0.001334584,
+        "p95": 0.005907416,
+        "p99": 0.007023751,
+        "max": 0.007023751
+      },
+      "worker_send_call_seconds": {
+        "count": 53,
+        "p50": 5.458e-06,
+        "p95": 1.6625e-05,
+        "p99": 5.8125e-05,
+        "max": 5.8125e-05
+      }
+    },
+    "segment_partial": {
+      "end_to_end_seconds": {
+        "count": 36,
+        "p50": 0.102389958,
+        "p95": 0.163017458,
+        "p99": 0.163242709,
+        "max": 0.163242709
+      },
+      "worker_pre_send_seconds": {
+        "count": 36,
+        "p50": 0.09810175,
+        "p95": 0.158876416,
+        "p99": 0.162137792,
+        "max": 0.162137792
+      },
+      "queue_seconds": {
+        "count": 36,
+        "p50": 0.070421042,
+        "p95": 0.121083833,
+        "p99": 0.127219333,
+        "max": 0.127219333
+      },
+      "execution_seconds": {
+        "count": 36,
+        "p50": 0.029442042,
+        "p95": 0.042178248,
+        "p99": 0.043971875,
+        "max": 0.043971875
+      },
+      "worker_other_seconds": {
+        "count": 36,
+        "p50": 0.000659375,
+        "p95": 0.003786917,
+        "p99": 0.004870416,
+        "max": 0.004870416
+      },
+      "ready_queue_seconds": {
+        "count": 36,
+        "p50": 0.025905208,
+        "p95": 0.052532208,
+        "p99": 0.0655925,
+        "max": 0.0655925
+      },
+      "accept_queue_seconds": {
+        "count": 36,
+        "p50": 0.000225958,
+        "p95": 0.026877416,
+        "p99": 0.031216084,
+        "max": 0.031216084
+      },
+      "decode_queue_seconds": {
+        "count": 36,
+        "p50": 0.013234626,
+        "p95": 0.077652,
+        "p99": 0.092952375,
+        "max": 0.092952375
+      },
+      "outside_worker_pre_send_seconds": {
+        "count": 36,
+        "p50": 0.001229041,
+        "p95": 0.004443541,
+        "p99": 0.005041708,
+        "max": 0.005041708
+      },
+      "worker_send_call_seconds": {
+        "count": 36,
+        "p50": 1.3875e-05,
+        "p95": 2.375e-05,
+        "p99": 6e-05,
+        "max": 6e-05
+      }
+    }
+  },
+  "over_100ms_normal_partials": [],
+  "scope": "one instrumented complete-Gateway observation; queue/execution are linked Worker wall durations, not CPU. Outside-Worker remainder is aggregated transport/Gateway/receive scheduling; old failures remain.",
+  "isolation": {
+    "passed": true,
+    "integrity_valid": true,
+    "errors": [],
+    "healthy_latency_slo_passed": true,
+    "healthy_pacing_passed": true,
+    "sampling_valid": true,
+    "models": [
+      {
+        "model_created": 1,
+        "model_closed": 1
+      },
+      {
+        "model_created": 1,
+        "model_closed": 1
+      }
+    ],
+    "process_pids": [
+      91494,
+      91490,
+      91491,
+      91493
+    ],
+    "phases": [
+      {
+        "name": "warmup",
+        "integrity_valid": true,
+        "errors": [],
+        "healthy_groups": {
+          "same_model": [],
+          "other_model": []
+        },
+        "fault_windows": {},
+        "idle_zero_verified": true,
+        "control": {
+          "name": "warmup",
+          "planned_at": "2026-11-28T00:31:28.31112+08:00",
+          "finished_at": "2026-11-28T00:31:31.311373+08:00",
+          "idle_started_at": "2026-11-28T00:31:31.311499+08:00",
+          "idle_finished_at": "2026-11-28T00:31:36.311627+08:00",
+          "rpc_before": 0,
+          "rpc_after": 8,
+          "returned_leases": 8,
+          "active_after_idle": 0,
+          "fault_at_ns": 0,
+          "client_exited_ns": 0,
+          "reusable_ns": 0,
+          "held": {
+            "snapshot": {
+              "ActiveSessions": 0,
+              "MaxSessions": 0,
+              "Stopping": false
+            },
+            "leases": 0,
+            "archived_rpcs": 0,
+            "retained_rpcs": 0
+          },
+          "held_native": 0,
+          "released": {
+            "snapshot": {
+              "ActiveSessions": 0,
+              "MaxSessions": 0,
+              "Stopping": false
+            },
+            "leases": 0,
+            "archived_rpcs": 0,
+            "retained_rpcs": 0
+          },
+          "released_native": 0,
+          "proxy": {
+            "CutAt": 0,
+            "ReadyAt": 0,
+            "FreshResultAt": 0,
+            "Connections": 0,
+            "Refused": 0
+          }
+        }
+      },
+      {
+        "name": "baseline",
+        "integrity_valid": true,
+        "errors": [],
+        "healthy_groups": {
+          "same_model": [
+            "baseline-004",
+            "baseline-005",
+            "baseline-006"
+          ],
+          "other_model": [
+            "baseline-001",
+            "baseline-002",
+            "baseline-003",
+            "baseline-007"
+          ]
+        },
+        "fault_windows": {
+          "before": {
+            "partial": {
+              "count": 46,
+              "p50": 0.045691708,
+              "p95": 0.070802458,
+              "p99": 0.07138125,
+              "max": 0.07138125
+            },
+            "passed": true
+          },
+          "during": {
+            "partial": {
+              "count": 40,
+              "p50": 0.042419167,
+              "p95": 0.07125225,
+              "p99": 0.080008084,
+              "max": 0.080008084
+            },
+            "passed": true
+          },
+          "after": {
+            "partial": {
+              "count": 91,
+              "p50": 0.045633458,
+              "p95": 0.069847,
+              "p99": 0.072491667,
+              "max": 0.072491667
+            },
+            "passed": true
+          }
+        },
+        "idle_zero_verified": true,
+        "control": {
+          "name": "baseline",
+          "planned_at": "2026-11-28T00:31:37.313084+08:00",
+          "finished_at": "2026-11-28T00:32:17.389318+08:00",
+          "idle_started_at": "2026-11-28T00:32:17.389421+08:00",
+          "idle_finished_at": "2026-11-28T00:32:22.390537+08:00",
+          "rpc_before": 8,
+          "rpc_after": 16,
+          "returned_leases": 8,
+          "active_after_idle": 0,
+          "fault_at_ns": 15014078750,
+          "client_exited_ns": 0,
+          "reusable_ns": 0,
+          "held": {
+            "snapshot": {
+              "ActiveSessions": 0,
+              "MaxSessions": 0,
+              "Stopping": false
+            },
+            "leases": 0,
+            "archived_rpcs": 0,
+            "retained_rpcs": 0
+          },
+          "held_native": 0,
+          "released": {
+            "snapshot": {
+              "ActiveSessions": 0,
+              "MaxSessions": 0,
+              "Stopping": false
+            },
+            "leases": 0,
+            "archived_rpcs": 0,
+            "retained_rpcs": 0
+          },
+          "released_native": 0,
+          "proxy": {
+            "CutAt": 0,
+            "ReadyAt": 0,
+            "FreshResultAt": 0,
+            "Connections": 0,
+            "Refused": 0
+          }
+        }
+      },
+      {
+        "name": "stop",
+        "integrity_valid": true,
+        "errors": [],
+        "healthy_groups": {
+          "same_model": [
+            "stop-002",
+            "stop-003",
+            "stop-007"
+          ],
+          "other_model": [
+            "stop-001",
+            "stop-004",
+            "stop-005",
+            "stop-006"
+          ]
+        },
+        "fault_windows": {
+          "before": {
+            "partial": {
+              "count": 46,
+              "p50": 0.055195583,
+              "p95": 0.069804958,
+              "p99": 0.073548542,
+              "max": 0.073548542
+            },
+            "passed": true
+          },
+          "during": {
+            "partial": {
+              "count": 40,
+              "p50": 0.043485541,
+              "p95": 0.067389292,
+              "p99": 0.070976,
+              "max": 0.070976
+            },
+            "passed": true
+          },
+          "after": {
+            "partial": {
+              "count": 91,
+              "p50": 0.043289375,
+              "p95": 0.069883375,
+              "p99": 0.074117375,
+              "max": 0.074117375
+            },
+            "passed": true
+          }
+        },
+        "idle_zero_verified": true,
+        "control": {
+          "name": "stop",
+          "planned_at": "2026-11-28T00:32:23.393325+08:00",
+          "finished_at": "2026-11-28T00:33:03.46678+08:00",
+          "idle_started_at": "2026-11-28T00:33:03.466927+08:00",
+          "idle_finished_at": "2026-11-28T00:33:08.467265+08:00",
+          "rpc_before": 16,
+          "rpc_after": 25,
+          "returned_leases": 8,
+          "active_after_idle": 0,
+          "fault_at_ns": 61094564708,
+          "client_exited_ns": 61094612666,
+          "reusable_ns": 71217305375,
+          "held": {
+            "snapshot": {
+              "ActiveSessions": 8,
+              "MaxSessions": 8,
+              "Stopping": false
+            },
+            "leases": 0,
+            "archived_rpcs": 16,
+            "retained_rpcs": 8
+          },
+          "held_native": 8,
+          "released": {
+            "snapshot": {
+              "ActiveSessions": 7,
+              "MaxSessions": 8,
+              "Stopping": false
+            },
+            "leases": 1,
+            "archived_rpcs": 16,
+            "retained_rpcs": 8
+          },
+          "released_native": 7,
+          "proxy": {
+            "CutAt": 0,
+            "ReadyAt": 0,
+            "FreshResultAt": 0,
+            "Connections": 0,
+            "Refused": 0
+          }
+        }
+      },
+      {
+        "name": "resume",
+        "integrity_valid": true,
+        "errors": [],
+        "healthy_groups": {
+          "same_model": [
+            "resume-003",
+            "resume-004",
+            "resume-005"
+          ],
+          "other_model": [
+            "resume-001",
+            "resume-002",
+            "resume-006",
+            "resume-007"
+          ]
+        },
+        "fault_windows": {
+          "before": {
+            "partial": {
+              "count": 46,
+              "p50": 0.044197334,
+              "p95": 0.07202225,
+              "p99": 0.073532292,
+              "max": 0.073532292
+            },
+            "passed": true
+          },
+          "during": {
+            "partial": {
+              "count": 40,
+              "p50": 0.04460775,
+              "p95": 0.070018125,
+              "p99": 0.071096042,
+              "max": 0.071096042
+            },
+            "passed": true
+          },
+          "after": {
+            "partial": {
+              "count": 91,
+              "p50": 0.045653667,
+              "p95": 0.071684375,
+              "p99": 0.074817292,
+              "max": 0.074817292
+            },
+            "passed": true
+          }
+        },
+        "idle_zero_verified": true,
+        "control": {
+          "name": "resume",
+          "planned_at": "2026-11-28T00:33:09.469979+08:00",
+          "finished_at": "2026-11-28T00:33:49.545843+08:00",
+          "idle_started_at": "2026-11-28T00:33:49.546242+08:00",
+          "idle_finished_at": "2026-11-28T00:33:54.547356+08:00",
+          "rpc_before": 25,
+          "rpc_after": 33,
+          "returned_leases": 8,
+          "active_after_idle": 0,
+          "fault_at_ns": 107170763791,
+          "client_exited_ns": 0,
+          "reusable_ns": 0,
+          "held": {
+            "snapshot": {
+              "ActiveSessions": 0,
+              "MaxSessions": 0,
+              "Stopping": false
+            },
+            "leases": 0,
+            "archived_rpcs": 0,
+            "retained_rpcs": 0
+          },
+          "held_native": 0,
+          "released": {
+            "snapshot": {
+              "ActiveSessions": 0,
+              "MaxSessions": 0,
+              "Stopping": false
+            },
+            "leases": 0,
+            "archived_rpcs": 0,
+            "retained_rpcs": 0
+          },
+          "released_native": 0,
+          "proxy": {
+            "CutAt": 107170763791,
+            "ReadyAt": 109675203291,
+            "FreshResultAt": 109700822583,
+            "Connections": 2,
+            "Refused": 5
+          }
+        }
+      },
+      {
+        "name": "probe",
+        "integrity_valid": true,
+        "errors": [],
+        "healthy_groups": {
+          "same_model": [],
+          "other_model": []
+        },
+        "fault_windows": {},
+        "idle_zero_verified": true,
+        "control": {
+          "name": "probe",
+          "planned_at": "2026-11-28T00:33:55.550522+08:00",
+          "finished_at": "2026-11-28T00:34:15.628263+08:00",
+          "idle_started_at": "2026-11-28T00:34:15.6284+08:00",
+          "idle_finished_at": "2026-11-28T00:34:20.628585+08:00",
+          "rpc_before": 33,
+          "rpc_after": 41,
+          "returned_leases": 8,
+          "active_after_idle": 0,
+          "fault_at_ns": 0,
+          "client_exited_ns": 0,
+          "reusable_ns": 0,
+          "held": {
+            "snapshot": {
+              "ActiveSessions": 0,
+              "MaxSessions": 0,
+              "Stopping": false
+            },
+            "leases": 0,
+            "archived_rpcs": 0,
+            "retained_rpcs": 0
+          },
+          "held_native": 0,
+          "released": {
+            "snapshot": {
+              "ActiveSessions": 0,
+              "MaxSessions": 0,
+              "Stopping": false
+            },
+            "leases": 0,
+            "archived_rpcs": 0,
+            "retained_rpcs": 0
+          },
+          "released_native": 0,
+          "proxy": {
+            "CutAt": 0,
+            "ReadyAt": 0,
+            "FreshResultAt": 0,
+            "Connections": 0,
+            "Refused": 0
+          }
+        }
+      }
+    ]
+  },
+  "case_counts": [
+    {
+      "id": "warmup-001",
+      "phase": "warmup",
+      "worker": 0,
+      "rpc_id": "rpc-004",
+      "results": 29
+    },
+    {
+      "id": "warmup-007",
+      "phase": "warmup",
+      "worker": 0,
+      "rpc_id": "rpc-002",
+      "results": 26
+    },
+    {
+      "id": "warmup-000",
+      "phase": "warmup",
+      "worker": 0,
+      "rpc_id": "rpc-003",
+      "results": 29
+    },
+    {
+      "id": "warmup-005",
+      "phase": "warmup",
+      "worker": 1,
+      "rpc_id": "rpc-001",
+      "results": 27
+    },
+    {
+      "id": "warmup-003",
+      "phase": "warmup",
+      "worker": 1,
+      "rpc_id": "rpc-003",
+      "results": 27
+    },
+    {
+      "id": "warmup-002",
+      "phase": "warmup",
+      "worker": 1,
+      "rpc_id": "rpc-004",
+      "results": 27
+    },
+    {
+      "id": "warmup-006",
+      "phase": "warmup",
+      "worker": 1,
+      "rpc_id": "rpc-002",
+      "results": 27
+    },
+    {
+      "id": "warmup-004",
+      "phase": "warmup",
+      "worker": 0,
+      "rpc_id": "rpc-001",
+      "results": 26
+    },
+    {
+      "id": "baseline-003",
+      "phase": "baseline",
+      "worker": 0,
+      "rpc_id": "rpc-005",
+      "results": 54
+    },
+    {
+      "id": "baseline-001",
+      "phase": "baseline",
+      "worker": 0,
+      "rpc_id": "rpc-006",
+      "results": 58
+    },
+    {
+      "id": "baseline-007",
+      "phase": "baseline",
+      "worker": 0,
+      "rpc_id": "rpc-007",
+      "results": 52
+    },
+    {
+      "id": "baseline-002",
+      "phase": "baseline",
+      "worker": 0,
+      "rpc_id": "rpc-008",
+      "results": 54
+    },
+    {
+      "id": "baseline-006",
+      "phase": "baseline",
+      "worker": 1,
+      "rpc_id": "rpc-005",
+      "results": 54
+    },
+    {
+      "id": "baseline-004",
+      "phase": "baseline",
+      "worker": 1,
+      "rpc_id": "rpc-006",
+      "results": 52
+    },
+    {
+      "id": "baseline-005",
+      "phase": "baseline",
+      "worker": 1,
+      "rpc_id": "rpc-007",
+      "results": 54
+    },
+    {
+      "id": "baseline-000",
+      "phase": "baseline",
+      "worker": 1,
+      "rpc_id": "rpc-008",
+      "results": 58
+    },
+    {
+      "id": "stop-000",
+      "phase": "stop",
+      "worker": 1,
+      "rpc_id": "rpc-009",
+      "results": 0
+    },
+    {
+      "id": "stop-008",
+      "phase": "stop",
+      "worker": 1,
+      "rpc_id": "rpc-013",
+      "results": 23
+    },
+    {
+      "id": "stop-005",
+      "phase": "stop",
+      "worker": 0,
+      "rpc_id": "rpc-009",
+      "results": 54
+    },
+    {
+      "id": "stop-001",
+      "phase": "stop",
+      "worker": 0,
+      "rpc_id": "rpc-010",
+      "results": 58
+    },
+    {
+      "id": "stop-006",
+      "phase": "stop",
+      "worker": 0,
+      "rpc_id": "rpc-011",
+      "results": 54
+    },
+    {
+      "id": "stop-004",
+      "phase": "stop",
+      "worker": 0,
+      "rpc_id": "rpc-012",
+      "results": 52
+    },
+    {
+      "id": "stop-007",
+      "phase": "stop",
+      "worker": 1,
+      "rpc_id": "rpc-010",
+      "results": 52
+    },
+    {
+      "id": "stop-002",
+      "phase": "stop",
+      "worker": 1,
+      "rpc_id": "rpc-011",
+      "results": 54
+    },
+    {
+      "id": "stop-003",
+      "phase": "stop",
+      "worker": 1,
+      "rpc_id": "rpc-012",
+      "results": 54
+    },
+    {
+      "id": "resume-007",
+      "phase": "resume",
+      "worker": 0,
+      "rpc_id": "rpc-013",
+      "results": 52
+    },
+    {
+      "id": "resume-001",
+      "phase": "resume",
+      "worker": 0,
+      "rpc_id": "rpc-014",
+      "results": 58
+    },
+    {
+      "id": "resume-002",
+      "phase": "resume",
+      "worker": 0,
+      "rpc_id": "rpc-015",
+      "results": 54
+    },
+    {
+      "id": "resume-006",
+      "phase": "resume",
+      "worker": 0,
+      "rpc_id": "rpc-016",
+      "results": 54
+    },
+    {
+      "id": "resume-003",
+      "phase": "resume",
+      "worker": 1,
+      "rpc_id": "rpc-014",
+      "results": 54
+    },
+    {
+      "id": "resume-004",
+      "phase": "resume",
+      "worker": 1,
+      "rpc_id": "rpc-016",
+      "results": 52
+    },
+    {
+      "id": "resume-005",
+      "phase": "resume",
+      "worker": 1,
+      "rpc_id": "rpc-015",
+      "results": 54
+    },
+    {
+      "id": "resume-000",
+      "phase": "resume",
+      "worker": 1,
+      "rpc_id": "rpc-017",
+      "results": 58
+    },
+    {
+      "id": "probe-000",
+      "phase": "probe",
+      "worker": 0,
+      "rpc_id": "rpc-017",
+      "results": 29
+    },
+    {
+      "id": "probe-005",
+      "phase": "probe",
+      "worker": 0,
+      "rpc_id": "rpc-020",
+      "results": 27
+    },
+    {
+      "id": "probe-003",
+      "phase": "probe",
+      "worker": 0,
+      "rpc_id": "rpc-018",
+      "results": 27
+    },
+    {
+      "id": "probe-006",
+      "phase": "probe",
+      "worker": 0,
+      "rpc_id": "rpc-019",
+      "results": 27
+    },
+    {
+      "id": "probe-001",
+      "phase": "probe",
+      "worker": 1,
+      "rpc_id": "rpc-018",
+      "results": 29
+    },
+    {
+      "id": "probe-004",
+      "phase": "probe",
+      "worker": 1,
+      "rpc_id": "rpc-019",
+      "results": 26
+    },
+    {
+      "id": "probe-002",
+      "phase": "probe",
+      "worker": 1,
+      "rpc_id": "rpc-020",
+      "results": 27
+    },
+    {
+      "id": "probe-007",
+      "phase": "probe",
+      "worker": 1,
+      "rpc_id": "rpc-021",
+      "results": 26
+    }
+  ]
+}
