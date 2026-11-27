@@ -196,3 +196,14 @@ python3 experiments/asrload/isolation_tail.py \
 固定归档SHA并先独立核验原测量/修订分析；只读源时序、结果、RPC归属和Prometheus，不启动模型。扫描全部正常普通partial，逐条对齐触发块及同输入对照。用同事件墙钟/单调锚点关联宽metrics窗口，报告慢命令桶增量、GC/分配/CPU以及未关联区间；这些都是粗关联，不能当作逐请求队列/Decode分解。方案见[离线定位登记](../../docs/worklog/2026-11-27-isolation-tail-review-design.md)。
 
 离线复盘已完成：1344条正常partial中8条>100ms，正常基线已有4条；两条导致失败的结果在客户端Write返回后等待约120ms，同Worker宽指标窗有慢命令，但尚不能逐请求归因。全部对照、时钟校准与反向检查见[分析结果](../../docs/experiments/results/isolation-tail-review-2026-11-27/README.md)。
+
+## 完整Gateway逐RPC命令链
+
+```sh
+python3 experiments/asrload/gateway_command_link.py --model-dir /path/to/pinned/model \
+  --output /tmp/tide-gateway-command-link-new
+```
+
+复用原8路隔离负载，测试观察客户端显式附加非敏感RPC元数据，Worker测试子进程复用生产shared装配并记录Recv/命令/Send。每Worker上限24个诊断RPC、每RPC8192事件；默认旧夹具不附加元数据，生产协议/CLI不改。完成后用ID和输入SHA同时关联，正常结果和受扰恢复目标分开，停止目标保留前缀/Canceled。
+
+Worker本地队列/执行间隔与客户端整体间隔按同结果关联，剩余是传输/Gateway/接收调度的合计，不叫纯网关开销；Send可与接收重叠。只做一轮，未出现长尾也不能说旧失败已修复。条件和取舍见[预登记](../../docs/worklog/2026-11-28-gateway-command-link-design.md)。

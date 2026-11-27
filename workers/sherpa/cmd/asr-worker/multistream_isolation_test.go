@@ -353,7 +353,7 @@ func TestRealMultistreamIsolation(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 250*time.Second)
 	defer cancel()
-	var workers []*realWorkerProcess
+	var stopWorkers []func()
 	var addresses, workerURLs []string
 	var meta []map[string]any
 	targets := map[string]string{}
@@ -362,13 +362,31 @@ func TestRealMultistreamIsolation(t *testing.T) {
 		if err := os.Mkdir(dir, 0700); err != nil {
 			t.Fatal(err)
 		}
-		p := startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", "-max-sessions=4", "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-result-input-anchors", "-fuse-accept-ready=false", "-metrics-listen=127.0.0.1:0")
-		workers = append(workers, p)
-		addresses = append(addresses, p.address)
-		url := sharedMetricsURL(t, dir)
+		var address, url string
+		var pid int
+		if os.Getenv("TIDE_ISOLATION_LINK_COMMANDS") == "1" {
+			// The diagnostic child creates its directory and uses the same native
+			// assembly; its stdout log lives beside the per-RPC evidence.
+			if err := os.Remove(dir); err != nil {
+				t.Fatal(err)
+			}
+			p := startChainChildTest(t, ctx, dir, "TestGatewayCommandWorkerProcess", "6m")
+			address, url, pid = p.address, p.metrics, p.cmd.Process.Pid
+			stopWorkers = append(stopWorkers, func() {
+				p.pipe.Close()
+				if err := p.cmd.Wait(); err != nil {
+					t.Error(err)
+				}
+			})
+		} else {
+			p := startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", "-max-sessions=4", "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-result-input-anchors", "-fuse-accept-ready=false", "-metrics-listen=127.0.0.1:0")
+			address, url, pid = p.address, sharedMetricsURL(t, dir), p.cmd.Process.Pid
+			stopWorkers = append(stopWorkers, func() { p.stop(t) })
+		}
+		addresses = append(addresses, address)
 		workerURLs = append(workerURLs, url)
 		targets[fmt.Sprintf("worker-%02d", i)] = url
-		meta = append(meta, map[string]any{"pid": p.cmd.Process.Pid, "address": p.address})
+		meta = append(meta, map[string]any{"pid": pid, "address": address})
 	}
 	writeGatewayJSON(t, filepath.Join(out, "workers-meta.json"), meta)
 	gateURL, stopGateway := startISOGateway(t, ctx, filepath.Join(out, "gateway"), addresses)
@@ -543,8 +561,8 @@ func TestRealMultistreamIsolation(t *testing.T) {
 	}
 	finish()
 	stopGateway()
-	for _, w := range workers {
-		w.stop(t)
+	for _, stop := range stopWorkers {
+		stop()
 	}
 	for _, name := range []string{"rpc.jsonl", "completion.json"} {
 		data, err := os.ReadFile(filepath.Join(out, "gateway", name))

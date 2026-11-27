@@ -188,7 +188,7 @@ func newPacingGateway(t *testing.T, ctx context.Context, addresses []string, out
 	var clients []*gatewayObservedClient
 	var capacities []workerpool.WorkerCapacity
 	for i, address := range addresses {
-		c := &gatewayObservedClient{client: sharedClient(t, address)}
+		c := &gatewayObservedClient{client: sharedClient(t, address), commandLinks: os.Getenv("TIDE_ISOLATION_LINK_COMMANDS") == "1"}
 		clients = append(clients, c)
 		capacities = append(capacities, workerpool.WorkerCapacity{Worker: workerpool.Worker{ID: fmt.Sprint(i), Client: c}, Limit: streams})
 	}

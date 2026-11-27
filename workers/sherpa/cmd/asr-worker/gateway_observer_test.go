@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"hash"
 	"io"
 	"sync"
@@ -17,19 +18,21 @@ import (
 	"github.com/secacy/tide-artisan/internal/wsprotocol"
 	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
 // gatewayRPCTrace 观察 Gateway 成功交付 gRPC.Send 的负载和收到的快照。
 // 此位置不是模型处理确认；保护 Send/Recv/CloseSend 的并发访问。
 type gatewayRPCTrace struct {
-	mu         sync.Mutex
-	audioHash  hash.Hash
-	audioBytes int
-	chunks     []int
-	results    []gatewayWorkerResult
-	halfClosed bool
-	terminal   string
+	mu           sync.Mutex
+	audioHash    hash.Hash
+	audioBytes   int
+	chunks       []int
+	results      []gatewayWorkerResult
+	halfClosed   bool
+	terminal     string
+	diagnosticID string
 }
 
 type gatewayWorkerResult struct {
@@ -40,34 +43,51 @@ type gatewayWorkerResult struct {
 }
 
 type gatewayRPCSnapshot struct {
-	AudioBytes int                   `json:"audio_bytes"`
-	AudioSHA   string                `json:"audio_sha256"`
-	Chunks     []int                 `json:"chunks"`
-	Results    []gatewayWorkerResult `json:"results"`
-	HalfClosed bool                  `json:"half_closed"`
-	Terminal   string                `json:"terminal"`
+	AudioBytes   int                   `json:"audio_bytes"`
+	AudioSHA     string                `json:"audio_sha256"`
+	Chunks       []int                 `json:"chunks"`
+	Results      []gatewayWorkerResult `json:"results"`
+	HalfClosed   bool                  `json:"half_closed"`
+	Terminal     string                `json:"terminal"`
+	DiagnosticID string                `json:"diagnostic_id,omitempty"`
 }
 
 func (r *gatewayRPCTrace) snapshot() gatewayRPCSnapshot {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return gatewayRPCSnapshot{r.audioBytes, hex.EncodeToString(r.audioHash.Sum(nil)), append([]int(nil), r.chunks...), append([]gatewayWorkerResult(nil), r.results...), r.halfClosed, r.terminal}
+	return gatewayRPCSnapshot{r.audioBytes, hex.EncodeToString(r.audioHash.Sum(nil)), append([]int(nil), r.chunks...), append([]gatewayWorkerResult(nil), r.results...), r.halfClosed, r.terminal, r.diagnosticID}
 }
 
 // gatewayObservedClient 只包裹实际 TCP 客户端，不增加 RPC 或修改消息。
 type gatewayObservedClient struct {
-	client   asrv1.ASRServiceClient
-	mu       sync.Mutex
-	calls    []*gatewayRPCTrace
-	archived int // 已落盘且移除的历史调用数；累计编号不会复用。
+	client         asrv1.ASRServiceClient
+	mu             sync.Mutex
+	calls          []*gatewayRPCTrace
+	archived       int  // 已落盘且移除的历史调用数；累计编号不会复用。
+	commandLinks   bool // Explicit test-only RPC metadata; never a metric label.
+	nextDiagnostic uint64
+}
+
+func (c *gatewayObservedClient) diagnosticID() string {
+	if !c.commandLinks {
+		return ""
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.nextDiagnostic++
+	return fmt.Sprintf("rpc-%03d", c.nextDiagnostic)
 }
 
 func (c *gatewayObservedClient) StreamingRecognize(ctx context.Context, opts ...grpc.CallOption) (asrv1.ASRService_StreamingRecognizeClient, error) {
+	id := c.diagnosticID()
+	if id != "" {
+		ctx = metadata.AppendToOutgoingContext(ctx, "tide-chain-id", id)
+	}
 	stream, err := c.client.StreamingRecognize(ctx, opts...)
 	if err != nil {
 		return nil, err
 	}
-	trace := &gatewayRPCTrace{audioHash: sha256.New()}
+	trace := &gatewayRPCTrace{audioHash: sha256.New(), diagnosticID: id}
 	c.mu.Lock()
 	c.calls = append(c.calls, trace)
 	c.mu.Unlock()

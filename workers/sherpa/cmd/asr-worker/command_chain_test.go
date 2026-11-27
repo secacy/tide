@@ -101,11 +101,12 @@ func (s *chainStream) Send(resp *asrv1.StreamingRecognizeResponse) error {
 
 type chainService struct {
 	asrv1.UnimplementedASRServiceServer
-	w     *realasr.Worker
-	epoch time.Time
-	out   string
-	mu    sync.Mutex
-	ids   map[string]bool
+	w       *realasr.Worker
+	epoch   time.Time
+	out     string
+	mu      sync.Mutex
+	ids     map[string]bool
+	maxRPCs int // Zero retains the original eight-RPC diagnostic budget.
 }
 
 var chainID = regexp.MustCompile(`^[a-z0-9-]{1,64}$`)
@@ -129,13 +130,9 @@ func (s *chainService) StreamingRecognize(stream asrv1.ASRService_StreamingRecog
 		return fmt.Errorf("invalid diagnostic ID")
 	}
 	id := ids[0]
-	s.mu.Lock()
-	if s.ids[id] || len(s.ids) >= 8 {
-		s.mu.Unlock()
+	if !s.claimID(id) {
 		return fmt.Errorf("diagnostic RPC budget exceeded")
 	}
-	s.ids[id] = true
-	s.mu.Unlock()
 	r := &chainRecord{epoch: s.epoch, events: make([]chainEvent, 0, 8192)}
 	ctx := realasr.WithCommandObserver(context.WithValue(stream.Context(), chainRecordKey{}, r), r.observe)
 	wrapped := &chainStream{ASRService_StreamingRecognizeServer: stream, ctx: ctx, r: r, digest: sha256.New()}
@@ -150,6 +147,21 @@ func (s *chainService) StreamingRecognize(stream asrv1.ASRService_StreamingRecog
 		return writeErr
 	}
 	return err
+}
+
+// claimID retains only a bounded identity set, not completed RPC histories.
+func (s *chainService) claimID(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	limit := s.maxRPCs
+	if limit == 0 {
+		limit = 8
+	}
+	if s.ids[id] || len(s.ids) >= limit {
+		return false
+	}
+	s.ids[id] = true
+	return true
 }
 
 func TestCommandChainWorkerProcess(t *testing.T) {
@@ -268,12 +280,17 @@ type chainChild struct {
 }
 
 func startChainChild(t *testing.T, ctx context.Context, out string) *chainChild {
+	return startChainChildTest(t, ctx, out, "TestCommandChainWorkerProcess", "100s")
+}
+
+// startChainChildTest selects an explicit test-only Worker entry point.
+func startChainChildTest(t *testing.T, ctx context.Context, out, test, timeout string) *chainChild {
 	t.Helper()
 	exe, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(ctx, exe, "-test.run=^TestCommandChainWorkerProcess$", "-test.v", "-test.timeout=100s")
+	cmd := exec.CommandContext(ctx, exe, "-test.run=^"+test+"$", "-test.v", "-test.timeout="+timeout)
 	cmd.Env = append(os.Environ(), "TIDE_CHAIN_WORKER_OUT="+out)
 	log, err := os.Create(out + ".log")
 	if err != nil {
