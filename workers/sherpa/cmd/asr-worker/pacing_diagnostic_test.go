@@ -166,6 +166,8 @@ func (s *pacingSource) Read(p []byte) (int, error) {
 type pacingStatus struct {
 	Snapshot gateway.GatewaySnapshot `json:"snapshot"`
 	Leases   int                     `json:"leases"`
+	Archived int                     `json:"archived_rpcs"`
+	Retained int                     `json:"retained_rpcs"`
 }
 type pacingGateway struct {
 	server      *httptest.Server
@@ -208,6 +210,12 @@ func newPacingGateway(t *testing.T, ctx context.Context, addresses []string, out
 	mux.HandleFunc("/control", func(w http.ResponseWriter, r *http.Request) {
 		op := r.URL.Query().Get("op")
 		status := pacingStatus{Snapshot: g.Snapshot()}
+		for _, c := range clients {
+			c.mu.Lock()
+			status.Archived += c.archived
+			status.Retained += len(c.calls)
+			c.mu.Unlock()
+		}
 		switch op {
 		case "probe":
 			var leases []*workerpool.WorkerLease

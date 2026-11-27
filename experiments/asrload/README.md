@@ -171,3 +171,14 @@ python3 experiments/asrload/gateway_margin.py --model-dir /path/to/pinned/model 
 沿用逐场门槛，另核对长流每20秒窗口及20ms余量目标。实际Worker/Gateway上限和四进程身份、每期名额/缓存归零、模型只初始化一次、源/结果完整性、时序与采样质量均保留。启用异常flight与probe trace，不因未通过就补跑。`--pilot`只跑独立3流装配短测，不用于性能结论。详见[预登记与取舍](../../docs/worklog/2026-11-27-gateway-sustained-margin-design.md)。
 
 本轮pilot及8/6路正式观察已完成，两组约6分钟且所有门槛通过，最坏会话/窗口P95为79.62/71.87ms。保留8路候选与6路余量备选，全部资源/阶段/窗口及原始证据见[持续验证报告](../../docs/experiments/results/gateway-sustained-margin-2026-11-27/README.md)。不是容量上限或旧失败修复的证明。
+
+## 真实8路停止/恢复隔离
+
+```sh
+python3 experiments/asrload/isolation.py --model-dir /path/to/pinned/model \
+  --output /tmp/tide-isolation-new
+```
+
+客户端/Gateway/两Worker四进程，全程同一两模型，固定预热、正常基线、单场停止、单连接2秒断网恢复及新场probe。v2没有显式cancel消息，客户端停止后须观察10秒恢复保留，再核对本地/真实Worker空额并发起一次替代。断网目标恢复原RPC，其余7场不重连；目标自身的秒级迟到独立报告。
+
+不同输入由固定PCM的0～8秒移位产生，各自独立参考；通过完整或连续前缀SHA逐场匹配RPC/Worker，不能用全局完成数替代隔离证明。健康流逐场/逐段及故障前后短窗口分别检验，实际恢复和名额复用时间单列。参见[预登记](../../docs/worklog/2026-11-27-multistream-isolation-design.md)。不修改产品协议、调度或名额默认值。
