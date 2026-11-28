@@ -212,6 +212,8 @@ Worker本地队列/执行间隔与客户端整体间隔按同结果关联，剩�
 
 ## 离线相位与自然批机会
 
+整机短时阶梯入口：`python3 experiments/asrload/host_screen.py --model-dir /path/to/pinned/model --output /tmp/tide-host-new`。固定每模型4流/2线程，总4～32路，首个越界或无效点停止；driver含客户端和Gateway，不能直接报告稳定整机容量。首次4/8路结果、停止原因与独立复算见[首轮报告](../../docs/experiments/results/host-capacity-screen-2026-11-28/README.md)。
+
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 experiments/asrload/phase_alignment.py \
   --archive docs/experiments/results/gateway-command-link-2026-11-28/collection.tar.xz \
