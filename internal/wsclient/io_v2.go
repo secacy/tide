@@ -44,6 +44,7 @@ const (
 	v2WriteEnd
 	v2WriteResultAck
 	v2WriteCompletedAck
+	v2WriteCancel
 )
 
 // v2WriteJob 是唯一待写/在途任务；data 为独立音频副本。
@@ -52,6 +53,7 @@ type v2WriteJob struct {
 	kind        v2WriteKind
 	offset, seq uint64
 	data        []byte
+	deadline    time.Time // 可选绝对期限；cancel包含派发前的等待。
 }
 
 // v2WriteReceipt 记录实际 Write 结果；不含音频或凭据。
@@ -150,7 +152,7 @@ func (c *V2Client) writeV2Jobs(ctx context.Context, conn v2Connection, jobs <-ch
 		audioBytes := len(job.data)
 		job.data = nil
 		if err == nil {
-			writeCtx, cancel := context.WithTimeout(ctx, c.cfg.WriteTimeout)
+			writeCtx, cancel := context.WithDeadline(ctx, earlierV2(time.Now().Add(c.cfg.WriteTimeout), job.deadline))
 			if c.cfg.ObserveTimings {
 				receipt.offset, receipt.audioBytes = job.offset, audioBytes
 				receipt.startedAt = time.Now()
@@ -192,6 +194,8 @@ func encodeV2Job(job v2WriteJob) (websocket.MessageType, []byte, error) {
 		message = wsprotocol.ResultAckMessage{Type: wsprotocol.MessageTypeResultAck, Seq: strconv.FormatUint(job.seq, 10)}
 	case v2WriteCompletedAck:
 		message = wsprotocol.CompletedAckMessage{Type: wsprotocol.MessageTypeCompletedAck, FinalOffset: job.offset, LastSeq: job.seq}
+	case v2WriteCancel:
+		message = wsprotocol.CancelMessage{Type: wsprotocol.MessageTypeCancel}
 	default:
 		return 0, nil, errV2ClientState
 	}
@@ -206,6 +210,7 @@ type v2ServerMessage struct {
 	audioAck   wsprotocol.AudioAckMessage
 	result     wsprotocol.SequencedResultMessage
 	completed  wsprotocol.CompletedMessage
+	cancelled  wsprotocol.CancelledMessage
 	entryError wsprotocol.V2ErrorMessage
 }
 
@@ -229,6 +234,8 @@ func decodeV2Message(data []byte) (v2ServerMessage, error) {
 		target = &message.result
 	case wsprotocol.MessageTypeCompleted:
 		target = &message.completed
+	case wsprotocol.MessageTypeCancelled:
+		target = &message.cancelled
 	case wsprotocol.MessageTypeError:
 		target = &message.entryError
 	default:

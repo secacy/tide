@@ -169,6 +169,24 @@ v2 通过位置与确认确定断线后从哪里继续：
 
 真实网络测试会自行启动服务，命令与覆盖范围见[同一会话多次断线](testing.md#同一会话多次断线)。设计依据见[客户端恢复契约](worklog/2026-10-08-client-v2-resume.md)，当前验收结论与限制见[第六阶段总结](worklog/2026-10-14-stage-six-summary.md)。
 
+### v2 主动取消
+
+`Run(ctx, source)`的context取消仍是本地强制退出，服务端按普通断线保留恢复窗口。用户明确放弃本场时，使用本次运行独占的取消信号：
+
+```go
+cancelRequested := make(chan struct{})
+// 用户点击“取消”时关闭cancelRequested；每次运行使用独立通道。
+result, err := client.RunWithCancel(ctx, source, cancelRequested)
+// errors.Is(err, wsclient.ErrV2Canceled)：本次收到主动取消意图。
+// result.CancelWritten：cancel实际写成功；result.CancelConfirmed：服务端已确认。
+```
+
+线格式为客户端`{"type":"cancel"}`、服务端`{"type":"cancelled","generation":"N"}`。确认表示本场不可再恢复，不表示Worker原生资源已经释放；普通断网继续保留恢复窗口。`end`仍是正常输入结束，等待尾部final/completed，不等同于cancel。
+
+主动取消仅使用当前已附着连接，优先于尚未派发的音频，等待已有写结束；现有WriteTimeout覆盖取消写入及确认。握手/恢复中无可用附着连接时只本地退出，不为取消重新拨号。未获得同代确认时同时返回`ErrV2CancelUnconfirmed`，不能假定远端已释放；取消确认失败不触发自动恢复。已经核实completed则继续正常确认。源和业务回调仍须遵守原有可取消/关闭契约，信号在协调者观察后生效。
+
+此能力由Go API提供，现有v1 CLI不增加取消参数。设计及验证见[显式取消](worklog/2026-11-28-explicit-cancel-design.md)。
+
 ## 有限并发负载
 
 先启动上文的 Mock Worker 与 Gateway，再从项目根目录构建负载程序。使用直接运行的二进制测试 Ctrl+C/SIGTERM，避免混入 `go run` 工具进程的信号行为。

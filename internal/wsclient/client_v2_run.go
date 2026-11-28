@@ -24,6 +24,7 @@ const (
 	v2Closing                       // 旧连接退出中；继续采集，不开启新 Dial。
 	v2Backoff                       // 有限等待期间继续采集。
 	v2Finishing                     // 已核实完成，仅等待最终确认。
+	v2Cancelling                    // 仅发送cancel并等确认，不再应用结果或自动恢复。
 )
 
 // v2RecoveryState 由协调者独占；成功 ready 不重置整场统计或近期记录。
@@ -91,6 +92,11 @@ type v2ClientRun struct {
 	measuredAudioUntil uint64
 	ackWritten         bool                    // 实际 completed_ack Write 成功，不证明远端已处理。
 	resultLatency      *v2ResultLatencyTracker // 可选、有界、仅协调者操作，不持有音频。
+	cancelSignal       <-chan struct{}         // 本次Run独占；观察一次后置nil。
+	cancelDeadline     time.Time               // 包含在途写和确认的固定期限。
+	cancelDispatched   bool                    // 已交给唯一writer，不得重复派发。
+	cancelWritten      bool                    // 仅实际写回执推进。
+	cancelConfirmed    bool                    // 仅同代cancelled推进。
 }
 
 // newV2Run 创建独占状态；调用方从此负责 cleanup，包含握手失败。
@@ -153,6 +159,12 @@ func (r *v2ClientRun) checkBudget() error {
 		return err
 	}
 	now := time.Now()
+	if r.phase == v2Cancelling {
+		if !now.Before(r.cancelDeadline) {
+			return context.DeadlineExceeded
+		}
+		return nil // 不再等待原完成/恢复期限。
+	}
 	if !r.finalDeadline.IsZero() && !now.Before(r.finalDeadline) {
 		return fmt.Errorf("write v2 completed ack: %w", context.DeadlineExceeded)
 	}
@@ -197,11 +209,17 @@ func (r *v2ClientRun) recover(failure v2AttemptFailure) error {
 // dispatch 只在活动连接空闲时产生一个授权/副本，保持 ACK 与音频交替。
 func (r *v2ClientRun) dispatch() error {
 	a, s := r.current, r.state
-	if a == nil || a.writerBusy || (r.phase != v2Streaming && r.phase != v2Finishing) {
+	if a == nil || a.writerBusy || (r.phase != v2Streaming && r.phase != v2Finishing && r.phase != v2Cancelling) {
 		return nil
 	}
 	var job v2WriteJob
-	if s.completed {
+	if r.phase == v2Cancelling {
+		if r.cancelDispatched {
+			return nil
+		}
+		r.cancelDispatched = true
+		job = v2WriteJob{kind: v2WriteCancel, deadline: r.cancelDeadline}
+	} else if s.completed {
 		job = v2WriteJob{kind: v2WriteCompletedAck, offset: s.audio.nextOffset, seq: s.appliedSeq}
 	} else if offset, ok, err := s.authorizeEnd(a.generation); err != nil {
 		return err
@@ -251,6 +269,9 @@ func (r *v2ClientRun) acceptSource(event v2SourceEvent) error {
 // acceptRead 绑定当前连接，成功应用后才提交；回调错误不进入恢复。
 func (r *v2ClientRun) acceptRead(event v2ReadEvent) error {
 	if event.err != nil {
+		if r.phase == v2Cancelling {
+			return event.err // 主动取消不自动恢复。
+		}
 		err := event.err
 		if status := websocket.CloseStatus(err); status == websocket.StatusNormalClosure || status == websocket.StatusGoingAway {
 			err = errors.Join(ErrV2Incomplete, err)
@@ -262,6 +283,20 @@ func (r *v2ClientRun) acceptRead(event v2ReadEvent) error {
 		return err
 	}
 	generation := r.current.generation
+	if r.phase == v2Cancelling {
+		switch msg.typ {
+		case wsprotocol.MessageTypeCancelled:
+			if !r.cancelDispatched || msg.cancelled.Generation != generation {
+				return errV2ClientProtocol
+			}
+			r.cancelConfirmed = true
+			return nil
+		case wsprotocol.MessageTypeResult, wsprotocol.MessageTypeAudioAck, wsprotocol.MessageTypeCompleted:
+			return nil // 取消前在途消息不再应用，也不改写成正常完成。
+		default:
+			return errV2ClientProtocol
+		}
+	}
 	switch msg.typ {
 	case wsprotocol.MessageTypeAudioAck:
 		_, err = r.state.acceptAudioAck(generation, msg.audioAck)
@@ -310,11 +345,27 @@ func (r *v2ClientRun) acceptRead(event v2ReadEvent) error {
 }
 
 // coordinate 始终留在 Run 调用者 goroutine；握手和清理等待不阻塞源事件处理。
-func (r *v2ClientRun) coordinate() error {
+func (r *v2ClientRun) coordinate() (runErr error) {
+	defer func() {
+		if r.phase == v2Cancelling {
+			if !errors.Is(runErr, ErrV2Canceled) {
+				runErr = errors.Join(ErrV2Canceled, runErr)
+			}
+			if !r.cancelConfirmed {
+				runErr = errors.Join(ErrV2CancelUnconfirmed, runErr)
+			}
+		}
+	}()
 	timer := time.NewTimer(time.Hour)
 	timer.Stop()
 	defer timer.Stop()
 	for {
+		if err := r.pollCancellation(); err != nil {
+			return err
+		}
+		if r.cancelConfirmed && r.cancelWritten {
+			return ErrV2Canceled
+		}
 		if err := r.checkBudget(); err != nil {
 			return err
 		}
@@ -339,6 +390,10 @@ func (r *v2ClientRun) coordinate() error {
 			receipts = r.current.writeReceipts
 			inputs = nil
 		}
+		if r.phase == v2Cancelling {
+			reads, receipts = r.current.readEvents, r.current.writeReceipts
+			inputs = nil
+		}
 		if r.phase == v2Closing {
 			closed = r.current.done
 		}
@@ -350,6 +405,9 @@ func (r *v2ClientRun) coordinate() error {
 			completion = time.Time{}
 		}
 		next := earlierV2(completion, r.finalDeadline, r.recovery.deadline, r.backoffUntil)
+		if r.phase == v2Cancelling {
+			next = r.cancelDeadline
+		}
 		var wake <-chan time.Time
 		timer.Stop()
 		if !next.IsZero() {
@@ -359,6 +417,10 @@ func (r *v2ClientRun) coordinate() error {
 		select {
 		case <-r.ctx.Done():
 			return r.ctx.Err()
+		case <-r.cancelSignal:
+			if err := r.beginCancellation(); err != nil {
+				return err
+			}
 		case <-wake:
 		case event := <-inputs:
 			if err := r.checkBudget(); err != nil {
@@ -384,6 +446,9 @@ func (r *v2ClientRun) coordinate() error {
 			}
 			r.current.writerBusy = false
 			if receipt.err != nil {
+				if r.phase == v2Cancelling {
+					return receipt.err
+				}
 				if err := r.recover(v2AttemptFailure{kind: v2AttemptTransport, err: fmt.Errorf("write v2 stream: %w", receipt.err)}); err != nil {
 					return err
 				}
@@ -485,6 +550,9 @@ func (r *v2ClientRun) cleanup() error {
 
 // observeWrite uses actual writer timestamps. Replays do not resample audio scheduling lag.
 func (r *v2ClientRun) observeWrite(receipt v2WriteReceipt) {
+	if receipt.kind == v2WriteCancel && receipt.err == nil {
+		r.cancelWritten = true
+	}
 	if receipt.startedAt.IsZero() {
 		return
 	}
@@ -509,7 +577,7 @@ func (r *v2ClientRun) observeWrite(receipt v2WriteReceipt) {
 
 // result 仅在协调及清理完成后读取，保留已知业务完成和实际写出事实。
 func (r *v2ClientRun) result() V2RunResult {
-	result := V2RunResult{Timings: r.timings, Completed: r.state.completed, AppliedSeq: r.state.appliedSeq, CompletionAckWritten: r.ackWritten, ResumeAttempts: r.recovery.attempts, ResumedConnections: r.resumed}
+	result := V2RunResult{Timings: r.timings, Completed: r.state.completed, AppliedSeq: r.state.appliedSeq, CompletionAckWritten: r.ackWritten, ResumeAttempts: r.recovery.attempts, ResumedConnections: r.resumed, CancelWritten: r.cancelWritten, CancelConfirmed: r.cancelConfirmed}
 	if r.resultLatency != nil {
 		result.ResultLatencies = r.resultLatency.finish()
 	}

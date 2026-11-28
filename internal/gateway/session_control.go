@@ -25,6 +25,7 @@ const (
 	controlConnectionReady                            // 查询当前 attached 代次的只读 ready 快照。
 	controlCompletion                                 // 取得固定完成范围并授权本代发送。
 	controlCompletionAck                              // 接纳整场确认，结束协调循环。
+	controlCancel                                     // 当前附着代主动放弃；关闭恢复资格并取消原 RPC。
 )
 
 // sessionControlCommand 表示一次不可复用的内部控制请求。
@@ -1045,6 +1046,23 @@ func (s *resumableSession) runCoordinator(
 				cmd.reply <- sessionControlResult{}
 
 				return nil
+
+			case controlCancel:
+				if cmd.generation != s.resume.generation {
+					cmd.reply <- sessionControlResult{err: errSessionGenerationMismatch}
+					continue
+				}
+				if s.resume.phase != resumeAttached {
+					cmd.reply <- sessionControlResult{err: errSessionNotAttached}
+					continue
+				}
+				s.resume.close()
+				if worker != nil {
+					worker.stopIO(ErrSessionCanceled)
+					worker.notifyOutputChange()
+				}
+				cmd.reply <- sessionControlResult{accepted: true}
+				return s.finishCancellation(ctx, connections)
 
 			case controlAudio:
 				if worker == nil {

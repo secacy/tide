@@ -13,6 +13,8 @@ const (
 	MessageTypeAudioAck     MessageType = "audio_ack"
 	MessageTypeCompleted    MessageType = "completed"
 	MessageTypeCompletedAck MessageType = "completed_ack"
+	MessageTypeCancel       MessageType = "cancel"
+	MessageTypeCancelled    MessageType = "cancelled"
 )
 
 // StartMessage 在音频开始发送前发送
@@ -24,6 +26,18 @@ type StartMessage struct {
 // EndMessage 表示客户端已经发送完全部音频。
 type EndMessage struct {
 	Type MessageType `json:"type"`
+}
+
+// CancelMessage 主动放弃当前附着的 v2 会话；不同于正常输入结束 end。
+// 身份与代次由连接提供，不允许客户端指定要取消的其他会话。
+type CancelMessage struct {
+	Type MessageType `json:"type"`
+}
+
+// CancelledMessage 确认本代会话已不可恢复地取消，不确认原生资源已释放。
+type CancelledMessage struct {
+	Type       MessageType `json:"type"`
+	Generation uint64      `json:"generation,string"`
 }
 
 // ResultMessage 表示 Gateway 返回给客户端的识别结果。

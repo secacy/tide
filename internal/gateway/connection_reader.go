@@ -252,6 +252,12 @@ func (r *connectionReader) run(
 				return r.classifyCommandError(ctx, err)
 			}
 
+		case wsprotocol.V2InputCancel:
+			if err := r.config.session.requestCancel(ctx, r.config.generation); err != nil {
+				return r.classifyCommandError(ctx, err)
+			}
+			return r.stoppedExit(ErrSessionCanceled)
+
 		default:
 			panic("gateway: decoded invalid v2 input kind")
 		}

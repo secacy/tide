@@ -64,17 +64,19 @@ type connectionEvent struct {
 // connectionAttachment 拥有一条已接管连接及其任务；构造后以指针使用。
 // 控制字段在启动前设置，此后不替换 conn/generation/reader/writer。
 type connectionAttachment struct {
-	generation  uint64                  // 安装时分配的固定代次。
-	conn        sessionConnection       // 固定句柄，唯一主动关闭者为本对象的 run。
-	controlCtx  context.Context         // 逻辑生命周期，判定停止原因时优先于本代 ctx。
-	ctx         context.Context         // 逻辑生命周期的子 context。
-	cancel      context.CancelCauseFunc // 停止本代，不向上取消 Worker。
-	controlDone <-chan struct{}         // 控制结束可先于逻辑 ctx 取消。
-	reader      *connectionReader       // 本代唯一读取任务。
-	writer      *resultWriter           // 本代唯一结果写任务。
-	events      chan connectionEvent    // 容量恰好 2，两个任务各报告一次。
-	done        chan struct{}           // run 在实际关闭和读写全部返回后关闭。
-	closeErr    error                   // 仅 run 写；其他调用者只能在 done 后读取。
+	generation      uint64                  // 安装时分配的固定代次。
+	conn            sessionConnection       // 固定句柄，唯一主动关闭者为本对象的 run。
+	controlCtx      context.Context         // 逻辑生命周期，判定停止原因时优先于本代 ctx。
+	ctx             context.Context         // 逻辑生命周期的子 context。
+	cancel          context.CancelCauseFunc // 停止本代，不向上取消 Worker。
+	controlDone     <-chan struct{}         // 控制结束可先于逻辑 ctx 取消。
+	reader          *connectionReader       // 本代唯一读取任务。
+	writer          *resultWriter           // 本代唯一结果写任务。
+	events          chan connectionEvent    // 容量恰好 2，两个任务各报告一次。
+	done            chan struct{}           // run 在实际关闭和读写全部返回后关闭。
+	closeErr        error                   // 仅 run 写；其他调用者只能在 done 后读取。
+	cancelRequested chan struct{}           // 协调者关闭一次；原writer发送终态确认。
+	cancelReceipt   chan error              // 容量1，实际确认Write的唯一结果，不阻塞writer退出。
 }
 
 // validateConnectionCandidate 校验非 nil 候选、固定 socket 及正写期限/消息上限。
@@ -124,12 +126,14 @@ func newConnectionAttachment(
 		return nil, err
 	}
 
+	cancelRequested := make(chan struct{})
 	writer, err := newResultWriter(resultWriterConfig{
-		session:      s,
-		generation:   generation,
-		conn:         candidate.conn,
-		writeTimeout: candidate.writeTimeout,
-		controlCtx:   controlCtx,
+		session:         s,
+		generation:      generation,
+		conn:            candidate.conn,
+		writeTimeout:    candidate.writeTimeout,
+		controlCtx:      controlCtx,
+		cancelRequested: cancelRequested,
 	})
 	if err != nil {
 		cancel(err)
@@ -137,16 +141,18 @@ func newConnectionAttachment(
 	}
 
 	return &connectionAttachment{
-		generation:  generation,
-		conn:        candidate.conn,
-		controlCtx:  controlCtx,
-		ctx:         connectionCtx,
-		cancel:      cancel,
-		controlDone: s.controlDone,
-		reader:      reader,
-		writer:      writer,
-		events:      make(chan connectionEvent, 2),
-		done:        make(chan struct{}),
+		generation:      generation,
+		conn:            candidate.conn,
+		controlCtx:      controlCtx,
+		ctx:             connectionCtx,
+		cancel:          cancel,
+		controlDone:     s.controlDone,
+		reader:          reader,
+		writer:          writer,
+		events:          make(chan connectionEvent, 2),
+		done:            make(chan struct{}),
+		cancelRequested: cancelRequested,
+		cancelReceipt:   make(chan error, 1),
 	}, nil
 }
 
@@ -202,6 +208,15 @@ func (a *connectionAttachment) run() {
 			generation: a.generation,
 			task:       connectionWriterTask,
 			writer:     exit,
+		}
+
+		// completed已发出时保留同一writer的终态通知机会。
+		// 取消只停止普通结果；确认沿原writer发送，不与其他Write并发。
+		select {
+		case <-a.cancelRequested:
+			a.cancelReceipt <- a.writer.sendCancelled(a.ctx)
+		case <-a.ctx.Done():
+		case <-a.controlDone:
 		}
 
 		close(writerDone)

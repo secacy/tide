@@ -24,7 +24,7 @@ func v2EntryError(err error) wsprotocol.V2ErrorMessage {
 		code, message = wsprotocol.V2ErrorSessionLimit, "session limit exceeded"
 	case errors.Is(err, wsprotocol.ErrInvalidV2Handshake), errors.Is(err, websocket.ErrMessageTooBig):
 		code, message = wsprotocol.V2ErrorInvalidHandshake, "invalid handshake"
-	case errors.Is(err, errResumeUnavailable), errors.Is(err, errResumeClosed), errors.Is(err, errResumeExpired), errors.Is(err, errResumeGenerationExhausted):
+	case errors.Is(err, errResumeUnavailable), errors.Is(err, errResumeClosed), errors.Is(err, errResumeExpired), errors.Is(err, errResumeGenerationExhausted), errors.Is(err, ErrSessionCanceled):
 		code, message = wsprotocol.V2ErrorResumeUnavailable, "resume unavailable"
 	case errors.Is(err, errResumeAlreadyAttached), errors.Is(err, errConnectionRetiring):
 		code, message = wsprotocol.V2ErrorSessionBusy, "session busy"

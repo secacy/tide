@@ -43,6 +43,17 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
 
 构建、执行与独立复核见 [asrmultistream](../experiments/asrmultistream/README.md)，实际结果和批解码输出差异见[首轮评审](worklog/2026-11-09-real-asr-multistream-feasibility.md)。全部原生调用由一个 goroutine 串行发起，非实时送入；不以这组结果证明任意并发安全、硬取消或稳定容量。阶段 RSS 需允许 `/bin/ps`，不能把读取失败写成零。
 
+## v2 显式取消
+
+v2显式取消可定向运行：
+
+```sh
+go test -race ./internal/wsprotocol ./internal/wsclient ./internal/gateway \
+  -run 'TestV2CancelWire|TestV2ExplicitCancel|TestV2ClientExplicitCancel|TestSessionCancel' -count=1
+```
+
+覆盖线格式、代次/附着资格、重复取消、唯一writer与在途结果写、确认失败/期限/停服、客户端写出与确认分离、不自动重连、多Run隔离及真实WS/TCP组合。恢复窗口设为一小时的组合检查验证归零依靠cancel；可控Engine阻塞Close，验证cancelled及Gateway本地归零不等于远端模型释放。虚拟时间/可控后端结果不作为真实模型取消耗时。详见[设计记录](worklog/2026-11-28-explicit-cancel-design.md)。
+
 ## 恢复内部组件与协调验收
 
 第六阶段内部恢复状态、身份、注册表、控制/期限、音频输入与上传协调，以及 Worker 接收任务可以单独验证：

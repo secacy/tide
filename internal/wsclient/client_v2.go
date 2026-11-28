@@ -3,6 +3,7 @@ package wsclient
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"time"
 
@@ -61,6 +62,8 @@ type V2RunResult struct {
 	ResumeAttempts       int                // 实际启动的恢复拨号数，包含失败尝试。
 	ResumedConnections   int                // 本地接纳的恢复 ready 数，不等于断网次数。
 	CompletionAckWritten bool               // completed_ack 的实际 Write 成功；不证明对端已处理。
+	CancelWritten        bool               // cancel实际Write成功，不证明服务端接纳。
+	CancelConfirmed      bool               // 同代cancelled确认终止，不确认远端资源释放。
 }
 
 // V2RunTimings 记录本场同一进程的时间点。未到达的事件保留零值。
@@ -87,6 +90,12 @@ var ErrV2Incomplete = errors.New("v2 session ended before completion")
 
 // ErrV2RecoveryExhausted 表示单轮恢复期限或尝试额度耗尽；同时保留最近原因。
 var ErrV2RecoveryExhausted = errors.New("v2 recovery budget exhausted")
+
+// ErrV2Canceled 表示收到主动取消意图；是否远端确认由结果字段判断。
+var ErrV2Canceled = fmt.Errorf("v2 session explicitly canceled: %w", context.Canceled)
+
+// ErrV2CancelUnconfirmed 表示未获取取消确认，远端可能仍保留恢复窗口。
+var ErrV2CancelUnconfirmed = errors.New("v2 cancellation not confirmed")
 
 // NewV2 填充默认值并校验分块、预算及超时。
 func NewV2(cfg V2Config) (*V2Client, error) {
@@ -170,6 +179,15 @@ func NewV2(cfg V2Config) (*V2Client, error) {
 // 回调也须响应取消；返回前等待所有自建任务和连接实际清理完成。
 // nil error 表示完成已核实、最终确认已写成功且清理成功。
 func (c *V2Client) Run(ctx context.Context, source io.ReadCloser) (result V2RunResult, runErr error) {
+	return c.RunWithCancel(ctx, source, nil)
+}
+
+// RunWithCancel 接受本次运行独占的主动取消信号；收到值或关闭均请求取消。
+// nil等价Run；ctx仍表示强制本地退出，不自动发业务cancel。只在当前附着
+// 连接发送，不为取消重连，WriteTimeout覆盖在途写及确认。已核实completed
+// 保持正常确认。主动取消返回ErrV2Canceled，未确认还带ErrV2CancelUnconfirmed。
+// 返回前仍恰好关闭source一次并等待自建任务；确认不代表native已释放。
+func (c *V2Client) RunWithCancel(ctx context.Context, source io.ReadCloser, cancelRequested <-chan struct{}) (result V2RunResult, runErr error) {
 	if source == nil {
 		return result, errors.New("audio source is nil")
 	}
@@ -182,11 +200,15 @@ func (c *V2Client) Run(ctx context.Context, source io.ReadCloser) (result V2RunR
 		return result, errors.Join(err, source.Close())
 	}
 	run.timings.RunStartedAt = startedAt
+	run.cancelSignal = cancelRequested
 	defer func() {
 		runErr = errors.Join(runErr, run.cleanup())
 		result = run.result()
 	}()
 	if err := run.ctx.Err(); err != nil {
+		return result, err
+	}
+	if err := run.pollCancellation(); err != nil {
 		return result, err
 	}
 	run.startHandshake(false)

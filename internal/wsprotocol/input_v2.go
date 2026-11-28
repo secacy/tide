@@ -22,6 +22,7 @@ const (
 	V2InputEnd                      // 输入最终位置；不代表识别或连接结束。
 	V2InputResultAck                // 客户端已连续应用的结果位置。
 	V2InputCompletedAck             // 客户端整场确认，包含最终音频位置和最后结果序号。
+	V2InputCancel                   // 用户主动放弃本场；业务代次由连接绑定。
 )
 
 // V2Input 是一条已完成线格式校验的消息，不代表业务已接纳。
@@ -63,7 +64,7 @@ func DecodeV2Audio(data []byte) (V2Input, error) {
 	}, nil
 }
 
-// DecodeV2Control 解码一个完整文本消息；接受 end/result_ack/completed_ack。
+// DecodeV2Control 解码完整文本消息；接受 end/result_ack/completed_ack/cancel。
 // data 必须只有一个 JSON 对象；位置必须是可解析为 uint64 的十进制字符串。
 // 未知字段忽略，同名字段沿用 encoding/json 的后值覆盖规则。
 func DecodeV2Control(data []byte) (V2Input, error) {
@@ -90,6 +91,8 @@ func DecodeV2Control(data []byte) (V2Input, error) {
 		return decodeV2ResultAck(raw)
 	case MessageTypeCompletedAck:
 		return decodeV2CompletedAck(raw)
+	case MessageTypeCancel:
+		return V2Input{Kind: V2InputCancel}, nil
 
 	default:
 		return V2Input{}, fmt.Errorf(
