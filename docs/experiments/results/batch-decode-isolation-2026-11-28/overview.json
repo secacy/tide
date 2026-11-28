@@ -1,0 +1,179 @@
+{
+  "checks": {
+    "processes": 20,
+    "models_created_and_closed": 20,
+    "streams_created_and_closed": 80,
+    "completed_streams": 76,
+    "canceled_streams": 4,
+    "structural_valid": true,
+    "transparent_final_equal": false,
+    "transparent_step_text_equal": false,
+    "all_reverse_equal": true,
+    "all_silence_empty": true
+  },
+  "summary_by_mode": {
+    "batch1": {
+      "completed_comparisons": 8,
+      "contexts_equal": 8,
+      "final_equal": 8,
+      "step_text_equal": 8,
+      "tokens_equal": 8,
+      "timestamps_equal": 8
+    },
+    "batch2": {
+      "completed_comparisons": 8,
+      "contexts_equal": 8,
+      "final_equal": 4,
+      "step_text_equal": 4,
+      "tokens_equal": 4,
+      "timestamps_equal": 4
+    },
+    "batch4": {
+      "completed_comparisons": 8,
+      "contexts_equal": 8,
+      "final_equal": 4,
+      "step_text_equal": 4,
+      "tokens_equal": 4,
+      "timestamps_equal": 4
+    },
+    "batch4_cancel": {
+      "completed_comparisons": 8,
+      "contexts_equal": 8,
+      "final_equal": 6,
+      "step_text_equal": 4,
+      "tokens_equal": 4,
+      "timestamps_equal": 4
+    },
+    "batch4_identical": {
+      "completed_comparisons": 8,
+      "contexts_equal": 8,
+      "final_equal": 8,
+      "step_text_equal": 8,
+      "tokens_equal": 8,
+      "timestamps_equal": 8
+    },
+    "batch4_reverse": {
+      "completed_comparisons": 8,
+      "contexts_equal": 8,
+      "final_equal": 4,
+      "step_text_equal": 4,
+      "tokens_equal": 4,
+      "timestamps_equal": 4
+    },
+    "serial_cancel": {
+      "completed_comparisons": 8,
+      "contexts_equal": 8,
+      "final_equal": 8,
+      "step_text_equal": 8,
+      "tokens_equal": 8,
+      "timestamps_equal": 8
+    }
+  },
+  "legacy": [
+    {
+      "round": 1,
+      "stream": "0",
+      "new_tick_equal_legacy": true
+    },
+    {
+      "round": 1,
+      "stream": "1",
+      "new_tick_equal_legacy": true
+    },
+    {
+      "round": 1,
+      "stream": "2",
+      "new_tick_equal_legacy": true
+    },
+    {
+      "round": 1,
+      "stream": "3",
+      "new_tick_equal_legacy": true
+    },
+    {
+      "round": 1,
+      "legacy_batch_final_equal": false
+    },
+    {
+      "round": 2,
+      "stream": "0",
+      "new_tick_equal_legacy": true
+    },
+    {
+      "round": 2,
+      "stream": "1",
+      "new_tick_equal_legacy": true
+    },
+    {
+      "round": 2,
+      "stream": "2",
+      "new_tick_equal_legacy": true
+    },
+    {
+      "round": 2,
+      "stream": "3",
+      "new_tick_equal_legacy": true
+    },
+    {
+      "round": 2,
+      "legacy_batch_final_equal": false
+    }
+  ],
+  "same_audio_different_batch_partners": [
+    {
+      "round": 1,
+      "same_input_streams": [
+        "0",
+        "3"
+      ],
+      "contexts_equal": true,
+      "final_equal": false,
+      "step_text_equal": false,
+      "tokens_equal": false,
+      "timestamps_equal": false,
+      "first_difference": {
+        "index": 17,
+        "samples": 89600,
+        "step": 18,
+        "finished": false,
+        "actual_text": "昨天是 MONDAY TODAY",
+        "reference_text": "昨天是 MONDAY TODAY IS",
+        "actual_members": [
+          "0",
+          "3"
+        ],
+        "text_equal": false,
+        "tokens_equal": false,
+        "timestamps_equal": false
+      }
+    },
+    {
+      "round": 2,
+      "same_input_streams": [
+        "0",
+        "3"
+      ],
+      "contexts_equal": true,
+      "final_equal": false,
+      "step_text_equal": false,
+      "tokens_equal": false,
+      "timestamps_equal": false,
+      "first_difference": {
+        "index": 17,
+        "samples": 89600,
+        "step": 18,
+        "finished": false,
+        "actual_text": "昨天是 MONDAY TODAY",
+        "reference_text": "昨天是 MONDAY TODAY IS",
+        "actual_members": [
+          "0",
+          "3"
+        ],
+        "text_equal": false,
+        "tokens_equal": false,
+        "timestamps_equal": false
+      }
+    }
+  ],
+  "decision": "Multi-member batching is not a transparent replacement under the current exact-output contract. Product serial executor unchanged; native mechanism unresolved."
+}

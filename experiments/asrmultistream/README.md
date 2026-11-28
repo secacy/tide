@@ -41,3 +41,23 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s experiments/asrmultist
 普通 Go 测试跳过 `TestRealMultistreamFeasibility`；runner 显式提供三个环境变量。工具不启动 gRPC/WebSocket，不构建产品调度器，不宣称输入提交量就是处理确认。
 
 最终快照与同轮 `solo` 原始输出严格比较；不将其当人工参考或准确率评价。中间快照逐项比较但单独报告，批解码可能有数值差异；差异不会被规范化或改参考掩盖。清理/状态检查与文字比较分别报告。
+
+## 批接口隔离探针（2026-11-28）
+
+```sh
+cd workers/sherpa
+GOCACHE=/private/tmp/tide-observability-gocache GOPROXY=off \
+  go test -c -o /private/tmp/tide-batch-probe ./internal/native
+cd ../..
+PYTHONDONTWRITEBYTECODE=1 python3 experiments/asrmultistream/batch.py \
+  --model-dir /path/to/pinned/assets-with-test-wavs \
+  --binary /private/tmp/tide-batch-probe --output /tmp/tide-batch-new
+PYTHONDONTWRITEBYTECODE=1 python3 experiments/asrmultistream/batch_verify.py /tmp/tide-batch-new
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s experiments/asrmultistream -p 'test_*.py'
+```
+
+模型目录须包含原四文件和`test_wavs/0.wav`、`1.wav`，逐份校验既有SHA；不自动切换模型。两轮正/反顺序共20独立进程：复现旧三流，再比较四流serial、batch1/2/4、reverse、identical与取消换流；逐Decode保存原始输入位置、步号、finished、文本/tokens/模型时间戳。每项90秒外部预算，基础设施失败停止并保留其余未运行槽位；文本差异作为结果保留，不补场。
+
+`batch_analysis.py`是完成测量后的纯离线追加对照，直接比较forward/reverse及同音频不同伙伴，并复算/核对初始verified.json；不运行模型。固定条件与门槛见[实施前设计](../../docs/worklog/2026-11-28-batch-decode-probe-design.md)。
+
+本轮已完成：单成员批与串行逐步等价，多成员混合输入的差异可重复；同输入批等价、反转成员顺序不改变同批结果。产品串行执行器保持不变，详细结果/成本/边界及独立复算见[报告](../../docs/experiments/results/batch-decode-isolation-2026-11-28/README.md)。
