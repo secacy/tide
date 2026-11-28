@@ -23,7 +23,7 @@ def measurements(rows,loaded,start,end,targets=TARGETS):
     for r,m in zip(selected,data):
         if len(r['scrapes'])!=len(targets) or set(m)!=set(targets) or any(s.get('error') for s in r['scrapes']):valid=False
     resources={}
-    groups=[('workers',TARGETS[:2]),('driver',('driver',))]
+    groups=[('workers',tuple(t for t in targets if t.startswith('worker-'))),('driver',('driver',))]
     if 'gateway' in targets:groups.append(('gateway',('gateway',)))
     for group,targets in groups:
         required=('process_resident_memory_bytes','process_cpu_seconds_total')
@@ -72,7 +72,8 @@ def summarize_case(row,reference):
 
 def analyze(root):
     root=Path(root);candidate=root/'candidate';plan=json.loads((root/'plan.json').read_text());phases=json.loads((candidate/'phases.json').read_text())
-    sample_targets=TARGETS+('gateway',) if plan.get('split_gateway') else TARGETS
+    worker_targets=tuple(f'worker-{i:02d}' for i in range(plan.get('worker_count',2)))
+    sample_targets=worker_targets+('driver','gateway') if plan.get('split_gateway') else worker_targets+('driver',)
     gateway_target='gateway' if plan.get('split_gateway') else 'driver'
     references={p.stem:json.loads(p.read_text()) for p in (root/'references').glob('*.json')}
     raw=[json.loads(s) for s in (candidate/'metrics/samples.jsonl').read_text().splitlines()]
@@ -91,12 +92,12 @@ def analyze(root):
             pcm=(base*((job['seconds']+19)//20))[:job['seconds']*32000];expected_rpc[(len(pcm),hashlib.sha256(pcm).hexdigest())]+=1
         measure=measurements(raw,loaded,timestamp(record['planned_at']),timestamp(record['finished_at']),sample_targets)
         if not measure['valid']:problems.append('sampling_invalid')
-        if record['cleanup_error'] or record['returned_leases']!=2*plan.get('streams_per_worker',4) or record['active_after_idle']!=0 or record['memory_guard']:problems.append('cleanup_or_guard')
+        if record['cleanup_error'] or record['returned_leases']!=plan.get('worker_count',2)*plan.get('streams_per_worker',4) or record['active_after_idle']!=0 or record['memory_guard']:problems.append('cleanup_or_guard')
         idle=[(r,m) for r,m in zip(raw,loaded) if timestamp(record['idle_finished_at'])-2<=r['wall_ns']/1e9<=timestamp(record['idle_finished_at'])]
-        idle_ok=len(idle)>=3 and all(r['gateway']['ActiveSessions']==0 and all(t in m and all(m[t].get(k)==0 for k in ZERO_METRICS) for t in TARGETS[:2]) and gateway_target in m and all(m[gateway_target].get(k)==0 for k in BUFFER_METRICS) for r,m in idle)
+        idle_ok=len(idle)>=3 and all(r['gateway']['ActiveSessions']==0 and all(t in m and all(m[t].get(k)==0 for k in ZERO_METRICS) for t in worker_targets) and gateway_target in m and all(m[gateway_target].get(k)==0 for k in BUFFER_METRICS) for r,m in idle)
         if not idle_ok:problems.append('idle_not_zero')
         idle_stats={}
-        idle_groups=[('workers',TARGETS[:2]),('driver',('driver',))]
+        idle_groups=[('workers',worker_targets),('driver',('driver',))]
         if gateway_target=='gateway':idle_groups.append(('gateway',('gateway',)))
         for label,targets in idle_groups:
             idle_stats[label]={name:median(sum(m.get(t,{}).get(metric,0) for t in targets) for _,m in idle)/scale if idle else None for name,metric,scale in [('rss_mib','process_resident_memory_bytes',2**20),('heap_mib','go_memstats_heap_alloc_bytes',2**20),('goroutines','go_goroutines',1)]}
@@ -119,7 +120,7 @@ def analyze(root):
     completion=json.loads((candidate/'completion.json').read_text())
     if completion['archived_rpcs']!=sum(expected_rpc.values()) or completion['retained_traces']!=0 or completion['active']!=0 or completion['memory_guard']:reasons.append('final_cleanup')
     models=[]
-    for i in range(2):
+    for i in range(plan.get('worker_count',2)):
         events=[]
         for line in (candidate/f'worker-{i:02d}/server.log').read_text().splitlines():
             try:events.append(json.loads(line))

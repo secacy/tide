@@ -214,6 +214,10 @@ Worker本地队列/执行间隔与客户端整体间隔按同结果关联，剩�
 
 整机短时阶梯入口：`python3 experiments/asrload/host_screen.py --model-dir /path/to/pinned/model --output /tmp/tide-host-new`。固定每模型4流/2线程，总4～32路，首个越界或无效点停止；driver含客户端和Gateway，不能直接报告稳定整机容量。首次4/8路结果、停止原因与独立复算见[首轮报告](../../docs/experiments/results/host-capacity-screen-2026-11-28/README.md)。
 
+完整分进程基线入口：`python3 experiments/asrload/host_baseline.py --model-dir /path/to/pinned/model --output /tmp/tide-host-baseline-new`。一次执行每模型2/3/4流选择、固定流数的Worker阶梯、整数边界细化及最多两个持续候选；选型保留20ms余量，原100/200ms门槛不变。客户端、Gateway及每个模型分别独立进程，但仍同机。持续候选含两波同步20秒、固定到达20/40秒混合输入、120秒分段流及后续新场，阶段后检查缓冲、队列、逻辑名额归零和最终模型关闭。完整单元的规则见[设计](../../docs/worklog/2026-11-28-host-capacity-baseline-design.md)。
+
+`--resume`只用于离线分析修复后继续同一冻结实验：先核对程序/源码/模型/输入/参考摘要；完整已测点须计划一致才可重算，残缺点拒绝覆盖，不重新测量已完成点。原工具与各次修订工具分别保留；不能用它反复替换性能失败点。新实验使用新目录。
+
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 experiments/asrload/phase_alignment.py \
   --archive docs/experiments/results/gateway-command-link-2026-11-28/collection.tar.xz \

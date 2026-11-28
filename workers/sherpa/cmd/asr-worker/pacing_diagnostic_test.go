@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime/trace"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -358,7 +359,12 @@ func samplePacing(ctx context.Context, out string, targets map[string]string, ga
 		}
 		row.Gateway = status.Snapshot
 		var rss float64
-		for _, name := range []string{"worker-00", "worker-01", "gateway", "driver"} {
+		names := make([]string, 0, len(targets))
+		for name := range targets {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
 			url, ok := targets[name]
 			if !ok {
 				continue
@@ -501,6 +507,10 @@ func TestRealPacingDiagnostic(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	count, e := plan.workerLimit()
+	if e != nil {
+		t.Fatal(e)
+	}
 	base, e := os.ReadFile(os.Getenv("TIDE_SOAK_PCM"))
 	if e != nil || len(base) != 640000 {
 		t.Fatal(e)
@@ -511,7 +521,7 @@ func TestRealPacingDiagnostic(t *testing.T) {
 	var workerMeta []map[string]any
 	var addresses []string
 	targets := map[string]string{}
-	for i := 0; i < 2; i++ {
+	for i := 0; i < count; i++ {
 		dir := filepath.Join(out, fmt.Sprintf("worker-%02d", i))
 		if e := os.Mkdir(dir, 0700); e != nil {
 			t.Fatal(e)
@@ -808,6 +818,25 @@ func TestSoakStreamLimit(t *testing.T) {
 	for _, configured := range []int{-1, 5} {
 		if _, err := (soakPlan{StreamsPerWorker: configured}).streamLimit(); err == nil {
 			t.Fatal("accepted invalid diagnostic limit", configured)
+		}
+	}
+}
+
+// Historical plans keep two Workers; explicit capacity plans remain bounded.
+func TestSoakWorkerCountBounds(t *testing.T) {
+	for _, n := range []int{0, 1, 2, 16} {
+		got, err := (soakPlan{WorkerCount: n}).workerLimit()
+		want := n
+		if n == 0 {
+			want = 2
+		}
+		if err != nil || got != want {
+			t.Fatalf("count=%d got=%d err=%v", n, got, err)
+		}
+	}
+	for _, n := range []int{-1, 17} {
+		if _, err := (soakPlan{WorkerCount: n}).workerLimit(); err == nil {
+			t.Fatal("unbounded Worker count")
 		}
 	}
 }

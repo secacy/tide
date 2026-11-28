@@ -38,6 +38,7 @@ type soakPhase struct {
 	Jobs     []soakJob `json:"jobs"`
 }
 type soakPlan struct {
+	WorkerCount      int         `json:"worker_count,omitempty"`
 	Phases           []soakPhase `json:"phases"`
 	IdleSeconds      int         `json:"idle_seconds"`
 	StreamsPerWorker int         `json:"streams_per_worker"`
@@ -53,6 +54,18 @@ func (p soakPlan) streamLimit() (int, error) {
 		return 0, fmt.Errorf("diagnostic streams per Worker must be in [1,4]")
 	}
 	return p.StreamsPerWorker, nil
+}
+
+// workerLimit bounds host-capacity fixtures; historical plans retain two Workers.
+func (p soakPlan) workerLimit() (int, error) {
+	n := p.WorkerCount
+	if n == 0 {
+		n = 2
+	}
+	if n < 1 || n > 16 {
+		return 0, fmt.Errorf("worker count must be in [1,16]")
+	}
+	return n, nil
 }
 
 type soakCase struct {
