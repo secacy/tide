@@ -1,0 +1,2212 @@
+{
+  "groups": [
+    {
+      "flush_decode": {
+        "commands": 16,
+        "decode_covered_queue_ns": {
+          "count": 16,
+          "max": 24605208,
+          "p50": 11778542,
+          "p95": 24605208,
+          "p99": 24605208
+        },
+        "decode_share_of_summed_queue": 0.9956780618040229,
+        "execution_ns": {
+          "count": 16,
+          "max": 12929500,
+          "p50": 11682958,
+          "p95": 12929500,
+          "p99": 12929500
+        },
+        "natural_candidate_size_counts": {
+          "1": 10,
+          "2": 6
+        },
+        "queue_ns": {
+          "count": 16,
+          "max": 24627875,
+          "p50": 11952083,
+          "p95": 24627875,
+          "p99": 24627875
+        }
+      },
+      "inputs": {
+        "chunks": 400,
+        "recv_return_spread_ns": {
+          "count": 400,
+          "max": 8933209,
+          "p50": 1163375,
+          "p95": 3048125,
+          "p99": 6861917
+        },
+        "streams": 4,
+        "write_spread_ns": {
+          "count": 400,
+          "max": 5735917,
+          "p50": 1250250,
+          "p95": 2197292,
+          "p99": 3273958
+        },
+        "write_within_5ms_chunks": 398
+      },
+      "ordinary_decode": {
+        "commands": 504,
+        "decode_covered_queue_ns": {
+          "count": 504,
+          "max": 54302500,
+          "p50": 12880417,
+          "p95": 33047917,
+          "p99": 42140583
+        },
+        "decode_share_of_summed_queue": 0.997278878459682,
+        "execution_ns": {
+          "count": 504,
+          "max": 41867125,
+          "p50": 14431667,
+          "p95": 26651083,
+          "p99": 27448125
+        },
+        "natural_candidate_size_counts": {
+          "1": 427,
+          "2": 76,
+          "3": 1
+        },
+        "queue_ns": {
+          "count": 504,
+          "max": 54369958,
+          "p50": 12903417,
+          "p95": 33068542,
+          "p99": 42156625
+        }
+      },
+      "phase": "baseline",
+      "submission_windows_ns": {
+        "1000000": {
+          "near_peer": {
+            "commands": 287,
+            "decode_covered_queue_ns": {
+              "count": 287,
+              "max": 54302500,
+              "p50": 14575125,
+              "p95": 40723666,
+              "p99": 43246583
+            },
+            "decode_share_of_summed_queue": 0.9970335860676472,
+            "execution_ns": {
+              "count": 287,
+              "max": 27593792,
+              "p50": 14665292,
+              "p95": 26184709,
+              "p99": 27067750
+            },
+            "natural_candidate_size_counts": {
+              "1": 211,
+              "2": 75,
+              "3": 1
+            },
+            "queue_ns": {
+              "count": 287,
+              "max": 54369958,
+              "p50": 14584791,
+              "p95": 40781083,
+              "p99": 43313459
+            }
+          },
+          "no_near_peer": {
+            "commands": 217,
+            "decode_covered_queue_ns": {
+              "count": 217,
+              "max": 33047917,
+              "p50": 0,
+              "p95": 29020291,
+              "p99": 30098167
+            },
+            "decode_share_of_summed_queue": 0.997782255524249,
+            "execution_ns": {
+              "count": 217,
+              "max": 41867125,
+              "p50": 13242750,
+              "p95": 27028708,
+              "p99": 28373042
+            },
+            "natural_candidate_size_counts": {
+              "1": 216,
+              "2": 1
+            },
+            "queue_ns": {
+              "count": 217,
+              "max": 33068542,
+              "p50": 342000,
+              "p95": 29042042,
+              "p99": 30116584
+            }
+          }
+        },
+        "10000000": {
+          "near_peer": {
+            "commands": 292,
+            "decode_covered_queue_ns": {
+              "count": 292,
+              "max": 54302500,
+              "p50": 14538667,
+              "p95": 40723666,
+              "p99": 43246583
+            },
+            "decode_share_of_summed_queue": 0.9970453466714178,
+            "execution_ns": {
+              "count": 292,
+              "max": 28377167,
+              "p50": 14674209,
+              "p95": 26240708,
+              "p99": 27168541
+            },
+            "natural_candidate_size_counts": {
+              "1": 216,
+              "2": 75,
+              "3": 1
+            },
+            "queue_ns": {
+              "count": 292,
+              "max": 54369958,
+              "p50": 14545583,
+              "p95": 40781083,
+              "p99": 43313459
+            }
+          },
+          "no_near_peer": {
+            "commands": 212,
+            "decode_covered_queue_ns": {
+              "count": 212,
+              "max": 33047917,
+              "p50": 0,
+              "p95": 29020291,
+              "p99": 30098167
+            },
+            "decode_share_of_summed_queue": 0.9977728471086729,
+            "execution_ns": {
+              "count": 212,
+              "max": 41867125,
+              "p50": 13117042,
+              "p95": 26933000,
+              "p99": 27456708
+            },
+            "natural_candidate_size_counts": {
+              "1": 211,
+              "2": 1
+            },
+            "queue_ns": {
+              "count": 212,
+              "max": 33068542,
+              "p50": 342000,
+              "p95": 29042042,
+              "p99": 30116584
+            }
+          }
+        },
+        "5000000": {
+          "near_peer": {
+            "commands": 292,
+            "decode_covered_queue_ns": {
+              "count": 292,
+              "max": 54302500,
+              "p50": 14538667,
+              "p95": 40723666,
+              "p99": 43246583
+            },
+            "decode_share_of_summed_queue": 0.9970453466714178,
+            "execution_ns": {
+              "count": 292,
+              "max": 28377167,
+              "p50": 14674209,
+              "p95": 26240708,
+              "p99": 27168541
+            },
+            "natural_candidate_size_counts": {
+              "1": 216,
+              "2": 75,
+              "3": 1
+            },
+            "queue_ns": {
+              "count": 292,
+              "max": 54369958,
+              "p50": 14545583,
+              "p95": 40781083,
+              "p99": 43313459
+            }
+          },
+          "no_near_peer": {
+            "commands": 212,
+            "decode_covered_queue_ns": {
+              "count": 212,
+              "max": 33047917,
+              "p50": 0,
+              "p95": 29020291,
+              "p99": 30098167
+            },
+            "decode_share_of_summed_queue": 0.9977728471086729,
+            "execution_ns": {
+              "count": 212,
+              "max": 41867125,
+              "p50": 13117042,
+              "p95": 26933000,
+              "p99": 27456708
+            },
+            "natural_candidate_size_counts": {
+              "1": 211,
+              "2": 1
+            },
+            "queue_ns": {
+              "count": 212,
+              "max": 33068542,
+              "p50": 342000,
+              "p95": 29042042,
+              "p99": 30116584
+            }
+          }
+        }
+      },
+      "worker": 0
+    },
+    {
+      "flush_decode": {
+        "commands": 16,
+        "decode_covered_queue_ns": {
+          "count": 16,
+          "max": 25055708,
+          "p50": 10468333,
+          "p95": 25055708,
+          "p99": 25055708
+        },
+        "decode_share_of_summed_queue": 0.9949092635930484,
+        "execution_ns": {
+          "count": 16,
+          "max": 12993958,
+          "p50": 11341875,
+          "p95": 12993958,
+          "p99": 12993958
+        },
+        "natural_candidate_size_counts": {
+          "1": 11,
+          "2": 5
+        },
+        "queue_ns": {
+          "count": 16,
+          "max": 25072666,
+          "p50": 10475583,
+          "p95": 25072666,
+          "p99": 25072666
+        }
+      },
+      "inputs": {
+        "chunks": 400,
+        "recv_return_spread_ns": {
+          "count": 400,
+          "max": 11386709,
+          "p50": 2266667,
+          "p95": 5507791,
+          "p99": 8527125
+        },
+        "streams": 4,
+        "write_spread_ns": {
+          "count": 400,
+          "max": 9859459,
+          "p50": 2407042,
+          "p95": 3418500,
+          "p99": 5557041
+        },
+        "write_within_5ms_chunks": 391
+      },
+      "ordinary_decode": {
+        "commands": 504,
+        "decode_covered_queue_ns": {
+          "count": 504,
+          "max": 49142167,
+          "p50": 0,
+          "p95": 25719500,
+          "p99": 29604708
+        },
+        "decode_share_of_summed_queue": 0.99686130944202,
+        "execution_ns": {
+          "count": 504,
+          "max": 30566083,
+          "p50": 14345416,
+          "p95": 26763000,
+          "p99": 28267500
+        },
+        "natural_candidate_size_counts": {
+          "1": 460,
+          "2": 44
+        },
+        "queue_ns": {
+          "count": 504,
+          "max": 49232541,
+          "p50": 99375,
+          "p95": 25731208,
+          "p99": 29622291
+        }
+      },
+      "phase": "baseline",
+      "submission_windows_ns": {
+        "1000000": {
+          "near_peer": {
+            "commands": 275,
+            "decode_covered_queue_ns": {
+              "count": 275,
+              "max": 49142167,
+              "p50": 12997917,
+              "p95": 28666959,
+              "p99": 30415750
+            },
+            "decode_share_of_summed_queue": 0.9973197740871839,
+            "execution_ns": {
+              "count": 275,
+              "max": 30566083,
+              "p50": 14229666,
+              "p95": 25137417,
+              "p99": 26754416
+            },
+            "natural_candidate_size_counts": {
+              "1": 231,
+              "2": 44
+            },
+            "queue_ns": {
+              "count": 275,
+              "max": 49232541,
+              "p50": 13005375,
+              "p95": 28686875,
+              "p99": 30595583
+            }
+          },
+          "no_near_peer": {
+            "commands": 229,
+            "decode_covered_queue_ns": {
+              "count": 229,
+              "max": 29102166,
+              "p50": 0,
+              "p95": 14623125,
+              "p99": 17293625
+            },
+            "decode_share_of_summed_queue": 0.9958458091112202,
+            "execution_ns": {
+              "count": 229,
+              "max": 29171583,
+              "p50": 15769667,
+              "p95": 27407875,
+              "p99": 28900750
+            },
+            "natural_candidate_size_counts": {
+              "1": 229
+            },
+            "queue_ns": {
+              "count": 229,
+              "max": 29139333,
+              "p50": 1542,
+              "p95": 14715791,
+              "p99": 17301833
+            }
+          }
+        },
+        "10000000": {
+          "near_peer": {
+            "commands": 275,
+            "decode_covered_queue_ns": {
+              "count": 275,
+              "max": 49142167,
+              "p50": 12997917,
+              "p95": 28666959,
+              "p99": 30415750
+            },
+            "decode_share_of_summed_queue": 0.9973197740871839,
+            "execution_ns": {
+              "count": 275,
+              "max": 30566083,
+              "p50": 14229666,
+              "p95": 25137417,
+              "p99": 26754416
+            },
+            "natural_candidate_size_counts": {
+              "1": 231,
+              "2": 44
+            },
+            "queue_ns": {
+              "count": 275,
+              "max": 49232541,
+              "p50": 13005375,
+              "p95": 28686875,
+              "p99": 30595583
+            }
+          },
+          "no_near_peer": {
+            "commands": 229,
+            "decode_covered_queue_ns": {
+              "count": 229,
+              "max": 29102166,
+              "p50": 0,
+              "p95": 14623125,
+              "p99": 17293625
+            },
+            "decode_share_of_summed_queue": 0.9958458091112202,
+            "execution_ns": {
+              "count": 229,
+              "max": 29171583,
+              "p50": 15769667,
+              "p95": 27407875,
+              "p99": 28900750
+            },
+            "natural_candidate_size_counts": {
+              "1": 229
+            },
+            "queue_ns": {
+              "count": 229,
+              "max": 29139333,
+              "p50": 1542,
+              "p95": 14715791,
+              "p99": 17301833
+            }
+          }
+        },
+        "5000000": {
+          "near_peer": {
+            "commands": 275,
+            "decode_covered_queue_ns": {
+              "count": 275,
+              "max": 49142167,
+              "p50": 12997917,
+              "p95": 28666959,
+              "p99": 30415750
+            },
+            "decode_share_of_summed_queue": 0.9973197740871839,
+            "execution_ns": {
+              "count": 275,
+              "max": 30566083,
+              "p50": 14229666,
+              "p95": 25137417,
+              "p99": 26754416
+            },
+            "natural_candidate_size_counts": {
+              "1": 231,
+              "2": 44
+            },
+            "queue_ns": {
+              "count": 275,
+              "max": 49232541,
+              "p50": 13005375,
+              "p95": 28686875,
+              "p99": 30595583
+            }
+          },
+          "no_near_peer": {
+            "commands": 229,
+            "decode_covered_queue_ns": {
+              "count": 229,
+              "max": 29102166,
+              "p50": 0,
+              "p95": 14623125,
+              "p99": 17293625
+            },
+            "decode_share_of_summed_queue": 0.9958458091112202,
+            "execution_ns": {
+              "count": 229,
+              "max": 29171583,
+              "p50": 15769667,
+              "p95": 27407875,
+              "p99": 28900750
+            },
+            "natural_candidate_size_counts": {
+              "1": 229
+            },
+            "queue_ns": {
+              "count": 229,
+              "max": 29139333,
+              "p50": 1542,
+              "p95": 14715791,
+              "p99": 17301833
+            }
+          }
+        }
+      },
+      "worker": 1
+    },
+    {
+      "flush_decode": {
+        "commands": 8,
+        "decode_covered_queue_ns": {
+          "count": 8,
+          "max": 22481209,
+          "p50": 11627875,
+          "p95": 22481209,
+          "p99": 22481209
+        },
+        "decode_share_of_summed_queue": 0.9955588555351006,
+        "execution_ns": {
+          "count": 8,
+          "max": 12048833,
+          "p50": 11550333,
+          "p95": 12048833,
+          "p99": 12048833
+        },
+        "natural_candidate_size_counts": {
+          "1": 6,
+          "2": 2
+        },
+        "queue_ns": {
+          "count": 8,
+          "max": 22496917,
+          "p50": 11652667,
+          "p95": 22496917,
+          "p99": 22496917
+        }
+      },
+      "inputs": {
+        "chunks": 200,
+        "recv_return_spread_ns": {
+          "count": 200,
+          "max": 7561375,
+          "p50": 665750,
+          "p95": 2174584,
+          "p99": 3726625
+        },
+        "streams": 4,
+        "write_spread_ns": {
+          "count": 200,
+          "max": 2623417,
+          "p50": 707250,
+          "p95": 1589917,
+          "p99": 2224250
+        },
+        "write_within_5ms_chunks": 200
+      },
+      "ordinary_decode": {
+        "commands": 252,
+        "decode_covered_queue_ns": {
+          "count": 252,
+          "max": 68232625,
+          "p50": 14375334,
+          "p95": 54180209,
+          "p99": 59572417
+        },
+        "decode_share_of_summed_queue": 0.9984136896281401,
+        "execution_ns": {
+          "count": 252,
+          "max": 34352333,
+          "p50": 15120833,
+          "p95": 27385333,
+          "p99": 31793750
+        },
+        "natural_candidate_size_counts": {
+          "1": 188,
+          "2": 46,
+          "3": 18
+        },
+        "queue_ns": {
+          "count": 252,
+          "max": 68271333,
+          "p50": 14380375,
+          "p95": 54228541,
+          "p99": 59634334
+        }
+      },
+      "phase": "probe",
+      "submission_windows_ns": {
+        "1000000": {
+          "near_peer": {
+            "commands": 175,
+            "decode_covered_queue_ns": {
+              "count": 175,
+              "max": 68232625,
+              "p50": 15897541,
+              "p95": 56199500,
+              "p99": 63949876
+            },
+            "decode_share_of_summed_queue": 0.9985192349233794,
+            "execution_ns": {
+              "count": 175,
+              "max": 34352333,
+              "p50": 15263500,
+              "p95": 26846416,
+              "p99": 31793750
+            },
+            "natural_candidate_size_counts": {
+              "1": 111,
+              "2": 46,
+              "3": 18
+            },
+            "queue_ns": {
+              "count": 175,
+              "max": 68271333,
+              "p50": 15912208,
+              "p95": 56223833,
+              "p99": 64047209
+            }
+          },
+          "no_near_peer": {
+            "commands": 77,
+            "decode_covered_queue_ns": {
+              "count": 77,
+              "max": 39249417,
+              "p50": 12008459,
+              "p95": 29992292,
+              "p99": 39249417
+            },
+            "decode_share_of_summed_queue": 0.9979247231137788,
+            "execution_ns": {
+              "count": 77,
+              "max": 32370875,
+              "p50": 14286916,
+              "p95": 28671416,
+              "p99": 32370875
+            },
+            "natural_candidate_size_counts": {
+              "1": 77
+            },
+            "queue_ns": {
+              "count": 77,
+              "max": 39276250,
+              "p50": 12017042,
+              "p95": 30011250,
+              "p99": 39276250
+            }
+          }
+        },
+        "10000000": {
+          "near_peer": {
+            "commands": 175,
+            "decode_covered_queue_ns": {
+              "count": 175,
+              "max": 68232625,
+              "p50": 15897541,
+              "p95": 56199500,
+              "p99": 63949876
+            },
+            "decode_share_of_summed_queue": 0.9985192349233794,
+            "execution_ns": {
+              "count": 175,
+              "max": 34352333,
+              "p50": 15263500,
+              "p95": 26846416,
+              "p99": 31793750
+            },
+            "natural_candidate_size_counts": {
+              "1": 111,
+              "2": 46,
+              "3": 18
+            },
+            "queue_ns": {
+              "count": 175,
+              "max": 68271333,
+              "p50": 15912208,
+              "p95": 56223833,
+              "p99": 64047209
+            }
+          },
+          "no_near_peer": {
+            "commands": 77,
+            "decode_covered_queue_ns": {
+              "count": 77,
+              "max": 39249417,
+              "p50": 12008459,
+              "p95": 29992292,
+              "p99": 39249417
+            },
+            "decode_share_of_summed_queue": 0.9979247231137788,
+            "execution_ns": {
+              "count": 77,
+              "max": 32370875,
+              "p50": 14286916,
+              "p95": 28671416,
+              "p99": 32370875
+            },
+            "natural_candidate_size_counts": {
+              "1": 77
+            },
+            "queue_ns": {
+              "count": 77,
+              "max": 39276250,
+              "p50": 12017042,
+              "p95": 30011250,
+              "p99": 39276250
+            }
+          }
+        },
+        "5000000": {
+          "near_peer": {
+            "commands": 175,
+            "decode_covered_queue_ns": {
+              "count": 175,
+              "max": 68232625,
+              "p50": 15897541,
+              "p95": 56199500,
+              "p99": 63949876
+            },
+            "decode_share_of_summed_queue": 0.9985192349233794,
+            "execution_ns": {
+              "count": 175,
+              "max": 34352333,
+              "p50": 15263500,
+              "p95": 26846416,
+              "p99": 31793750
+            },
+            "natural_candidate_size_counts": {
+              "1": 111,
+              "2": 46,
+              "3": 18
+            },
+            "queue_ns": {
+              "count": 175,
+              "max": 68271333,
+              "p50": 15912208,
+              "p95": 56223833,
+              "p99": 64047209
+            }
+          },
+          "no_near_peer": {
+            "commands": 77,
+            "decode_covered_queue_ns": {
+              "count": 77,
+              "max": 39249417,
+              "p50": 12008459,
+              "p95": 29992292,
+              "p99": 39249417
+            },
+            "decode_share_of_summed_queue": 0.9979247231137788,
+            "execution_ns": {
+              "count": 77,
+              "max": 32370875,
+              "p50": 14286916,
+              "p95": 28671416,
+              "p99": 32370875
+            },
+            "natural_candidate_size_counts": {
+              "1": 77
+            },
+            "queue_ns": {
+              "count": 77,
+              "max": 39276250,
+              "p50": 12017042,
+              "p95": 30011250,
+              "p99": 39276250
+            }
+          }
+        }
+      },
+      "worker": 0
+    },
+    {
+      "flush_decode": {
+        "commands": 8,
+        "decode_covered_queue_ns": {
+          "count": 8,
+          "max": 22935375,
+          "p50": 11749750,
+          "p95": 22935375,
+          "p99": 22935375
+        },
+        "decode_share_of_summed_queue": 0.9971096160901842,
+        "execution_ns": {
+          "count": 8,
+          "max": 11820625,
+          "p50": 11393125,
+          "p95": 11820625,
+          "p99": 11820625
+        },
+        "natural_candidate_size_counts": {
+          "1": 4,
+          "2": 4
+        },
+        "queue_ns": {
+          "count": 8,
+          "max": 22950042,
+          "p50": 11762333,
+          "p95": 22950042,
+          "p99": 22950042
+        }
+      },
+      "inputs": {
+        "chunks": 200,
+        "recv_return_spread_ns": {
+          "count": 200,
+          "max": 7938125,
+          "p50": 563042,
+          "p95": 1972083,
+          "p99": 6654959
+        },
+        "streams": 4,
+        "write_spread_ns": {
+          "count": 200,
+          "max": 2791458,
+          "p50": 581792,
+          "p95": 1437375,
+          "p99": 1678125
+        },
+        "write_within_5ms_chunks": 200
+      },
+      "ordinary_decode": {
+        "commands": 252,
+        "decode_covered_queue_ns": {
+          "count": 252,
+          "max": 68560375,
+          "p50": 12934167,
+          "p95": 42276833,
+          "p99": 56174707
+        },
+        "decode_share_of_summed_queue": 0.9960897221339259,
+        "execution_ns": {
+          "count": 252,
+          "max": 35450958,
+          "p50": 14804500,
+          "p95": 27868375,
+          "p99": 31714167
+        },
+        "natural_candidate_size_counts": {
+          "1": 203,
+          "2": 43,
+          "3": 6
+        },
+        "queue_ns": {
+          "count": 252,
+          "max": 68606917,
+          "p50": 12963000,
+          "p95": 42296750,
+          "p99": 56213625
+        }
+      },
+      "phase": "probe",
+      "submission_windows_ns": {
+        "1000000": {
+          "near_peer": {
+            "commands": 156,
+            "decode_covered_queue_ns": {
+              "count": 156,
+              "max": 68560375,
+              "p50": 15323000,
+              "p95": 47246584,
+              "p99": 59404668
+            },
+            "decode_share_of_summed_queue": 0.9967675253377345,
+            "execution_ns": {
+              "count": 156,
+              "max": 35450958,
+              "p50": 15266834,
+              "p95": 26702625,
+              "p99": 32333459
+            },
+            "natural_candidate_size_counts": {
+              "1": 107,
+              "2": 43,
+              "3": 6
+            },
+            "queue_ns": {
+              "count": 156,
+              "max": 68606917,
+              "p50": 15332167,
+              "p95": 47275875,
+              "p99": 59452167
+            }
+          },
+          "no_near_peer": {
+            "commands": 96,
+            "decode_covered_queue_ns": {
+              "count": 96,
+              "max": 36169417,
+              "p50": 9037459,
+              "p95": 29447708,
+              "p99": 36169417
+            },
+            "decode_share_of_summed_queue": 0.994123111978361,
+            "execution_ns": {
+              "count": 96,
+              "max": 31174792,
+              "p50": 14296833,
+              "p95": 28814000,
+              "p99": 31174792
+            },
+            "natural_candidate_size_counts": {
+              "1": 96
+            },
+            "queue_ns": {
+              "count": 96,
+              "max": 36211750,
+              "p50": 9045125,
+              "p95": 29468750,
+              "p99": 36211750
+            }
+          }
+        },
+        "10000000": {
+          "near_peer": {
+            "commands": 160,
+            "decode_covered_queue_ns": {
+              "count": 160,
+              "max": 68560375,
+              "p50": 15274625,
+              "p95": 47098542,
+              "p99": 59404668
+            },
+            "decode_share_of_summed_queue": 0.9967970460168002,
+            "execution_ns": {
+              "count": 160,
+              "max": 35450958,
+              "p50": 15266834,
+              "p95": 26702625,
+              "p99": 32333459
+            },
+            "natural_candidate_size_counts": {
+              "1": 111,
+              "2": 43,
+              "3": 6
+            },
+            "queue_ns": {
+              "count": 160,
+              "max": 68606917,
+              "p50": 15283125,
+              "p95": 47138667,
+              "p99": 59452167
+            }
+          },
+          "no_near_peer": {
+            "commands": 92,
+            "decode_covered_queue_ns": {
+              "count": 92,
+              "max": 36169417,
+              "p50": 10145125,
+              "p95": 29447708,
+              "p99": 36169417
+            },
+            "decode_share_of_summed_queue": 0.9939203961239861,
+            "execution_ns": {
+              "count": 92,
+              "max": 31174792,
+              "p50": 14296833,
+              "p95": 28217125,
+              "p99": 31174792
+            },
+            "natural_candidate_size_counts": {
+              "1": 92
+            },
+            "queue_ns": {
+              "count": 92,
+              "max": 36211750,
+              "p50": 10153834,
+              "p95": 29468750,
+              "p99": 36211750
+            }
+          }
+        },
+        "5000000": {
+          "near_peer": {
+            "commands": 160,
+            "decode_covered_queue_ns": {
+              "count": 160,
+              "max": 68560375,
+              "p50": 15274625,
+              "p95": 47098542,
+              "p99": 59404668
+            },
+            "decode_share_of_summed_queue": 0.9967970460168002,
+            "execution_ns": {
+              "count": 160,
+              "max": 35450958,
+              "p50": 15266834,
+              "p95": 26702625,
+              "p99": 32333459
+            },
+            "natural_candidate_size_counts": {
+              "1": 111,
+              "2": 43,
+              "3": 6
+            },
+            "queue_ns": {
+              "count": 160,
+              "max": 68606917,
+              "p50": 15283125,
+              "p95": 47138667,
+              "p99": 59452167
+            }
+          },
+          "no_near_peer": {
+            "commands": 92,
+            "decode_covered_queue_ns": {
+              "count": 92,
+              "max": 36169417,
+              "p50": 10145125,
+              "p95": 29447708,
+              "p99": 36169417
+            },
+            "decode_share_of_summed_queue": 0.9939203961239861,
+            "execution_ns": {
+              "count": 92,
+              "max": 31174792,
+              "p50": 14296833,
+              "p95": 28217125,
+              "p99": 31174792
+            },
+            "natural_candidate_size_counts": {
+              "1": 92
+            },
+            "queue_ns": {
+              "count": 92,
+              "max": 36211750,
+              "p50": 10153834,
+              "p95": 29468750,
+              "p99": 36211750
+            }
+          }
+        }
+      },
+      "worker": 1
+    },
+    {
+      "flush_decode": {
+        "commands": 16,
+        "decode_covered_queue_ns": {
+          "count": 16,
+          "max": 24975500,
+          "p50": 11526375,
+          "p95": 24975500,
+          "p99": 24975500
+        },
+        "decode_share_of_summed_queue": 0.9923651491243424,
+        "execution_ns": {
+          "count": 16,
+          "max": 12943417,
+          "p50": 11356083,
+          "p95": 12943417,
+          "p99": 12943417
+        },
+        "natural_candidate_size_counts": {
+          "1": 10,
+          "2": 6
+        },
+        "queue_ns": {
+          "count": 16,
+          "max": 24989583,
+          "p50": 11705916,
+          "p95": 24989583,
+          "p99": 24989583
+        }
+      },
+      "ordinary_decode": {
+        "commands": 504,
+        "decode_covered_queue_ns": {
+          "count": 504,
+          "max": 57819708,
+          "p50": 13337584,
+          "p95": 38877583,
+          "p99": 54245042
+        },
+        "decode_share_of_summed_queue": 0.9982229292507481,
+        "execution_ns": {
+          "count": 504,
+          "max": 37781583,
+          "p50": 14627625,
+          "p95": 26801000,
+          "p99": 27756792
+        },
+        "natural_candidate_size_counts": {
+          "1": 408,
+          "2": 84,
+          "3": 12
+        },
+        "queue_ns": {
+          "count": 504,
+          "max": 57858375,
+          "p50": 13351959,
+          "p95": 38899041,
+          "p99": 54276167
+        }
+      },
+      "phase": "resume",
+      "submission_windows_ns": {
+        "1000000": {
+          "near_peer": {
+            "commands": 311,
+            "decode_covered_queue_ns": {
+              "count": 311,
+              "max": 57819708,
+              "p50": 15547959,
+              "p95": 41663792,
+              "p99": 54665708
+            },
+            "decode_share_of_summed_queue": 0.9982831796397637,
+            "execution_ns": {
+              "count": 311,
+              "max": 32206041,
+              "p50": 14571250,
+              "p95": 25117667,
+              "p99": 26348583
+            },
+            "natural_candidate_size_counts": {
+              "1": 215,
+              "2": 84,
+              "3": 12
+            },
+            "queue_ns": {
+              "count": 311,
+              "max": 57858375,
+              "p50": 15561834,
+              "p95": 41691125,
+              "p99": 54692875
+            }
+          },
+          "no_near_peer": {
+            "commands": 193,
+            "decode_covered_queue_ns": {
+              "count": 193,
+              "max": 32149416,
+              "p50": 0,
+              "p95": 29247875,
+              "p99": 31000208
+            },
+            "decode_share_of_summed_queue": 0.9980397196474988,
+            "execution_ns": {
+              "count": 193,
+              "max": 37781583,
+              "p50": 15106750,
+              "p95": 27491208,
+              "p99": 28929958
+            },
+            "natural_candidate_size_counts": {
+              "1": 193
+            },
+            "queue_ns": {
+              "count": 193,
+              "max": 32194916,
+              "p50": 1458,
+              "p95": 29262750,
+              "p99": 31016916
+            }
+          }
+        },
+        "10000000": {
+          "near_peer": {
+            "commands": 320,
+            "decode_covered_queue_ns": {
+              "count": 320,
+              "max": 57819708,
+              "p50": 15475000,
+              "p95": 41646541,
+              "p99": 54665708
+            },
+            "decode_share_of_summed_queue": 0.9982843510496853,
+            "execution_ns": {
+              "count": 320,
+              "max": 32206041,
+              "p50": 14617125,
+              "p95": 25330083,
+              "p99": 26801000
+            },
+            "natural_candidate_size_counts": {
+              "1": 224,
+              "2": 84,
+              "3": 12
+            },
+            "queue_ns": {
+              "count": 320,
+              "max": 57858375,
+              "p50": 15497792,
+              "p95": 41690084,
+              "p99": 54692875
+            }
+          },
+          "no_near_peer": {
+            "commands": 184,
+            "decode_covered_queue_ns": {
+              "count": 184,
+              "max": 32149416,
+              "p50": 0,
+              "p95": 29247875,
+              "p99": 31000208
+            },
+            "decode_share_of_summed_queue": 0.9980201234777414,
+            "execution_ns": {
+              "count": 184,
+              "max": 37781583,
+              "p50": 14800500,
+              "p95": 27491208,
+              "p99": 28929958
+            },
+            "natural_candidate_size_counts": {
+              "1": 184
+            },
+            "queue_ns": {
+              "count": 184,
+              "max": 32194916,
+              "p50": 1416,
+              "p95": 29262750,
+              "p99": 31016916
+            }
+          }
+        },
+        "5000000": {
+          "near_peer": {
+            "commands": 318,
+            "decode_covered_queue_ns": {
+              "count": 318,
+              "max": 57819708,
+              "p50": 15532334,
+              "p95": 41663792,
+              "p99": 54665708
+            },
+            "decode_share_of_summed_queue": 0.9982819660767992,
+            "execution_ns": {
+              "count": 318,
+              "max": 32206041,
+              "p50": 14627625,
+              "p95": 25465250,
+              "p99": 26801000
+            },
+            "natural_candidate_size_counts": {
+              "1": 222,
+              "2": 84,
+              "3": 12
+            },
+            "queue_ns": {
+              "count": 318,
+              "max": 57858375,
+              "p50": 15557375,
+              "p95": 41691125,
+              "p99": 54692875
+            }
+          },
+          "no_near_peer": {
+            "commands": 186,
+            "decode_covered_queue_ns": {
+              "count": 186,
+              "max": 32149416,
+              "p50": 0,
+              "p95": 29247875,
+              "p99": 31000208
+            },
+            "decode_share_of_summed_queue": 0.9980315185857145,
+            "execution_ns": {
+              "count": 186,
+              "max": 37781583,
+              "p50": 14587958,
+              "p95": 27491208,
+              "p99": 28929958
+            },
+            "natural_candidate_size_counts": {
+              "1": 186
+            },
+            "queue_ns": {
+              "count": 186,
+              "max": 32194916,
+              "p50": 1458,
+              "p95": 29262750,
+              "p99": 31016916
+            }
+          }
+        }
+      },
+      "worker": 0
+    },
+    {
+      "flush_decode": {
+        "commands": 16,
+        "decode_covered_queue_ns": {
+          "count": 16,
+          "max": 23158291,
+          "p50": 10441875,
+          "p95": 23158291,
+          "p99": 23158291
+        },
+        "decode_share_of_summed_queue": 0.9859899641280965,
+        "execution_ns": {
+          "count": 16,
+          "max": 12031834,
+          "p50": 11104875,
+          "p95": 12031834,
+          "p99": 12031834
+        },
+        "natural_candidate_size_counts": {
+          "1": 11,
+          "2": 5
+        },
+        "queue_ns": {
+          "count": 16,
+          "max": 23176541,
+          "p50": 10454500,
+          "p95": 23176541,
+          "p99": 23176541
+        }
+      },
+      "ordinary_decode": {
+        "commands": 504,
+        "decode_covered_queue_ns": {
+          "count": 504,
+          "max": 43020375,
+          "p50": 0,
+          "p95": 27623875,
+          "p99": 40736208
+        },
+        "decode_share_of_summed_queue": 0.9956409640368203,
+        "execution_ns": {
+          "count": 504,
+          "max": 46581167,
+          "p50": 14523458,
+          "p95": 27559458,
+          "p99": 28574750
+        },
+        "natural_candidate_size_counts": {
+          "1": 442,
+          "2": 62
+        },
+        "queue_ns": {
+          "count": 504,
+          "max": 43070959,
+          "p50": 105625,
+          "p95": 27939333,
+          "p99": 40823708
+        }
+      },
+      "phase": "resume",
+      "submission_windows_ns": {
+        "1000000": {
+          "near_peer": {
+            "commands": 262,
+            "decode_covered_queue_ns": {
+              "count": 262,
+              "max": 43020375,
+              "p50": 13867125,
+              "p95": 29616250,
+              "p99": 41834792
+            },
+            "decode_share_of_summed_queue": 0.9962061886941052,
+            "execution_ns": {
+              "count": 262,
+              "max": 37615875,
+              "p50": 15098625,
+              "p95": 26779166,
+              "p99": 28373375
+            },
+            "natural_candidate_size_counts": {
+              "1": 202,
+              "2": 60
+            },
+            "queue_ns": {
+              "count": 262,
+              "max": 43070959,
+              "p50": 13894958,
+              "p95": 29635334,
+              "p99": 41854542
+            }
+          },
+          "no_near_peer": {
+            "commands": 242,
+            "decode_covered_queue_ns": {
+              "count": 242,
+              "max": 37604625,
+              "p50": 0,
+              "p95": 16496292,
+              "p99": 28831792
+            },
+            "decode_share_of_summed_queue": 0.9944522913529117,
+            "execution_ns": {
+              "count": 242,
+              "max": 46581167,
+              "p50": 13751959,
+              "p95": 27763000,
+              "p99": 28901375
+            },
+            "natural_candidate_size_counts": {
+              "1": 240,
+              "2": 2
+            },
+            "queue_ns": {
+              "count": 242,
+              "max": 37632208,
+              "p50": 1542,
+              "p95": 16581375,
+              "p99": 28880709
+            }
+          }
+        },
+        "10000000": {
+          "near_peer": {
+            "commands": 269,
+            "decode_covered_queue_ns": {
+              "count": 269,
+              "max": 43020375,
+              "p50": 13742667,
+              "p95": 29616250,
+              "p99": 41834792
+            },
+            "decode_share_of_summed_queue": 0.9961376305870121,
+            "execution_ns": {
+              "count": 269,
+              "max": 37615875,
+              "p50": 15100875,
+              "p95": 26779166,
+              "p99": 28373375
+            },
+            "natural_candidate_size_counts": {
+              "1": 207,
+              "2": 62
+            },
+            "queue_ns": {
+              "count": 269,
+              "max": 43070959,
+              "p50": 13758000,
+              "p95": 29635334,
+              "p99": 41854542
+            }
+          },
+          "no_near_peer": {
+            "commands": 235,
+            "decode_covered_queue_ns": {
+              "count": 235,
+              "max": 37604625,
+              "p50": 0,
+              "p95": 16317458,
+              "p99": 28831792
+            },
+            "decode_share_of_summed_queue": 0.9945136088438619,
+            "execution_ns": {
+              "count": 235,
+              "max": 46581167,
+              "p50": 13751959,
+              "p95": 27769958,
+              "p99": 28901375
+            },
+            "natural_candidate_size_counts": {
+              "1": 235
+            },
+            "queue_ns": {
+              "count": 235,
+              "max": 37632208,
+              "p50": 1500,
+              "p95": 16400500,
+              "p99": 28880709
+            }
+          }
+        },
+        "5000000": {
+          "near_peer": {
+            "commands": 268,
+            "decode_covered_queue_ns": {
+              "count": 268,
+              "max": 43020375,
+              "p50": 13742667,
+              "p95": 29616250,
+              "p99": 41834792
+            },
+            "decode_share_of_summed_queue": 0.99612602281845,
+            "execution_ns": {
+              "count": 268,
+              "max": 37615875,
+              "p50": 15100875,
+              "p95": 26779166,
+              "p99": 28373375
+            },
+            "natural_candidate_size_counts": {
+              "1": 206,
+              "2": 62
+            },
+            "queue_ns": {
+              "count": 268,
+              "max": 43070959,
+              "p50": 13758000,
+              "p95": 29635334,
+              "p99": 41854542
+            }
+          },
+          "no_near_peer": {
+            "commands": 236,
+            "decode_covered_queue_ns": {
+              "count": 236,
+              "max": 37604625,
+              "p50": 0,
+              "p95": 16317458,
+              "p99": 28831792
+            },
+            "decode_share_of_summed_queue": 0.9945540893002315,
+            "execution_ns": {
+              "count": 236,
+              "max": 46581167,
+              "p50": 13679791,
+              "p95": 27769958,
+              "p99": 28901375
+            },
+            "natural_candidate_size_counts": {
+              "1": 236
+            },
+            "queue_ns": {
+              "count": 236,
+              "max": 37632208,
+              "p50": 1500,
+              "p95": 16400500,
+              "p99": 28880709
+            }
+          }
+        }
+      },
+      "worker": 1
+    },
+    {
+      "flush_decode": {
+        "commands": 16,
+        "decode_covered_queue_ns": {
+          "count": 16,
+          "max": 23651874,
+          "p50": 10658417,
+          "p95": 23651874,
+          "p99": 23651874
+        },
+        "decode_share_of_summed_queue": 0.9975211798961835,
+        "execution_ns": {
+          "count": 16,
+          "max": 12158375,
+          "p50": 10622000,
+          "p95": 12158375,
+          "p99": 12158375
+        },
+        "natural_candidate_size_counts": {
+          "1": 10,
+          "2": 6
+        },
+        "queue_ns": {
+          "count": 16,
+          "max": 23662583,
+          "p50": 10665542,
+          "p95": 23662583,
+          "p99": 23662583
+        }
+      },
+      "ordinary_decode": {
+        "commands": 504,
+        "decode_covered_queue_ns": {
+          "count": 504,
+          "max": 54969583,
+          "p50": 12239958,
+          "p95": 28935250,
+          "p99": 40383666
+        },
+        "decode_share_of_summed_queue": 0.9971450837200994,
+        "execution_ns": {
+          "count": 504,
+          "max": 28376833,
+          "p50": 13873666,
+          "p95": 25837667,
+          "p99": 26978584
+        },
+        "natural_candidate_size_counts": {
+          "1": 433,
+          "2": 69,
+          "3": 2
+        },
+        "queue_ns": {
+          "count": 504,
+          "max": 55026959,
+          "p50": 12246583,
+          "p95": 28959833,
+          "p99": 40433417
+        }
+      },
+      "phase": "stop",
+      "submission_windows_ns": {
+        "1000000": {
+          "near_peer": {
+            "commands": 282,
+            "decode_covered_queue_ns": {
+              "count": 282,
+              "max": 54969583,
+              "p50": 14340334,
+              "p95": 30448124,
+              "p99": 41737250
+            },
+            "decode_share_of_summed_queue": 0.9973081871424686,
+            "execution_ns": {
+              "count": 282,
+              "max": 27748459,
+              "p50": 14486625,
+              "p95": 24135625,
+              "p99": 25821250
+            },
+            "natural_candidate_size_counts": {
+              "1": 211,
+              "2": 69,
+              "3": 2
+            },
+            "queue_ns": {
+              "count": 282,
+              "max": 55026959,
+              "p50": 14360209,
+              "p95": 30478875,
+              "p99": 41755792
+            }
+          },
+          "no_near_peer": {
+            "commands": 222,
+            "decode_covered_queue_ns": {
+              "count": 222,
+              "max": 30944833,
+              "p50": 0,
+              "p95": 16247959,
+              "p99": 29635167
+            },
+            "decode_share_of_summed_queue": 0.9968191090459891,
+            "execution_ns": {
+              "count": 222,
+              "max": 28376833,
+              "p50": 12548458,
+              "p95": 26524084,
+              "p99": 27355000
+            },
+            "natural_candidate_size_counts": {
+              "1": 222
+            },
+            "queue_ns": {
+              "count": 222,
+              "max": 30959541,
+              "p50": 45167,
+              "p95": 16381791,
+              "p99": 29649042
+            }
+          }
+        },
+        "10000000": {
+          "near_peer": {
+            "commands": 286,
+            "decode_covered_queue_ns": {
+              "count": 286,
+              "max": 54969583,
+              "p50": 14340334,
+              "p95": 30448124,
+              "p99": 41737250
+            },
+            "decode_share_of_summed_queue": 0.9973254452378784,
+            "execution_ns": {
+              "count": 286,
+              "max": 27748459,
+              "p50": 14529167,
+              "p95": 24183125,
+              "p99": 25980583
+            },
+            "natural_candidate_size_counts": {
+              "1": 215,
+              "2": 69,
+              "3": 2
+            },
+            "queue_ns": {
+              "count": 286,
+              "max": 55026959,
+              "p50": 14360209,
+              "p95": 30478875,
+              "p99": 41755792
+            }
+          },
+          "no_near_peer": {
+            "commands": 218,
+            "decode_covered_queue_ns": {
+              "count": 218,
+              "max": 30944833,
+              "p50": 0,
+              "p95": 16150667,
+              "p99": 29635167
+            },
+            "decode_share_of_summed_queue": 0.9967694732968577,
+            "execution_ns": {
+              "count": 218,
+              "max": 28376833,
+              "p50": 12472000,
+              "p95": 26535958,
+              "p99": 27355000
+            },
+            "natural_candidate_size_counts": {
+              "1": 218
+            },
+            "queue_ns": {
+              "count": 218,
+              "max": 30959541,
+              "p50": 45167,
+              "p95": 16172792,
+              "p99": 29649042
+            }
+          }
+        },
+        "5000000": {
+          "near_peer": {
+            "commands": 284,
+            "decode_covered_queue_ns": {
+              "count": 284,
+              "max": 54969583,
+              "p50": 14340334,
+              "p95": 30448124,
+              "p99": 41737250
+            },
+            "decode_share_of_summed_queue": 0.9973153279320527,
+            "execution_ns": {
+              "count": 284,
+              "max": 27748459,
+              "p50": 14520667,
+              "p95": 24183125,
+              "p99": 25980583
+            },
+            "natural_candidate_size_counts": {
+              "1": 213,
+              "2": 69,
+              "3": 2
+            },
+            "queue_ns": {
+              "count": 284,
+              "max": 55026959,
+              "p50": 14360209,
+              "p95": 30478875,
+              "p99": 41755792
+            }
+          },
+          "no_near_peer": {
+            "commands": 220,
+            "decode_covered_queue_ns": {
+              "count": 220,
+              "max": 30944833,
+              "p50": 0,
+              "p95": 16150667,
+              "p99": 29635167
+            },
+            "decode_share_of_summed_queue": 0.9967967583886688,
+            "execution_ns": {
+              "count": 220,
+              "max": 28376833,
+              "p50": 12536709,
+              "p95": 26524084,
+              "p99": 27355000
+            },
+            "natural_candidate_size_counts": {
+              "1": 220
+            },
+            "queue_ns": {
+              "count": 220,
+              "max": 30959541,
+              "p50": 45167,
+              "p95": 16172792,
+              "p99": 29649042
+            }
+          }
+        }
+      },
+      "worker": 0
+    },
+    {
+      "flush_decode": {
+        "commands": 14,
+        "decode_covered_queue_ns": {
+          "count": 14,
+          "max": 12700209,
+          "p50": 9908625,
+          "p95": 12700209,
+          "p99": 12700209
+        },
+        "decode_share_of_summed_queue": 0.9880784319626804,
+        "execution_ns": {
+          "count": 14,
+          "max": 15160334,
+          "p50": 11652459,
+          "p95": 15160334,
+          "p99": 15160334
+        },
+        "natural_candidate_size_counts": {
+          "1": 14
+        },
+        "queue_ns": {
+          "count": 14,
+          "max": 12708375,
+          "p50": 9916916,
+          "p95": 12708375,
+          "p99": 12708375
+        }
+      },
+      "ordinary_decode": {
+        "commands": 457,
+        "decode_covered_queue_ns": {
+          "count": 457,
+          "max": 39926333,
+          "p50": 0,
+          "p95": 21111042,
+          "p99": 29819499
+        },
+        "decode_share_of_summed_queue": 0.9952491700198204,
+        "execution_ns": {
+          "count": 457,
+          "max": 29761333,
+          "p50": 15011583,
+          "p95": 26385250,
+          "p99": 27485166
+        },
+        "natural_candidate_size_counts": {
+          "1": 440,
+          "2": 17
+        },
+        "queue_ns": {
+          "count": 457,
+          "max": 39948875,
+          "p50": 625,
+          "p95": 21132417,
+          "p99": 29834416
+        }
+      },
+      "phase": "stop",
+      "submission_windows_ns": {
+        "1000000": {
+          "near_peer": {
+            "commands": 106,
+            "decode_covered_queue_ns": {
+              "count": 106,
+              "max": 39926333,
+              "p50": 14119875,
+              "p95": 29182458,
+              "p99": 30455000
+            },
+            "decode_share_of_summed_queue": 0.9974457217734218,
+            "execution_ns": {
+              "count": 106,
+              "max": 26994125,
+              "p50": 14480125,
+              "p95": 24662209,
+              "p99": 25967208
+            },
+            "natural_candidate_size_counts": {
+              "1": 89,
+              "2": 17
+            },
+            "queue_ns": {
+              "count": 106,
+              "max": 39948875,
+              "p50": 14204042,
+              "p95": 29200000,
+              "p99": 30473417
+            }
+          },
+          "no_near_peer": {
+            "commands": 351,
+            "decode_covered_queue_ns": {
+              "count": 351,
+              "max": 28069459,
+              "p50": 0,
+              "p95": 12949333,
+              "p99": 15846416
+            },
+            "decode_share_of_summed_queue": 0.9865259435141681,
+            "execution_ns": {
+              "count": 351,
+              "max": 29761333,
+              "p50": 15297542,
+              "p95": 26594166,
+              "p99": 28215667
+            },
+            "natural_candidate_size_counts": {
+              "1": 351
+            },
+            "queue_ns": {
+              "count": 351,
+              "max": 28089459,
+              "p50": 542,
+              "p95": 12977125,
+              "p99": 15882083
+            }
+          }
+        },
+        "10000000": {
+          "near_peer": {
+            "commands": 106,
+            "decode_covered_queue_ns": {
+              "count": 106,
+              "max": 39926333,
+              "p50": 14119875,
+              "p95": 29182458,
+              "p99": 30455000
+            },
+            "decode_share_of_summed_queue": 0.9974457217734218,
+            "execution_ns": {
+              "count": 106,
+              "max": 26994125,
+              "p50": 14480125,
+              "p95": 24662209,
+              "p99": 25967208
+            },
+            "natural_candidate_size_counts": {
+              "1": 89,
+              "2": 17
+            },
+            "queue_ns": {
+              "count": 106,
+              "max": 39948875,
+              "p50": 14204042,
+              "p95": 29200000,
+              "p99": 30473417
+            }
+          },
+          "no_near_peer": {
+            "commands": 351,
+            "decode_covered_queue_ns": {
+              "count": 351,
+              "max": 28069459,
+              "p50": 0,
+              "p95": 12949333,
+              "p99": 15846416
+            },
+            "decode_share_of_summed_queue": 0.9865259435141681,
+            "execution_ns": {
+              "count": 351,
+              "max": 29761333,
+              "p50": 15297542,
+              "p95": 26594166,
+              "p99": 28215667
+            },
+            "natural_candidate_size_counts": {
+              "1": 351
+            },
+            "queue_ns": {
+              "count": 351,
+              "max": 28089459,
+              "p50": 542,
+              "p95": 12977125,
+              "p99": 15882083
+            }
+          }
+        },
+        "5000000": {
+          "near_peer": {
+            "commands": 106,
+            "decode_covered_queue_ns": {
+              "count": 106,
+              "max": 39926333,
+              "p50": 14119875,
+              "p95": 29182458,
+              "p99": 30455000
+            },
+            "decode_share_of_summed_queue": 0.9974457217734218,
+            "execution_ns": {
+              "count": 106,
+              "max": 26994125,
+              "p50": 14480125,
+              "p95": 24662209,
+              "p99": 25967208
+            },
+            "natural_candidate_size_counts": {
+              "1": 89,
+              "2": 17
+            },
+            "queue_ns": {
+              "count": 106,
+              "max": 39948875,
+              "p50": 14204042,
+              "p95": 29200000,
+              "p99": 30473417
+            }
+          },
+          "no_near_peer": {
+            "commands": 351,
+            "decode_covered_queue_ns": {
+              "count": 351,
+              "max": 28069459,
+              "p50": 0,
+              "p95": 12949333,
+              "p99": 15846416
+            },
+            "decode_share_of_summed_queue": 0.9865259435141681,
+            "execution_ns": {
+              "count": 351,
+              "max": 29761333,
+              "p50": 15297542,
+              "p95": 26594166,
+              "p99": 28215667
+            },
+            "natural_candidate_size_counts": {
+              "1": 351
+            },
+            "queue_ns": {
+              "count": 351,
+              "max": 28089459,
+              "p50": 542,
+              "p95": 12977125,
+              "p99": 15882083
+            }
+          }
+        }
+      },
+      "worker": 1
+    }
+  ],
+  "ordinary_results": 1344,
+  "result_queue_coverage": {
+    "decode_covered_ns": {
+      "count": 1344,
+      "max": 75750374,
+      "p50": 26568458,
+      "p95": 55711874,
+      "p99": 60133668
+    },
+    "other_covered_ns": {
+      "count": 1344,
+      "max": 2470625,
+      "p50": 149208,
+      "p95": 726083,
+      "p99": 1357459
+    },
+    "queue_ns": {
+      "count": 1344,
+      "max": 76017207,
+      "p50": 26952291,
+      "p95": 55947125,
+      "p99": 60932501
+    },
+    "uncovered_ns": {
+      "count": 1344,
+      "max": 277583,
+      "p50": 36667,
+      "p95": 95084,
+      "p99": 154583
+    }
+  },
+  "rpc_count": 41,
+  "scope": "Observed serial trajectory only. Pending snapshots overlap; no batching simulation, causal phase claim, CPU attribution, or repair of old failures.",
+  "slowest_ordinary_results": [
+    {
+      "case": "probe-002",
+      "command_ids": [
+        16383,
+        16389,
+        16392
+      ],
+      "decode_covered_ns": 75750374,
+      "end_offset": 556800,
+      "end_to_end_ns": 89602459,
+      "execution_ns": 12060542,
+      "other_covered_ns": 238792,
+      "phase": "probe",
+      "queue_ns": 76017207,
+      "seq": 23,
+      "uncovered_ns": 28041,
+      "worker": 1
+    },
+    {
+      "case": "probe-004",
+      "command_ids": [
+        15140,
+        15146,
+        15151
+      ],
+      "decode_covered_ns": 68560375,
+      "end_offset": 179200,
+      "end_to_end_ns": 86937833,
+      "execution_ns": 16628334,
+      "other_covered_ns": 839293,
+      "phase": "probe",
+      "queue_ns": 69551959,
+      "seq": 7,
+      "uncovered_ns": 152291,
+      "worker": 1
+    },
+    {
+      "case": "resume-004",
+      "command_ids": [
+        13236,
+        13241,
+        13246
+      ],
+      "decode_covered_ns": 43625584,
+      "end_offset": 889600,
+      "end_to_end_ns": 83991500,
+      "execution_ns": 37908584,
+      "other_covered_ns": 165374,
+      "phase": "resume",
+      "queue_ns": 43861501,
+      "seq": 36,
+      "uncovered_ns": 70543,
+      "worker": 1
+    },
+    {
+      "case": "probe-004",
+      "command_ids": [
+        16384,
+        16387,
+        16391
+      ],
+      "decode_covered_ns": 58138375,
+      "end_offset": 556800,
+      "end_to_end_ns": 82001167,
+      "execution_ns": 17664875,
+      "other_covered_ns": 170042,
+      "phase": "probe",
+      "queue_ns": 58342459,
+      "seq": 24,
+      "uncovered_ns": 34042,
+      "worker": 1
+    },
+    {
+      "case": "resume-001",
+      "command_ids": [
+        13575,
+        13579,
+        13585
+      ],
+      "decode_covered_ns": 66149001,
+      "end_offset": 870400,
+      "end_to_end_ns": 81175750,
+      "execution_ns": 12048750,
+      "other_covered_ns": 140583,
+      "phase": "resume",
+      "queue_ns": 66331376,
+      "seq": 40,
+      "uncovered_ns": 41792,
+      "worker": 0
+    },
+    {
+      "case": "probe-007",
+      "command_ids": [
+        16456,
+        16460,
+        16464
+      ],
+      "decode_covered_ns": 63797042,
+      "end_offset": 579200,
+      "end_to_end_ns": 80400834,
+      "execution_ns": 13757125,
+      "other_covered_ns": 336834,
+      "phase": "probe",
+      "queue_ns": 64202292,
+      "seq": 22,
+      "uncovered_ns": 68416,
+      "worker": 1
+    },
+    {
+      "case": "baseline-002",
+      "command_ids": [
+        2917,
+        2921,
+        2925
+      ],
+      "decode_covered_ns": 66944292,
+      "end_offset": 240000,
+      "end_to_end_ns": 80008084,
+      "execution_ns": 11720416,
+      "other_covered_ns": 57125,
+      "phase": "baseline",
+      "queue_ns": 67092042,
+      "seq": 10,
+      "uncovered_ns": 90625,
+      "worker": 0
+    },
+    {
+      "case": "probe-000",
+      "command_ids": [
+        16553,
+        16558,
+        16559
+      ],
+      "decode_covered_ns": 62652416,
+      "end_offset": 486400,
+      "end_to_end_ns": 79618875,
+      "execution_ns": 14909334,
+      "other_covered_ns": 163375,
+      "phase": "probe",
+      "queue_ns": 62888416,
+      "seq": 21,
+      "uncovered_ns": 72625,
+      "worker": 0
+    }
+  ],
+  "source_sha256": "fe3367445fd888f1e0549475ec02dfc7dcd97ccb145a9ef7de41bf83b7f7a4ba",
+  "unique_commands": 33799
+}

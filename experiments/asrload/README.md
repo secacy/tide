@@ -179,7 +179,7 @@ python3 experiments/asrload/isolation.py --model-dir /path/to/pinned/model \
   --output /tmp/tide-isolation-new
 ```
 
-客户端/Gateway/两Worker四进程，全程同一两模型，固定预热、正常基线、单场停止、单连接2秒断网恢复及新场probe。v2没有显式cancel消息，客户端停止后须观察10秒恢复保留，再核对本地/真实Worker空额并发起一次替代。断网目标恢复原RPC，其余7场不重连；目标自身的秒级迟到独立报告。
+客户端/Gateway/两Worker四进程，全程同一两模型，固定预热、正常基线、单场停止、单连接2秒断网恢复及新场probe。该冻结实验构建早于显式cancel，夹具采用客户端context停止后观察10秒恢复保留，再核对本地/真实Worker空额并发起一次替代；后续新增cancel不改变此历史测量。断网目标恢复原RPC，其余7场不重连；目标自身的秒级迟到独立报告。
 
 不同输入由固定PCM的0～8秒移位产生，各自独立参考；通过完整或连续前缀SHA逐场匹配RPC/Worker，不能用全局完成数替代隔离证明。健康流逐场/逐段及故障前后短窗口分别检验，实际恢复和名额复用时间单列。参见[预登记](../../docs/worklog/2026-11-27-multistream-isolation-design.md)。不修改产品协议、调度或名额默认值。
 
@@ -209,3 +209,15 @@ python3 experiments/asrload/gateway_command_link.py --model-dir /path/to/pinned/
 Worker本地队列/执行间隔与客户端整体间隔按同结果关联，剩余是传输/Gateway/接收调度的合计，不叫纯网关开销；Send可与接收重叠。只做一轮，未出现长尾也不能说旧失败已修复。条件和取舍见[预登记](../../docs/worklog/2026-11-28-gateway-command-link-design.md)。
 
 本轮全链路关联已完成：41个RPC、33,799命令、1,709条完整会话结果核对；正常普通partial P95=71.01ms、最大89.60ms。未复现旧118.86ms，不能声称已修复。当前样本的排队/执行分解、分类分布和独立复算见[报告](../../docs/experiments/results/gateway-command-link-2026-11-28/README.md)。
+
+## 离线相位与自然批机会
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 experiments/asrload/phase_alignment.py \
+  --archive docs/experiments/results/gateway-command-link-2026-11-28/collection.tar.xz \
+  --output /tmp/tide-phase-new
+```
+
+固定源SHA，先运行原归档的纯离线验证，再以同Worker公共epoch重建命令排队、执行区间覆盖及实际Decode开始时已经排队的其他Decode。客户端同块序号Write跨度单独计算；不跨进程直接相减，不把机会快照当批调度仿真。输出新目录及冻结analyzer，`--verify-output`可只读独立复算，均不启动ASR。
+
+一次离线分析已完成：正常baseline/probe的1,200组输入中99.08%在5ms内写出，但1,512次普通Decode开始时仅15.48%有其他已提交Decode候选。排队主要被其他流的Decode执行覆盖，仍不能确定调用内CPU或固定开销。详见[结果与解释边界](../../docs/experiments/results/phase-alignment-2026-11-28/README.md)及[分析前方案](../../docs/worklog/2026-11-28-phase-alignment-design.md)；下一项批接口隔离正确性探针，尚未改变产品调度。
