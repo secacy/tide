@@ -1,0 +1,980 @@
+[
+  {
+    "mode": "legacy-normal",
+    "passed": true,
+    "reasons": [],
+    "clients": [
+      {
+        "id": "victim",
+        "completed": true,
+        "updates": 46,
+        "finals": 2,
+        "response_seconds": {
+          "audio_partial": {
+            "count": 43,
+            "p50": 0.026921916,
+            "p95": 0.031126958,
+            "p99": 0.038161083,
+            "max": 0.038161083
+          },
+          "segment_final": {
+            "count": 1,
+            "p50": 0.066337166,
+            "p95": 0.066337166,
+            "p99": 0.066337166,
+            "max": 0.066337166
+          },
+          "input_end_partial": {
+            "count": 1,
+            "p50": 0.034937667,
+            "p95": 0.034937667,
+            "p99": 0.034937667,
+            "max": 0.034937667
+          },
+          "input_end_final": {
+            "count": 1,
+            "p50": 0.055134292,
+            "p95": 0.055134292,
+            "p99": 0.055134292,
+            "max": 0.055134292
+          }
+        },
+        "audio_window_seconds": {
+          "0": {
+            "count": 27,
+            "p50": 0.027040416,
+            "p95": 0.031126958,
+            "p99": 0.031583541,
+            "max": 0.031583541
+          },
+          "1": {
+            "count": 16,
+            "p50": 0.025714334,
+            "p95": 0.038161083,
+            "p99": 0.038161083,
+            "max": 0.038161083
+          }
+        },
+        "recovery_window_partial_seconds": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "max": null
+        },
+        "max_send_lag_seconds": 0.000977042,
+        "end_to_completed_seconds": 0.055149459
+      },
+      {
+        "id": "healthy",
+        "completed": true,
+        "updates": 45,
+        "finals": 2,
+        "response_seconds": {
+          "audio_partial": {
+            "count": 41,
+            "p50": 0.019520666,
+            "p95": 0.023924917,
+            "p99": 0.051011625,
+            "max": 0.051011625
+          },
+          "segment_partial": {
+            "count": 1,
+            "p50": 0.045964375,
+            "p95": 0.045964375,
+            "p99": 0.045964375,
+            "max": 0.045964375
+          },
+          "segment_final": {
+            "count": 1,
+            "p50": 0.060864083,
+            "p95": 0.060864083,
+            "p99": 0.060864083,
+            "max": 0.060864083
+          },
+          "input_end_partial": {
+            "count": 1,
+            "p50": 0.042287667,
+            "p95": 0.042287667,
+            "p99": 0.042287667,
+            "max": 0.042287667
+          },
+          "input_end_final": {
+            "count": 1,
+            "p50": 0.042295792,
+            "p95": 0.042295792,
+            "p99": 0.042295792,
+            "max": 0.042295792
+          }
+        },
+        "audio_window_seconds": {
+          "0": {
+            "count": 27,
+            "p50": 0.019400375,
+            "p95": 0.02364175,
+            "p99": 0.026239416,
+            "max": 0.026239416
+          },
+          "1": {
+            "count": 14,
+            "p50": 0.020546417,
+            "p95": 0.051011625,
+            "p99": 0.051011625,
+            "max": 0.051011625
+          }
+        },
+        "recovery_window_partial_seconds": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "max": null
+        },
+        "max_send_lag_seconds": 0.009012333,
+        "end_to_completed_seconds": 0.042306083
+      }
+    ],
+    "recovery": {},
+    "rpcs": [
+      {
+        "worker": 0,
+        "rpc": 1,
+        "base": 0,
+        "audio_bytes": 960000,
+        "updates": 46,
+        "fence_seconds": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "max": null
+        }
+      },
+      {
+        "worker": 1,
+        "rpc": 1,
+        "base": 0,
+        "audio_bytes": 960000,
+        "updates": 45,
+        "fence_seconds": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "max": null
+        }
+      }
+    ],
+    "peak_observed_replay_bytes": 0,
+    "execution_fence_seconds": {
+      "count": 0,
+      "p50": null,
+      "p95": null,
+      "p99": null,
+      "max": null
+    },
+    "fault_interrupted_fences": [],
+    "final": {
+      "gateway": {
+        "ActiveSessions": 0,
+        "MaxSessions": 4,
+        "Stopping": false
+      },
+      "failover": {
+        "Started": 0,
+        "Attempts": 0,
+        "CaughtUp": 0,
+        "StaleEvents": 0,
+        "ReplayBytes": 0,
+        "ActiveMigrations": 0
+      },
+      "leases": 4
+    },
+    "sampling": {
+      "rows": 125,
+      "max_gap_seconds": 0.25108975,
+      "max_span_seconds": 0.031944083,
+      "clock_drift_seconds": 0.000204041,
+      "valid": true,
+      "resources": {
+        "driver": {
+          "rss_peak_mib": 41.21875,
+          "cpu_core_equivalents": 0.041240178094377924,
+          "window_seconds": 31.001030041,
+          "goroutines_peak": 43.0
+        },
+        "gateway": {
+          "rss_peak_mib": 35.46875,
+          "cpu_core_equivalents": 0.026051521479508507,
+          "window_seconds": 31.001030041,
+          "goroutines_peak": 34.0
+        },
+        "source": {
+          "rss_peak_mib": 473.609375,
+          "cpu_core_equivalents": 0.26353663053114684,
+          "window_seconds": 31.001030041,
+          "goroutines_peak": 19.0
+        },
+        "target": {
+          "rss_peak_mib": 463.90625,
+          "cpu_core_equivalents": 0.22072205313663437,
+          "window_seconds": 31.001030041,
+          "goroutines_peak": 19.0
+        }
+      }
+    }
+  },
+  {
+    "mode": "replay-normal",
+    "passed": true,
+    "reasons": [],
+    "clients": [
+      {
+        "id": "victim",
+        "completed": true,
+        "updates": 46,
+        "finals": 2,
+        "response_seconds": {
+          "audio_partial": {
+            "count": 43,
+            "p50": 0.025641833,
+            "p95": 0.02859075,
+            "p99": 0.03143375,
+            "max": 0.03143375
+          },
+          "segment_final": {
+            "count": 1,
+            "p50": 0.062008666,
+            "p95": 0.062008666,
+            "p99": 0.062008666,
+            "max": 0.062008666
+          },
+          "input_end_partial": {
+            "count": 1,
+            "p50": 0.030293917,
+            "p95": 0.030293917,
+            "p99": 0.030293917,
+            "max": 0.030293917
+          },
+          "input_end_final": {
+            "count": 1,
+            "p50": 0.051830417,
+            "p95": 0.051830417,
+            "p99": 0.051830417,
+            "max": 0.051830417
+          }
+        },
+        "audio_window_seconds": {
+          "0": {
+            "count": 27,
+            "p50": 0.026235916,
+            "p95": 0.02976525,
+            "p99": 0.03143375,
+            "max": 0.03143375
+          },
+          "1": {
+            "count": 16,
+            "p50": 0.019153208,
+            "p95": 0.027014208,
+            "p99": 0.027014208,
+            "max": 0.027014208
+          }
+        },
+        "recovery_window_partial_seconds": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "max": null
+        },
+        "max_send_lag_seconds": 0.0164785,
+        "end_to_completed_seconds": 0.051840708
+      },
+      {
+        "id": "healthy",
+        "completed": true,
+        "updates": 45,
+        "finals": 2,
+        "response_seconds": {
+          "audio_partial": {
+            "count": 41,
+            "p50": 0.019912166,
+            "p95": 0.023299125,
+            "p99": 0.029402666,
+            "max": 0.029402666
+          },
+          "segment_partial": {
+            "count": 1,
+            "p50": 0.043957083,
+            "p95": 0.043957083,
+            "p99": 0.043957083,
+            "max": 0.043957083
+          },
+          "segment_final": {
+            "count": 1,
+            "p50": 0.060678458,
+            "p95": 0.060678458,
+            "p99": 0.060678458,
+            "max": 0.060678458
+          },
+          "input_end_partial": {
+            "count": 1,
+            "p50": 0.041658792,
+            "p95": 0.041658792,
+            "p99": 0.041658792,
+            "max": 0.041658792
+          },
+          "input_end_final": {
+            "count": 1,
+            "p50": 0.041667042,
+            "p95": 0.041667042,
+            "p99": 0.041667042,
+            "max": 0.041667042
+          }
+        },
+        "audio_window_seconds": {
+          "0": {
+            "count": 27,
+            "p50": 0.020484208,
+            "p95": 0.022398708,
+            "p99": 0.023299125,
+            "max": 0.023299125
+          },
+          "1": {
+            "count": 14,
+            "p50": 0.018760125,
+            "p95": 0.029402666,
+            "p99": 0.029402666,
+            "max": 0.029402666
+          }
+        },
+        "recovery_window_partial_seconds": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "max": null
+        },
+        "max_send_lag_seconds": 0.005857042,
+        "end_to_completed_seconds": 0.041679583
+      }
+    ],
+    "recovery": {},
+    "rpcs": [
+      {
+        "worker": 0,
+        "rpc": 1,
+        "base": 0,
+        "audio_bytes": 960000,
+        "updates": 46,
+        "fence_seconds": {
+          "count": 58,
+          "p50": 0.000344417,
+          "p95": 0.002178291,
+          "p99": 0.028121167,
+          "max": 0.028121167
+        }
+      },
+      {
+        "worker": 1,
+        "rpc": 1,
+        "base": 0,
+        "audio_bytes": 960000,
+        "updates": 45,
+        "fence_seconds": {
+          "count": 58,
+          "p50": 0.000380792,
+          "p95": 0.015970167,
+          "p99": 0.024814791,
+          "max": 0.024814791
+        }
+      }
+    ],
+    "peak_observed_replay_bytes": 1248000,
+    "execution_fence_seconds": {
+      "count": 116,
+      "p50": 0.000369875,
+      "p95": 0.002178291,
+      "p99": 0.024814791,
+      "max": 0.028121167
+    },
+    "fault_interrupted_fences": [],
+    "final": {
+      "gateway": {
+        "ActiveSessions": 0,
+        "MaxSessions": 4,
+        "Stopping": false
+      },
+      "failover": {
+        "Started": 0,
+        "Attempts": 0,
+        "CaughtUp": 0,
+        "StaleEvents": 0,
+        "ReplayBytes": 0,
+        "ActiveMigrations": 0
+      },
+      "leases": 4
+    },
+    "sampling": {
+      "rows": 125,
+      "max_gap_seconds": 0.264401292,
+      "max_span_seconds": 0.022161958,
+      "clock_drift_seconds": 0.000203667,
+      "valid": true,
+      "resources": {
+        "driver": {
+          "rss_peak_mib": 41.125,
+          "cpu_core_equivalents": 0.03843187336672456,
+          "window_seconds": 31.000778667,
+          "goroutines_peak": 43.0
+        },
+        "gateway": {
+          "rss_peak_mib": 40.375,
+          "cpu_core_equivalents": 0.029241878397234647,
+          "window_seconds": 31.000778667,
+          "goroutines_peak": 42.0
+        },
+        "source": {
+          "rss_peak_mib": 615.75,
+          "cpu_core_equivalents": 0.2454273514135664,
+          "window_seconds": 31.000778667,
+          "goroutines_peak": 19.0
+        },
+        "target": {
+          "rss_peak_mib": 524.28125,
+          "cpu_core_equivalents": 0.2167429428846095,
+          "window_seconds": 31.000778667,
+          "goroutines_peak": 19.0
+        }
+      }
+    }
+  },
+  {
+    "mode": "replay-kill",
+    "passed": true,
+    "reasons": [],
+    "clients": [
+      {
+        "id": "victim",
+        "completed": true,
+        "updates": 46,
+        "finals": 2,
+        "response_seconds": {
+          "audio_partial": {
+            "count": 43,
+            "p50": 0.02538375,
+            "p95": 0.030325042,
+            "p99": 0.033638,
+            "max": 0.033638
+          },
+          "segment_final": {
+            "count": 1,
+            "p50": 0.068828792,
+            "p95": 0.068828792,
+            "p99": 0.068828792,
+            "max": 0.068828792
+          },
+          "input_end_partial": {
+            "count": 1,
+            "p50": 0.031711958,
+            "p95": 0.031711958,
+            "p99": 0.031711958,
+            "max": 0.031711958
+          },
+          "input_end_final": {
+            "count": 1,
+            "p50": 0.053956666,
+            "p95": 0.053956666,
+            "p99": 0.053956666,
+            "max": 0.053956666
+          }
+        },
+        "audio_window_seconds": {
+          "0": {
+            "count": 27,
+            "p50": 0.025309208,
+            "p95": 0.030251666,
+            "p99": 0.030325042,
+            "max": 0.030325042
+          },
+          "1": {
+            "count": 16,
+            "p50": 0.025472875,
+            "p95": 0.033638,
+            "p99": 0.033638,
+            "max": 0.033638
+          }
+        },
+        "recovery_window_partial_seconds": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "max": null
+        },
+        "max_send_lag_seconds": 0.017157791,
+        "end_to_completed_seconds": 0.072578666
+      },
+      {
+        "id": "healthy",
+        "completed": true,
+        "updates": 45,
+        "finals": 2,
+        "response_seconds": {
+          "audio_partial": {
+            "count": 41,
+            "p50": 0.019776416,
+            "p95": 0.022851666,
+            "p99": 0.036505959,
+            "max": 0.036505959
+          },
+          "segment_partial": {
+            "count": 1,
+            "p50": 0.054601375,
+            "p95": 0.054601375,
+            "p99": 0.054601375,
+            "max": 0.054601375
+          },
+          "segment_final": {
+            "count": 1,
+            "p50": 0.072443584,
+            "p95": 0.072443584,
+            "p99": 0.072443584,
+            "max": 0.072443584
+          },
+          "input_end_partial": {
+            "count": 1,
+            "p50": 0.041724917,
+            "p95": 0.041724917,
+            "p99": 0.041724917,
+            "max": 0.041724917
+          },
+          "input_end_final": {
+            "count": 1,
+            "p50": 0.041735042,
+            "p95": 0.041735042,
+            "p99": 0.041735042,
+            "max": 0.041735042
+          }
+        },
+        "audio_window_seconds": {
+          "0": {
+            "count": 27,
+            "p50": 0.018816083,
+            "p95": 0.022851666,
+            "p99": 0.036505959,
+            "max": 0.036505959
+          },
+          "1": {
+            "count": 14,
+            "p50": 0.020568125,
+            "p95": 0.023313041,
+            "p99": 0.023313041,
+            "max": 0.023313041
+          }
+        },
+        "recovery_window_partial_seconds": {
+          "count": 1,
+          "p50": 0.01876275,
+          "p95": 0.01876275,
+          "p99": 0.01876275,
+          "max": 0.01876275
+        },
+        "max_send_lag_seconds": 0.0021,
+        "end_to_completed_seconds": 0.041739917
+      }
+    ],
+    "recovery": {
+      "detection_seconds_interval": [
+        0.010388417,
+        0.030351209
+      ],
+      "caught_up_seconds_interval": [
+        0.350527667,
+        0.370742167
+      ],
+      "catchup_after_detection_seconds_interval": [
+        0.320176458,
+        0.36035375000000003
+      ],
+      "new_effective_result_seconds_interval": [
+        0.889491292,
+        0.889519709
+      ],
+      "old_result_frontier": 272000,
+      "target_base": 0,
+      "target_total_audio_bytes": 960000,
+      "overlap_with_old_successful_sends_bytes": 272000,
+      "target_open_to_ready_seconds": 0.000521917
+    },
+    "rpcs": [
+      {
+        "worker": 0,
+        "rpc": 1,
+        "base": 0,
+        "audio_bytes": 272000,
+        "updates": 13,
+        "fence_seconds": {
+          "count": 16,
+          "p50": 0.000311083,
+          "p95": 0.000541166,
+          "p99": 0.000541166,
+          "max": 0.000541166
+        }
+      },
+      {
+        "worker": 1,
+        "rpc": 1,
+        "base": 0,
+        "audio_bytes": 960000,
+        "updates": 45,
+        "fence_seconds": {
+          "count": 58,
+          "p50": 0.000355209,
+          "p95": 0.000855542,
+          "p99": 0.002258583,
+          "max": 0.002258583
+        }
+      },
+      {
+        "worker": 1,
+        "rpc": 2,
+        "base": 0,
+        "audio_bytes": 960000,
+        "updates": 46,
+        "fence_seconds": {
+          "count": 43,
+          "p50": 0.000361292,
+          "p95": 0.010924708,
+          "p99": 0.198518292,
+          "max": 0.198518292
+        }
+      }
+    ],
+    "peak_observed_replay_bytes": 1248000,
+    "execution_fence_seconds": {
+      "count": 117,
+      "p50": 0.000354292,
+      "p95": 0.001278292,
+      "p99": 0.01759525,
+      "max": 0.198518292
+    },
+    "fault_interrupted_fences": [],
+    "final": {
+      "gateway": {
+        "ActiveSessions": 0,
+        "MaxSessions": 4,
+        "Stopping": false
+      },
+      "failover": {
+        "Started": 1,
+        "Attempts": 1,
+        "CaughtUp": 1,
+        "StaleEvents": 0,
+        "ReplayBytes": 0,
+        "ActiveMigrations": 0
+      },
+      "leases": 2
+    },
+    "sampling": {
+      "rows": 125,
+      "max_gap_seconds": 0.267578458,
+      "max_span_seconds": 0.013071333,
+      "clock_drift_seconds": 0.000203875,
+      "valid": true,
+      "resources": {
+        "driver": {
+          "rss_peak_mib": 40.46875,
+          "cpu_core_equivalents": 0.03860400047693607,
+          "window_seconds": 31.001009875,
+          "goroutines_peak": 41.0
+        },
+        "gateway": {
+          "rss_peak_mib": 40.671875,
+          "cpu_core_equivalents": 0.03061193825060836,
+          "window_seconds": 31.001009875,
+          "goroutines_peak": 41.0
+        },
+        "source": {
+          "rss_peak_mib": 516.390625,
+          "cpu_core_equivalents": 0.24578075552607154,
+          "window_seconds": 8.250995875,
+          "goroutines_peak": 19.0
+        },
+        "target": {
+          "rss_peak_mib": 495.203125,
+          "cpu_core_equivalents": 0.41156239914265047,
+          "window_seconds": 31.001009875,
+          "goroutines_peak": 20.0
+        }
+      }
+    }
+  },
+  {
+    "mode": "replay-stop-cont",
+    "passed": true,
+    "reasons": [],
+    "clients": [
+      {
+        "id": "victim",
+        "completed": true,
+        "updates": 46,
+        "finals": 2,
+        "response_seconds": {
+          "audio_partial": {
+            "count": 43,
+            "p50": 0.028435917,
+            "p95": 2.077942375,
+            "p99": 2.756500166,
+            "max": 2.756500166
+          },
+          "segment_final": {
+            "count": 1,
+            "p50": 0.085031292,
+            "p95": 0.085031292,
+            "p99": 0.085031292,
+            "max": 0.085031292
+          },
+          "input_end_partial": {
+            "count": 1,
+            "p50": 0.031227541,
+            "p95": 0.031227541,
+            "p99": 0.031227541,
+            "max": 0.031227541
+          },
+          "input_end_final": {
+            "count": 1,
+            "p50": 0.0662385,
+            "p95": 0.0662385,
+            "p99": 0.0662385,
+            "max": 0.0662385
+          }
+        },
+        "audio_window_seconds": {
+          "0": {
+            "count": 27,
+            "p50": 0.028629,
+            "p95": 2.367318916,
+            "p99": 2.756500166,
+            "max": 2.756500166
+          },
+          "1": {
+            "count": 16,
+            "p50": 0.028095917,
+            "p95": 0.032273917,
+            "p99": 0.032273917,
+            "max": 0.032273917
+          }
+        },
+        "recovery_window_partial_seconds": {
+          "count": 5,
+          "p50": 2.077942375,
+          "p95": 2.756500166,
+          "p99": 2.756500166,
+          "max": 2.756500166
+        },
+        "max_send_lag_seconds": 0.001386834,
+        "end_to_completed_seconds": 0.06634975
+      },
+      {
+        "id": "healthy",
+        "completed": true,
+        "updates": 45,
+        "finals": 2,
+        "response_seconds": {
+          "audio_partial": {
+            "count": 41,
+            "p50": 0.023021417,
+            "p95": 0.028451375,
+            "p99": 0.034309959,
+            "max": 0.034309959
+          },
+          "segment_partial": {
+            "count": 1,
+            "p50": 0.050805375,
+            "p95": 0.050805375,
+            "p99": 0.050805375,
+            "max": 0.050805375
+          },
+          "segment_final": {
+            "count": 1,
+            "p50": 0.070678,
+            "p95": 0.070678,
+            "p99": 0.070678,
+            "max": 0.070678
+          },
+          "input_end_partial": {
+            "count": 1,
+            "p50": 0.046277958,
+            "p95": 0.046277958,
+            "p99": 0.046277958,
+            "max": 0.046277958
+          },
+          "input_end_final": {
+            "count": 1,
+            "p50": 0.0462835,
+            "p95": 0.0462835,
+            "p99": 0.0462835,
+            "max": 0.0462835
+          }
+        },
+        "audio_window_seconds": {
+          "0": {
+            "count": 27,
+            "p50": 0.022689708,
+            "p95": 0.028451375,
+            "p99": 0.034309959,
+            "max": 0.034309959
+          },
+          "1": {
+            "count": 14,
+            "p50": 0.023021417,
+            "p95": 0.028793834,
+            "p99": 0.028793834,
+            "max": 0.028793834
+          }
+        },
+        "recovery_window_partial_seconds": {
+          "count": 5,
+          "p50": 0.026768,
+          "p95": 0.034309959,
+          "p99": 0.034309959,
+          "max": 0.034309959
+        },
+        "max_send_lag_seconds": 0.002164416,
+        "end_to_completed_seconds": 0.046289042
+      }
+    ],
+    "recovery": {
+      "detection_seconds_interval": [
+        3.274710833,
+        3.295101458
+      ],
+      "caught_up_seconds_interval": [
+        3.714460417,
+        3.73500125
+      ],
+      "catchup_after_detection_seconds_interval": [
+        0.4193589590000002,
+        0.46029041699999995
+      ],
+      "new_effective_result_seconds_interval": [
+        3.631247167,
+        3.631349375
+      ],
+      "old_result_frontier": 272000,
+      "target_base": 0,
+      "target_total_audio_bytes": 960000,
+      "overlap_with_old_successful_sends_bytes": 374400,
+      "target_open_to_ready_seconds": 0.000597708
+    },
+    "rpcs": [
+      {
+        "worker": 0,
+        "rpc": 1,
+        "base": 0,
+        "audio_bytes": 374400,
+        "updates": 13,
+        "fence_seconds": {
+          "count": 16,
+          "p50": 0.000351208,
+          "p95": 0.002978166,
+          "p99": 0.002978166,
+          "max": 0.002978166
+        }
+      },
+      {
+        "worker": 1,
+        "rpc": 1,
+        "base": 0,
+        "audio_bytes": 960000,
+        "updates": 45,
+        "fence_seconds": {
+          "count": 58,
+          "p50": 0.000360208,
+          "p95": 0.001173167,
+          "p99": 0.0015935,
+          "max": 0.0015935
+        }
+      },
+      {
+        "worker": 1,
+        "rpc": 2,
+        "base": 0,
+        "audio_bytes": 960000,
+        "updates": 46,
+        "fence_seconds": {
+          "count": 37,
+          "p50": 0.000436208,
+          "p95": 0.0255595,
+          "p99": 0.208971708,
+          "max": 0.208971708
+        }
+      }
+    ],
+    "peak_observed_replay_bytes": 1248000,
+    "execution_fence_seconds": {
+      "count": 111,
+      "p50": 0.000369042,
+      "p95": 0.0015935,
+      "p99": 0.0255595,
+      "max": 0.208971708
+    },
+    "fault_interrupted_fences": [
+      {
+        "worker": 0,
+        "rpc": 1,
+        "fences": 1
+      }
+    ],
+    "final": {
+      "gateway": {
+        "ActiveSessions": 0,
+        "MaxSessions": 4,
+        "Stopping": false
+      },
+      "failover": {
+        "Started": 1,
+        "Attempts": 1,
+        "CaughtUp": 1,
+        "StaleEvents": 1,
+        "ReplayBytes": 0,
+        "ActiveMigrations": 0
+      },
+      "leases": 2
+    },
+    "sampling": {
+      "rows": 125,
+      "max_gap_seconds": 0.250995084,
+      "max_span_seconds": 0.01973975,
+      "clock_drift_seconds": 0.00020275,
+      "valid": true,
+      "resources": {
+        "driver": {
+          "rss_peak_mib": 40.90625,
+          "cpu_core_equivalents": 0.039802401336248565,
+          "window_seconds": 31.00096875,
+          "goroutines_peak": 41.0
+        },
+        "gateway": {
+          "rss_peak_mib": 38.875,
+          "cpu_core_equivalents": 0.031970839620939266,
+          "window_seconds": 31.00096875,
+          "goroutines_peak": 41.0
+        },
+        "source": {
+          "rss_peak_mib": 516.25,
+          "cpu_core_equivalents": 0.25873712776959773,
+          "window_seconds": 8.251034625,
+          "goroutines_peak": 19.0
+        },
+        "target": {
+          "rss_peak_mib": 493.28125,
+          "cpu_core_equivalents": 0.4156474303726396,
+          "window_seconds": 31.00096875,
+          "goroutines_peak": 20.0
+        }
+      }
+    }
+  }
+]

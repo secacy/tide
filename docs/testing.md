@@ -225,3 +225,9 @@ go -C workers/sherpa test -race ./... -count=1 -timeout=120s
 ```
 
 使用项目既有可写Go缓存；需要本机loopback监听。RPC失败由替身/服务端确定性注入，不是SIGKILL/STOP结果；旧事件测试特意让取消后的替身返回错误结果，不依赖真实gRPC一定会投递迟到包。真实模型前置的16组重建证据和本单元的协议测试承担不同证明，后续还需真实新协议、执行确认误判及进程故障量化。见[实施记录](worklog/2026-11-29-worker-failover-implementation.md)。
+
+### 真实 Worker 进程故障验证
+
+`workers/sherpa/cmd/asr-worker/worker_failover_experiment_test.go` 默认跳过真实模型实验和Gateway子进程；常规测试中的 `TestWorkerFaultSamplerSkipsUnavailableSource` 验证暂停来源不再被HTTP采样，并仍保留四个目标的缺失原因。`experiments/asrload/test_worker_failover.py` 覆盖计时区间、未知转移、结果锚点及资源采样反例。
+
+显式四档收集/冻结与离线复算命令见[工具说明](../experiments/asrload/README.md#真实-worker-故障迁移小拓扑)。信号仅发送给夹具自建Worker，STOP清理必须先CONT；不得拿任意PID或生产实例运行。真实故障实验按固定规则保留所有失败，不通过重复替换结果求通过。

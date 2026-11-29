@@ -1,0 +1,21 @@
+{
+  "modes": [
+    "legacy-normal",
+    "replay-normal",
+    "replay-kill",
+    "replay-stop-cont"
+  ],
+  "source_workers": 2,
+  "slots_each": 2,
+  "seconds": 30,
+  "segment_bytes": 640000,
+  "signal_anchor_bytes": 256000,
+  "fence_interval_seconds": 0.5,
+  "fence_timeout_seconds": 3,
+  "migration_budget_seconds": 10,
+  "healthy_partial_p95_seconds": 0.1,
+  "healthy_partial_p99_seconds": 0.2,
+  "metrics_interval_seconds": 0.25,
+  "state_interval_seconds": 0.02,
+  "scope": "small-topology correctness and timing observations, no recovery percentile or capacity claim"
+}

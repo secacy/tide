@@ -123,3 +123,5 @@
 2026-11-29：Worker故障迁移已确认启动，第一单元[段起点重建契约](experiments/results/segment-replay-contract-2026-11-29/README.md)通过两真实Worker、8类场景×2方向验证。下一单元为协议/attempt所有权/历史保留及可控后端迁移闭环；尚无产品故障迁移或恢复耗时数据，Gateway实例故障和过载迁移仍不在本轮范围。
 
 2026-11-29：[Worker故障迁移可控闭环](worklog/2026-11-29-worker-failover-implementation.md)完成，默认关闭。协议、attempt、重放/修订账本、执行确认、容量/期限及CLI已接通；迁移中的客户端恢复/取消和真实WS/TCP可控故障通过race验收。下一项为真实新协议的小拓扑与执行确认分布、SIGKILL/STOP/CONT验证，尚无真实恢复P95、迁移开启后的容量或Gateway自身恢复承诺。
+
+2026-11-29：[真实Worker小拓扑故障验收](worklog/2026-11-29-real-worker-failover-results.md)已完成，四档正常/故障均按预登记通过并离线归档；产品开关仍默认关闭。KILL和STOP的恢复时间/受影响流迟到分开保留，不以两次注入声称恢复P95。下一项为带容量余量的较高负载及多注入时机设计，开启迁移后的容量和长期误判仍待验证；没有自动运行上百次。故障Worker重新入池、过载迁移和Gateway自身恢复继续不在当前已完成范围。

@@ -229,3 +229,18 @@ PYTHONDONTWRITEBYTECODE=1 python3 experiments/asrload/phase_alignment.py \
 一次离线分析已完成：正常baseline/probe的1,200组输入中99.08%在5ms内写出，但1,512次普通Decode开始时仅15.48%有其他已提交Decode候选。排队主要被其他流的Decode执行覆盖，仍不能确定调用内CPU或固定开销。详见[结果与解释边界](../../docs/experiments/results/phase-alignment-2026-11-28/README.md)及[分析前方案](../../docs/worklog/2026-11-28-phase-alignment-design.md)；下一项批接口隔离正确性探针，尚未改变产品调度。
 
 Worker故障迁移前置重建入口：`python3 experiments/asrload/replay_contract.py --model-dir /path/to/pinned/model --output /tmp/tide-replay-contract-new`。冻结构建后用两个独立真实CLI Worker交换来源/目标，按原切块从段起点新建RPC重放；8类场景×2方向，逐条校验原始快照、已观察修订前缀与final，包含跨段800B首块、静音/空final及目标已有健康流。只证明固定条件下重建契约，不执行生产迁移、不声称Send是执行确认。首次完整结果和可搬移复算见[报告](../../docs/experiments/results/segment-replay-contract-2026-11-29/README.md)。
+
+## 真实 Worker 故障迁移小拓扑
+
+```sh
+python3 experiments/asrload/worker_failover.py --model-dir /path/to/pinned/model \
+  --output /tmp/tide-real-worker-failover-new
+```
+
+固定四档：关闭迁移正常、开启迁移正常、SIGKILL、SIGSTOP/CONT。两台shared CLI Worker各2名额；victim和不同输入的healthy各30秒，目标保留一个空额。Gateway独立进程，父driver只对本次自建来源进程发送信号，清理时必先CONT。新协议真实Start/Ready、revision、Fence和原切块逐条留证；正常对照有效后才执行故障。按预登记门槛在首个无效档停止，保留失败，禁止覆盖既有点。
+
+`--continue-collection`仅用于离线工具修正：原冻结构建、初版工具、初版summary/stop和已测点保留；修订工具另存，先重算已有点，仍失败则停止，只运行从未开始的点。运行时/产品缺陷修复须新建实验目录。采样器在注入后明确标记来源不可用，不让暂停来源的HTTP超时污染健康目标的采样。
+
+离线复算使用归档内的对应分析版本：`python3 analysis-tools/worker_failover.py --output /path/to/unpacked/collection --verify`（没有离线修订时用`tools/`）。核验原源码/工具/输入及manifest，再从RPC、客户端、信号、状态和metrics重算；不加载模型。检测与追赶为父时钟的采样区间；Fence为Gateway进程内配对等待；新有效结果必须超过原RPC观察到的结果前沿。单次故障不输出恢复P95，不将RPC总输入字节或Send成功误写为纯历史重放/模型处理确认。
+
+本轮四档已完成并搬移离线复算通过：KILL故障→确认追赶约351～371ms，STOP约3.714～3.735s；两次均完整接续，健康流未越本轮门槛，但STOP受影响流部分结果最大迟到2.7565s。完整计时边界、初版null分析错误及全部数据见[报告](../../docs/experiments/results/real-worker-failover-2026-11-29/README.md)。只有2次注入，不统计恢复P95，也不沿用未开启迁移的容量承诺。
