@@ -68,3 +68,5 @@ KILL用OS WaitStatus验证实际SIGKILL。STOP每档固定持续15秒，再CONT�
 ### 后续状态核对（2026-11-29）
 
 [完整预检与窗口验证](../worklog/2026-11-29-loaded-failover-return-results.md)后来补齐6/5台前置并执行8个开启故障点，但end/STOP原时延未全过，原resume两档未启动。[单点命令诊断](../worklog/2026-11-29-loaded-command-diagnostic-results.md)本次通过且未复现，不替换旧失败。新的[恢复/迁移交错设计](../worklog/2026-11-29-resume-migration-overlap-design.md)区分自然与受控顺序，为独立待实施单元；本文件原条件和分母保留，不追改成已执行。
+
+随后[恢复/迁移独立四档](../worklog/2026-11-29-resume-migration-overlap-results.md)已完成并通过，自然与受控顺序均有证据。原首轮resume两档仍是历史未执行点，能力由新单元补齐，不改原失败或原分母。

@@ -309,3 +309,9 @@ Go夹具plan新增`observe_commands:true`，须同时`observe_pacing:true`、不
 `--output /path/to/extracted/collection --verify --trace-tool /path/to/matching/go-trace`可用归档的最终offline-tools重算。初版工具和同数据分析修正分开保存；旧普通Worker JSON日志仍严格解析，只有ObserveCommands接受指定Go测试成功包络，未知行或FAIL拒绝。
 
 [本次结果](../../docs/experiments/results/loaded-command-diagnostic-2026-11-29/README.md)：32历史/30183命令、678健康partial关联有效，本次原判据通过、未复现旧长尾，无正式异常trace。已按计划收口，不自动追加轮次或补原resume两档。
+
+## 客户端恢复与Worker迁移的独立覆盖
+
+`resume_migration_overlap.py --model-dir /path/to/pinned/model --trace-tool /path/to/matching/go-trace --output /tmp/new-overlap`冻结并依次执行natural-kill/natural-stop/controlled-kill/controlled-stop；首个原判据/证据失败即停，不补跑。自然档拒绝恢复5秒；受控档在HTTP Accept前等待双Ready被持有，再以成功恢复连接的有效上行帧作见证放行，所有等待保留原期限。仅测试包装器有屏障，产品无新状态机。
+
+`--output /path/to/extracted/collection --verify --trace-tool /path/to/matching/go-trace`重算原值、逐块关联和因果证明。不能直接相减Gateway与driver时间戳，也不要求客户端上行必须晚于Ready Write返回。完整条件、四档成功及原失败边界见[报告](../../docs/experiments/results/resume-migration-overlap-2026-11-29/README.md)。

@@ -1,0 +1,224 @@
+[
+  {
+    "name": "natural-kill",
+    "passed": true,
+    "proof": {
+      "valid": true,
+      "errors": [],
+      "order": "after_all_caught_up",
+      "witness_after_fault_seconds": 5.504140292,
+      "scope": "cohort timing for natural; causal transport barrier for controlled, not per-session migration timestamps"
+    },
+    "all_caught_up_seconds_interval": [
+      0.316887041,
+      0.336547542
+    ],
+    "formal_complete": 10,
+    "probe_complete": 10,
+    "worst_healthy_window_p95_ms": 30.242625,
+    "max_non_outage_write_lag_ms": 5.332542,
+    "main_outage_write_lag_ms": 5404.549875,
+    "ready_hold_ms": [],
+    "generations": [
+      1,
+      2
+    ],
+    "refused": 8,
+    "connections": 2,
+    "migrations": [
+      {
+        "variant": 0,
+        "target_worker": 5,
+        "base": 0,
+        "old_result_frontier": 249600,
+        "new_text_seconds_interval": [
+          5.528531041,
+          5.528544
+        ],
+        "completed_observed_by_seconds_upper": 42.025807542
+      },
+      {
+        "variant": 6,
+        "target_worker": 4,
+        "base": 0,
+        "old_result_frontier": 211200,
+        "new_text_seconds_interval": [
+          0.712081083,
+          0.712094042
+        ],
+        "completed_observed_by_seconds_upper": 42.32311175
+      }
+    ],
+    "resource_valid": true,
+    "worker_rss_peak_mib": 2636.4375,
+    "main_pre_outage_late_chunks": 0
+  },
+  {
+    "name": "natural-stop",
+    "passed": true,
+    "proof": {
+      "valid": true,
+      "errors": [],
+      "order": "after_all_caught_up",
+      "witness_after_fault_seconds": 5.504092542,
+      "scope": "cohort timing for natural; causal transport barrier for controlled, not per-session migration timestamps"
+    },
+    "all_caught_up_seconds_interval": [
+      3.856958958,
+      3.877234375
+    ],
+    "formal_complete": 10,
+    "probe_complete": 10,
+    "worst_healthy_window_p95_ms": 46.594457999999996,
+    "max_non_outage_write_lag_ms": 3.5909169999999997,
+    "main_outage_write_lag_ms": 5404.490584,
+    "ready_hold_ms": [],
+    "generations": [
+      1,
+      2
+    ],
+    "refused": 8,
+    "connections": 2,
+    "migrations": [
+      {
+        "variant": 0,
+        "target_worker": 5,
+        "base": 0,
+        "old_result_frontier": 249600,
+        "new_text_seconds_interval": [
+          5.529940625,
+          5.52998
+        ],
+        "completed_observed_by_seconds_upper": 42.023976208
+      },
+      {
+        "variant": 6,
+        "target_worker": 4,
+        "base": 0,
+        "old_result_frontier": 211200,
+        "new_text_seconds_interval": [
+          3.750390042,
+          3.750429417
+        ],
+        "completed_observed_by_seconds_upper": 42.323005667
+      }
+    ],
+    "resource_valid": true,
+    "worker_rss_peak_mib": 2789.90625,
+    "main_pre_outage_late_chunks": 0
+  },
+  {
+    "name": "controlled-kill",
+    "passed": true,
+    "proof": {
+      "valid": true,
+      "errors": [],
+      "order": "client_accepted_before_both_replacement_ready_deliveries",
+      "witness_after_fault_seconds": 0.017142833,
+      "scope": "cohort timing for natural; causal transport barrier for controlled, not per-session migration timestamps"
+    },
+    "all_caught_up_seconds_interval": [
+      0.336191625,
+      0.356513333
+    ],
+    "formal_complete": 10,
+    "probe_complete": 10,
+    "worst_healthy_window_p95_ms": 61.299625000000006,
+    "max_non_outage_write_lag_ms": 15.646542,
+    "main_outage_write_lag_ms": 10.903125,
+    "ready_hold_ms": [
+      10.441667,
+      10.472417
+    ],
+    "generations": [
+      1,
+      2
+    ],
+    "refused": 0,
+    "connections": 2,
+    "migrations": [
+      {
+        "variant": 0,
+        "target_worker": 5,
+        "base": 0,
+        "old_result_frontier": 249600,
+        "new_text_seconds_interval": [
+          0.410524125,
+          0.410539416
+        ],
+        "completed_observed_by_seconds_upper": 42.023344458
+      },
+      {
+        "variant": 6,
+        "target_worker": 4,
+        "base": 0,
+        "old_result_frontier": 211200,
+        "new_text_seconds_interval": [
+          0.709983459,
+          0.70999875
+        ],
+        "completed_observed_by_seconds_upper": 42.323676083
+      }
+    ],
+    "resource_valid": true,
+    "worker_rss_peak_mib": 2670.71875,
+    "main_pre_outage_late_chunks": 0
+  },
+  {
+    "name": "controlled-stop",
+    "passed": true,
+    "proof": {
+      "valid": true,
+      "errors": [],
+      "order": "client_accepted_before_both_replacement_ready_deliveries",
+      "witness_after_fault_seconds": 3.302507917,
+      "scope": "cohort timing for natural; causal transport barrier for controlled, not per-session migration timestamps"
+    },
+    "all_caught_up_seconds_interval": [
+      3.796600125,
+      3.816891833
+    ],
+    "formal_complete": 10,
+    "probe_complete": 10,
+    "worst_healthy_window_p95_ms": 29.284167,
+    "max_non_outage_write_lag_ms": 38.039292,
+    "main_outage_write_lag_ms": 3203.112083,
+    "ready_hold_ms": [
+      257.067084,
+      8.396125
+    ],
+    "generations": [
+      1,
+      2
+    ],
+    "refused": 0,
+    "connections": 2,
+    "migrations": [
+      {
+        "variant": 0,
+        "target_worker": 4,
+        "base": 0,
+        "old_result_frontier": 249600,
+        "new_text_seconds_interval": [
+          3.6432365,
+          3.643275708
+        ],
+        "completed_observed_by_seconds_upper": 42.025325083
+      },
+      {
+        "variant": 6,
+        "target_worker": 5,
+        "base": 0,
+        "old_result_frontier": 211200,
+        "new_text_seconds_interval": [
+          3.629667959,
+          3.629707167
+        ],
+        "completed_observed_by_seconds_upper": 42.321577875
+      }
+    ],
+    "resource_valid": true,
+    "worker_rss_peak_mib": 2722.15625,
+    "main_pre_outage_late_chunks": 0
+  }
+]

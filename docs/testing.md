@@ -267,3 +267,9 @@ Sherpa默认测试覆盖输入绑定/来源双场布局、RPC事件与字节预�
 ### 单点诊断离线分析
 
 `test_loaded_command_diagnostic.py`验证Worker时钟平移后分解不变、跨输入边界/失败命令拒绝、重放base/摘要/控制Ack/EOF/预算和受损前缀、真实JSON tag映射、严格Go成功日志包络及未知/FAIL反例、健康异常快照覆盖。最终142项Python检查通过；一次真实end/STOP有32条RPC/30183命令匹配，不能将本次未复现当作旧异常已修复。
+
+### 新代次下的迁移交错与传输屏障
+
+`failover_overlap_lifecycle_test.go`使用实际WS、可控Worker补恢复后end/cancel、旧代cancel拒绝和恢复/迁移/尾部期限组合；End实际ACK后才解除Ready，超时观察不能被更长的其他期限代替，并实际重新取得存活Worker名额。`overlap_tools_validation_test.go`以synctest/真实WS验证双屏障、取消/超时、固定预算和代理丢块/有效上行见证。`test_resume_migration_overlap.py`覆盖无跨进程时钟相减的因果证明、Write可与上行交叠、错误身份/屏障/预算反例及固定四档顺序。
+
+四档真实覆盖与原始数据已单独归档；这是有限同机行为证据，不等于恢复P95或旧时延失败修复。

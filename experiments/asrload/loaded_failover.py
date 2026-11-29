@@ -220,7 +220,7 @@ def analyze_case(path):
     if fault and enabled and sorted(m['variant'] for m in migrations)!=[0,6]:reasons.append('migration_victim_denominator')
     if plan['window']=='resume':
         proxy=load(path/'proxy.json')
-        if not proxy['same_identity'] or not proxy['ready_ns'] or proxy['ready_ns']-proxy['cut_ns']<5e9:reasons.append('resume_identity_or_duration')
+        if not proxy['same_identity'] or not proxy['ready_ns'] or (plan.get('overlap')!='controlled' and proxy['ready_ns']-proxy['cut_ns']<5e9):reasons.append('resume_identity_or_duration')
     warm=load(path/'warmup.json')
     if len(warm)!=10:reasons.append('warmup_denominator')
     for i,r in enumerate(warm):

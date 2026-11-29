@@ -36,6 +36,7 @@ import (
 )
 
 type loadedPlan struct {
+	Overlap         string `json:"overlap,omitempty"` // Empty preserves old plans; natural or controlled for resume coverage.
 	Name            string `json:"name"`
 	Workers         int    `json:"workers"`
 	Enabled         bool   `json:"enabled"`
@@ -69,12 +70,14 @@ type loadedGate struct {
 	Error          string `json:"error,omitempty"`
 }
 type loadedStatus struct {
+	Overlap *overlapGateSnapshot `json:"overlap,omitempty"`
 	failoverGateStatus
 	Bindings []loadedBinding `json:"bindings"`
 	Gate     *loadedGate     `json:"gate,omitempty"`
 	Dropped  int             `json:"dropped"`
 }
 type loadedObserver struct {
+	overlap      *overlapGate
 	mu           sync.Mutex
 	phase        string
 	bindings     map[string]*loadedBinding
@@ -155,16 +158,18 @@ func (c *loadedObservedClient) StreamingRecognize(ctx context.Context, opts ...g
 		diagnosticID = fmt.Sprintf("rpc-%03d", id)
 	}
 	o.bindings[bindingKey(c.worker, id)] = &loadedBinding{Worker: c.worker, RPC: id, Phase: o.phase, Variant: -1, DiagnosticID: diagnosticID}
+	controlled := o.overlap.register(c.worker, id, o.phase)
 	o.mu.Unlock()
 	o.log.add(failoverRPCEvent{Worker: c.worker, RPC: id, Kind: "open"})
 	s, e := c.ASRServiceClient.StreamingRecognize(ctx, opts...)
 	if e != nil {
 		return nil, e
 	}
-	return &loadedObservedStream{failoverObservedStream: failoverObservedStream{ASRService_StreamingRecognizeClient: s, worker: c.worker, rpc: id, log: o.log}, obs: o, ctx: ctx}, nil
+	return &loadedObservedStream{failoverObservedStream: failoverObservedStream{ASRService_StreamingRecognizeClient: s, worker: c.worker, rpc: id, log: o.log}, obs: o, ctx: ctx, controlled: controlled}, nil
 }
 
 type loadedObservedStream struct {
+	controlled bool
 	failoverObservedStream
 	obs *loadedObserver
 	ctx context.Context
@@ -210,6 +215,11 @@ func (s *loadedObservedStream) Recv() (*asrv1.StreamingRecognizeResponse, error)
 		b.Ready = true
 	}
 	o.mu.Unlock()
+	if e == nil && r.GetReady() != nil && s.controlled {
+		if err := o.overlap.wait(s.ctx, s.worker, s.rpc, o.log.epoch); err != nil {
+			return nil, err
+		}
+	}
 	return r, e
 }
 func (s *loadedObservedStream) CloseSend() error {
@@ -232,6 +242,9 @@ func TestLoadedFailoverGatewayChild(t *testing.T) {
 	}
 	l := &failoverRPCLog{epoch: time.Now(), Limit: 65536, MaxBytes: 64 << 20}
 	o := &loadedObserver{bindings: map[string]*loadedBinding{}, firstSHA: cfg.FirstSHA, window: cfg.Plan.Window, log: l}
+	if cfg.Plan.Overlap == "controlled" {
+		o.overlap = &overlapGate{}
+	}
 	var entries []workerpool.WorkerCapacity
 	for i, a := range cfg.Addresses {
 		entries = append(entries, workerpool.WorkerCapacity{Worker: workerpool.Worker{ID: fmt.Sprint(i), Client: &loadedObservedClient{ASRServiceClient: sharedClient(t, a), worker: i, obs: o, commandLinks: cfg.Plan.ObserveCommands}}, Limit: 2})
@@ -259,6 +272,10 @@ func TestLoadedFailoverGatewayChild(t *testing.T) {
 	mux.HandleFunc("/control", func(w http.ResponseWriter, r *http.Request) {
 		row := loadedStatus{failoverGateStatus: failoverGateStatus{Gateway: g.Snapshot(), Failover: g.FailoverSnapshot()}}
 		switch r.URL.Query().Get("op") {
+		case "overlap-arm":
+			o.overlap.arm(o.log.epoch)
+		case "overlap-release":
+			o.overlap.allow(o.log.epoch)
 		case "phase":
 			o.mu.Lock()
 			o.phase = r.URL.Query().Get("value")
@@ -289,6 +306,7 @@ func TestLoadedFailoverGatewayChild(t *testing.T) {
 			once.Do(func() { close(stop) })
 		}
 		row.Bindings, row.Gate = o.snapshot()
+		row.Overlap = o.overlap.snapshot()
 		l.mu.Lock()
 		row.Dropped = l.Dropped
 		l.mu.Unlock()
@@ -588,6 +606,9 @@ func TestRealLoadedFailover(t *testing.T) {
 		t.Fatal("pinned input required", e)
 	}
 	var workers []*realWorkerProcess
+	if plan.Overlap != "" && (plan.Overlap != "natural" && plan.Overlap != "controlled" || plan.Window != "resume" || !plan.Enabled || plan.Workers != 6 || !plan.ObservePacing || plan.ObserveCommands || plan.Diagnostic) {
+		t.Fatal("invalid overlap profile")
+	}
 	if plan.ObserveCommands && (!plan.ObservePacing || plan.Diagnostic) {
 		t.Fatal("commands require the full pacing observation profile")
 	}
@@ -809,6 +830,9 @@ func TestRealLoadedFailover(t *testing.T) {
 			cancel()
 			return
 		}
+		if plan.Overlap == "controlled" {
+			_, _ = loadedControl(ready.URL, "overlap-arm")
+		}
 		if plan.Fault == "kill" {
 			signal("KILL", syscall.SIGKILL)
 		} else {
@@ -841,6 +865,53 @@ func TestRealLoadedFailover(t *testing.T) {
 	var proxy *loadedProxy
 	if plan.Window == "resume" {
 		proxy = newLoadedProxy(ctx, strings.Replace(ready.URL, "http://", "ws://", 1)+"/v2/asr", epoch, trigger)
+		if plan.Overlap == "controlled" {
+			proxy.controlled = true
+			proxy.permit = make(chan struct{})
+		}
+		if plan.Overlap != "" {
+			overlapCtx, stopOverlap := context.WithCancel(ctx)
+			overlapDone := make(chan struct{})
+			defer func() { stopOverlap(); <-overlapDone }()
+			go func() {
+				defer close(overlapDone)
+				tick := time.NewTicker(5 * time.Millisecond)
+				defer tick.Stop()
+				for {
+					select {
+					case <-overlapCtx.Done():
+						return
+					case <-tick.C:
+						if proxy.snapshot().Dropped > 0 {
+							cancel()
+							return
+						}
+						if plan.Overlap != "controlled" {
+							continue
+						}
+						st, err := loadedControl(ready.URL, "status")
+						if err != nil {
+							continue
+						}
+						g := st.Overlap
+						if g != nil && (g.Error != "" || g.Dropped > 0) {
+							cancel()
+							return
+						}
+						if g != nil && len(g.Entries) == 2 {
+							proxy.allow()
+							if proxy.snapshot().WitnessNS > 0 {
+								proxy.releaseMark(false, false)
+								_, err := loadedControl(ready.URL, "overlap-release")
+								proxy.releaseMark(true, err != nil)
+								return
+							}
+						}
+					}
+				}
+			}()
+		}
+
 		defer proxy.close()
 	}
 	runWave := func(phase string, seconds int, realtime bool) loadedPhase {
@@ -995,6 +1066,8 @@ func TestRealLoadedFailover(t *testing.T) {
 		pids = append(pids, p.cmd.Process.Pid)
 	}
 	writeGatewayJSON(t, filepath.Join(out, "run.json"), map[string]any{"plan": plan, "profile": profile, "epoch": epoch, "worker_pids": pids, "gateway_pid": ready.PID, "driver_pid": os.Getpid(), "sampling_error": fmt.Sprint(samplingErr), "stop_reason": stopReason, "injection_status": injectionStatus, "trigger_ns": triggerNS, "fixture_quarantine": plan.Fault != "" && !plan.Enabled})
+	overlapStatus, _ := loadedControl(ready.URL, "status")
+	writeGatewayJSON(t, filepath.Join(out, "overlap.json"), overlapStatus.Overlap)
 	_, _ = loadedControl(ready.URL, "stop")
 	select {
 	case err := <-wait:
