@@ -6,6 +6,8 @@
 
 项目定位：面向长时临床对话的实时语音流式处理系统。当前聚焦 Go ASR 网关，AIGC 病历生成不在本轮实现范围内。
 
+2026-11-29 下一单元设计：[带余量的双会话故障迁移](worklog/2026-11-29-loaded-worker-failover-design.md)已完成评审与[固定首轮计划](experiments/loaded-worker-failover.md)，尚未实现新工具或运行新实验。先验证开启迁移的6台/10路及故障后5台/10路正常负载，再做2个关闭代表对照和5窗口×2故障的10档开启覆盖；每次影响2场，健康8场单独验收。精确提交竞态用可控屏障，真实故障按可观察窗口归类；100次统计留待首轮证据后另登记，不以重复数代替服务质量。
+
 2026-11-29 当前进展：[真实Worker小拓扑故障验收](worklog/2026-11-29-real-worker-failover-results.md)完成。固定四档均通过：正常开关对照、单次KILL、单次STOP/CONT；两不同输入的30秒会话，目标保留一个空额，完整快照/seq/final与独立参考一致且客户端不重连。KILL故障→追赶351～371ms，STOP为3.714～3.735s；STOP受影响流部分结果迟到最多2.7565s，健康流未越本轮门槛。正常116次Fence P95=2.178ms，无误迁移；106项工具检查、Sherpa race/vet及搬移复算通过。[全部原始与工具修订](experiments/results/real-worker-failover-2026-11-29/README.md)保留。单次故障不输出恢复P95；较高负载/多次故障、开启迁移后的容量仍待新设计，不自动启动。
 
 2026-11-29 前一单元：[Worker故障迁移可控闭环](worklog/2026-11-29-worker-failover-implementation.md)已接通并默认关闭。Start/Ready、revision、全局坐标、owner执行确认、历史/全局预算、attempt隔离、目标选择及CLI完成；真实WS/TCP可控故障后原会话/结果seq保持，迁移准备中客户端重连/取消通过。根模块完整串行race、Sherpa默认race、两模块vet及99项工具检查通过，中间CLI兼容失败与修正保留。[日志与源码摘要](experiments/results/worker-failover-controlled-2026-11-29/README.md)已保存。下一单元是正常确认开销/误判和真实进程故障，不包含新的恢复P95或容量结论。
