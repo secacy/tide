@@ -227,3 +227,5 @@ PYTHONDONTWRITEBYTECODE=1 python3 experiments/asrload/phase_alignment.py \
 固定源SHA，先运行原归档的纯离线验证，再以同Worker公共epoch重建命令排队、执行区间覆盖及实际Decode开始时已经排队的其他Decode。客户端同块序号Write跨度单独计算；不跨进程直接相减，不把机会快照当批调度仿真。输出新目录及冻结analyzer，`--verify-output`可只读独立复算，均不启动ASR。
 
 一次离线分析已完成：正常baseline/probe的1,200组输入中99.08%在5ms内写出，但1,512次普通Decode开始时仅15.48%有其他已提交Decode候选。排队主要被其他流的Decode执行覆盖，仍不能确定调用内CPU或固定开销。详见[结果与解释边界](../../docs/experiments/results/phase-alignment-2026-11-28/README.md)及[分析前方案](../../docs/worklog/2026-11-28-phase-alignment-design.md)；下一项批接口隔离正确性探针，尚未改变产品调度。
+
+Worker故障迁移前置重建入口：`python3 experiments/asrload/replay_contract.py --model-dir /path/to/pinned/model --output /tmp/tide-replay-contract-new`。冻结构建后用两个独立真实CLI Worker交换来源/目标，按原切块从段起点新建RPC重放；8类场景×2方向，逐条校验原始快照、已观察修订前缀与final，包含跨段800B首块、静音/空final及目标已有健康流。只证明固定条件下重建契约，不执行生产迁移、不声称Send是执行确认。首次完整结果和可搬移复算见[报告](../../docs/experiments/results/segment-replay-contract-2026-11-29/README.md)。

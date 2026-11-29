@@ -119,3 +119,5 @@
 [整机阶梯首轮](experiments/results/host-capacity-screen-2026-11-28/README.md)已执行4/8路，8路全部完成但尾延迟未达标，依预定规则停止，后续档位未执行。CPU平均未饱和，不宣称整机容量；下一项评审进程分离及每模型流数与余量，保持SLO后再扩档/延长。
 
 [分进程整机基线完整单元](experiments/results/host-capacity-baseline-2026-11-28/README.md)已收口：每模型2流/6模型，12路约6分钟固定负载通过；14路短测过但持续局部105.23ms未全过，16路短测未全过，保留全部数据。整体partial P95/P99=76.04/81.34ms、最坏会话/20秒音频窗口P95=84.89ms，Worker RSS峰值2.51GiB。91项Python检查、Sherpa race/vet与归档复算通过。尚未得到CPU饱和上限或所有拓扑的最优容量；不同输入/小时级/外部负载端是进一步验证方向，不自动启动新实验。
+
+2026-11-29：Worker故障迁移已确认启动，第一单元[段起点重建契约](experiments/results/segment-replay-contract-2026-11-29/README.md)通过两真实Worker、8类场景×2方向验证。下一单元为协议/attempt所有权/历史保留及可控后端迁移闭环；尚无产品故障迁移或恢复耗时数据，Gateway实例故障和过载迁移仍不在本轮范围。
