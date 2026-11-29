@@ -289,3 +289,7 @@ python3 experiments/asrload/loaded_validation.py --model-dir /path/to/pinned/mod
 仅对外部进程中断且尚未产生run.json的下一点，可在确认原夹具进程全部退出后使用同一命令加`--continue-interrupted POINT`。入口核验已通过结果和源码/工具/二进制/模型/音频身份，将部分目录和日志保留在interruptions中，再以新进程重做该未完成点；已有失败、完整点或终态计划均拒绝继续，不能借此反复替换不利结果。续跑工具单独保存于offline-tools，初版工具保留。
 
 正式首轮已按停止规则收口：6/5台完整正常前置通过；八档开启迁移的16场均完整恢复，但end/STOP的发送排期和健康局部延迟越界。12个完整点为11通过/1未通过，resume两档未执行。首次flight快照有效；离线解析统一使用Go1.26的`-d=parsed`，旧参数错误及修订保留。见[结果与搬移复算](../../docs/experiments/results/loaded-failover-validation-2026-11-29/README.md)。
+
+## 故障档长尾离线复盘
+
+`loaded_tail_review.py --archive /path/to/pinned/collection.tar.xz --collection /path/to/extracted/collection --output /tmp/review.json`校验固定原归档和完整manifest后，扫描健康普通partial，关联触发块/实际RPC/唯一结果，比较各进程内部时长；不相减跨进程epoch。回调晚于记录接收须单列，Send与Recv允许交叠，歧义匹配拒绝。它不启动模型或改变原判据。6780条中唯一越界与故障前五块的分离分析见[报告与工具冻结](../../docs/experiments/results/loaded-failover-tail-review-2026-11-29/README.md)。

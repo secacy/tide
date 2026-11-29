@@ -1,0 +1,978 @@
+{
+  "healthy_partial_count": 6780,
+  "slow_healthy_partials": [
+    {
+      "id": "formal-01",
+      "variant": 1,
+      "seq": 75,
+      "end_offset": 1644800,
+      "worker": 1,
+      "rpc": 1,
+      "latency_ns": 100760416,
+      "arrival_ns": 51559265625,
+      "callback_after_receive_ns": 37084,
+      "client": {
+        "offset": 1641600,
+        "bytes": 3200,
+        "plan_ns": 51454375042,
+        "read_start_ns": 51458423292,
+        "read_end_ns": 51458424292,
+        "source_event_ns": 51458477875,
+        "write_start_ns": 51458505209,
+        "write_end_ns": 51458562584,
+        "before_read_ns": 4048250,
+        "read_ns": 1000,
+        "after_read_to_write_ns": 80917,
+        "source_emit_gap_ns": 53583,
+        "emit_to_write_ns": 27334,
+        "write_call_ns": 57375,
+        "write_lag_ns": 4130167
+      },
+      "gateway_send_begin_to_recv_ns": 96826750,
+      "grpc_send_call_ns": 10125,
+      "send_return_to_recv_ns": 96816625,
+      "send_overlaps_recv": false,
+      "outside_gateway_rpc_interval_ns": 3933666,
+      "scope": "duration residual combines client/Gateway ingress and egress; not one-way transport or pure Gateway cost",
+      "point": "enabled-end-stop",
+      "same_input_counterparts": [
+        {
+          "point": "control-mid-kill",
+          "latency_ns": 16505458,
+          "gateway_send_begin_to_recv_ns": 16214167,
+          "outside_gateway_rpc_interval_ns": 291291,
+          "grpc_send_call_ns": 6084
+        },
+        {
+          "point": "control-mid-stop",
+          "latency_ns": 15841166,
+          "gateway_send_begin_to_recv_ns": 15671208,
+          "outside_gateway_rpc_interval_ns": 169958,
+          "grpc_send_call_ns": 8083
+        },
+        {
+          "point": "enabled-mid-kill",
+          "latency_ns": 13685167,
+          "gateway_send_begin_to_recv_ns": 13532208,
+          "outside_gateway_rpc_interval_ns": 152959,
+          "grpc_send_call_ns": 3416
+        },
+        {
+          "point": "enabled-mid-stop",
+          "latency_ns": 16382000,
+          "gateway_send_begin_to_recv_ns": 16199000,
+          "outside_gateway_rpc_interval_ns": 183000,
+          "grpc_send_call_ns": 4208
+        },
+        {
+          "point": "enabled-boundary-kill",
+          "latency_ns": 16570208,
+          "gateway_send_begin_to_recv_ns": 16362500,
+          "outside_gateway_rpc_interval_ns": 207708,
+          "grpc_send_call_ns": 3959
+        },
+        {
+          "point": "enabled-boundary-stop",
+          "latency_ns": 15999417,
+          "gateway_send_begin_to_recv_ns": 15761583,
+          "outside_gateway_rpc_interval_ns": 237834,
+          "grpc_send_call_ns": 3666
+        },
+        {
+          "point": "enabled-second-kill",
+          "latency_ns": 16924667,
+          "gateway_send_begin_to_recv_ns": 16585250,
+          "outside_gateway_rpc_interval_ns": 339417,
+          "grpc_send_call_ns": 11125
+        },
+        {
+          "point": "enabled-second-stop",
+          "latency_ns": 16280875,
+          "gateway_send_begin_to_recv_ns": 15976583,
+          "outside_gateway_rpc_interval_ns": 304292,
+          "grpc_send_call_ns": 2875
+        },
+        {
+          "point": "enabled-end-kill",
+          "latency_ns": 16977250,
+          "gateway_send_begin_to_recv_ns": 16768000,
+          "outside_gateway_rpc_interval_ns": 209250,
+          "grpc_send_call_ns": 4208
+        }
+      ],
+      "metric_bracket": {
+        "begin_ns": 51251558125,
+        "end_ns": 51769189792,
+        "targets": {
+          "driver": {
+            "cpu_seconds": 0.04885699999999993,
+            "gc_pause_seconds": 0.00018275000000000062,
+            "allocated_bytes": 6479808.0
+          },
+          "gateway": {
+            "cpu_seconds": 0.026810999999999918,
+            "gc_pause_seconds": 0.0,
+            "allocated_bytes": 2677216.0
+          },
+          "worker-01": {
+            "cpu_seconds": 0.12877399999999994,
+            "gc_pause_seconds": 0.0,
+            "allocated_bytes": 1129760.0,
+            "commands": {
+              "accept": {
+                "queue": {
+                  "count": 10.0,
+                  "sum_seconds": 3.079399999994514e-05,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                },
+                "execution": {
+                  "count": 10.0,
+                  "sum_seconds": 0.0008023720000000095,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                }
+              },
+              "decode_snapshot": {
+                "queue": {
+                  "count": 2.0,
+                  "sum_seconds": 5.840000000000066e-07,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                },
+                "execution": {
+                  "count": 2.0,
+                  "sum_seconds": 0.10501233299999946,
+                  "over_50ms": 1.0,
+                  "over_100ms": 0.0
+                }
+              },
+              "execution_fence": {
+                "queue": {
+                  "count": 2.0,
+                  "sum_seconds": 0.014998415999999959,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                },
+                "execution": {
+                  "count": 2.0,
+                  "sum_seconds": 1.2500000000000033e-06,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                }
+              },
+              "finish": {
+                "queue": {
+                  "count": 0.0,
+                  "sum_seconds": 0.0,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                },
+                "execution": {
+                  "count": 0.0,
+                  "sum_seconds": 0.0,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                }
+              },
+              "ready": {
+                "queue": {
+                  "count": 12.0,
+                  "sum_seconds": 4.87600000000088e-06,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                },
+                "execution": {
+                  "count": 12.0,
+                  "sum_seconds": 2.2750999999999674e-05,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                }
+              },
+              "release_segment": {
+                "queue": {
+                  "count": 0.0,
+                  "sum_seconds": 0.0,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                },
+                "execution": {
+                  "count": 0.0,
+                  "sum_seconds": 0.0,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                }
+              },
+              "result": {
+                "queue": {
+                  "count": 0.0,
+                  "sum_seconds": 0.0,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                },
+                "execution": {
+                  "count": 0.0,
+                  "sum_seconds": 0.0,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                }
+              },
+              "start_segment": {
+                "queue": {
+                  "count": 0.0,
+                  "sum_seconds": 0.0,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                },
+                "execution": {
+                  "count": 0.0,
+                  "sum_seconds": 0.0,
+                  "over_50ms": 0.0,
+                  "over_100ms": 0.0
+                }
+              }
+            }
+          }
+        },
+        "scope": "aggregate metric bracket contains other work; not per-result attribution"
+      }
+    }
+  ],
+  "late_chunks": [
+    {
+      "id": "formal-00",
+      "offset": 1513600,
+      "bytes": 3200,
+      "plan_ns": 47403204750,
+      "read_start_ns": 47459085500,
+      "read_end_ns": 47459086750,
+      "source_event_ns": 47459102750,
+      "write_start_ns": 47459136959,
+      "write_end_ns": 47459196292,
+      "before_read_ns": 55880750,
+      "read_ns": 1250,
+      "after_read_to_write_ns": 50209,
+      "source_emit_gap_ns": 16000,
+      "emit_to_write_ns": 34209,
+      "write_call_ns": 59333,
+      "write_lag_ns": 55932209,
+      "stw_overlap_ns": 0,
+      "source_intervals": [
+        {
+          "start_ns": 630320324846528,
+          "end_ns": 630320424850752,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320424872640,
+          "end_ns": 630320524849152,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320524886208,
+          "end_ns": 630320680613440,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 55817671
+        },
+        {
+          "start_ns": 630320680686272,
+          "end_ns": 630320726355264,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        }
+      ],
+      "writer_intervals": [
+        {
+          "start_ns": 630320324887744,
+          "end_ns": 630320424875520,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320424899520,
+          "end_ns": 630320450695744,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320450713856,
+          "end_ns": 630320524895168,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320524918080,
+          "end_ns": 630320680692416,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 55880750
+        },
+        {
+          "start_ns": 630320680776896,
+          "end_ns": 630320726380032,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        }
+      ],
+      "before_fault": true,
+      "resource_intersections": [],
+      "status_intersections": [
+        {
+          "kind": "sampler.status",
+          "start_ns": 47371697334,
+          "end_ns": 47489651667,
+          "overlap_ns": 55991542
+        }
+      ]
+    },
+    {
+      "id": "formal-02",
+      "offset": 1510400,
+      "bytes": 3200,
+      "plan_ns": 47404138584,
+      "read_start_ns": 47459052875,
+      "read_end_ns": 47459053917,
+      "source_event_ns": 47459059334,
+      "write_start_ns": 47485173875,
+      "write_end_ns": 47485293209,
+      "before_read_ns": 54914291,
+      "read_ns": 1042,
+      "after_read_to_write_ns": 26119958,
+      "source_emit_gap_ns": 5417,
+      "emit_to_write_ns": 26114541,
+      "write_call_ns": 119334,
+      "write_lag_ns": 81035291,
+      "stw_overlap_ns": 0,
+      "source_intervals": [
+        {
+          "start_ns": 630320325825472,
+          "end_ns": 630320425820864,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320425832256,
+          "end_ns": 630320525792448,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320525809472,
+          "end_ns": 630320680613952,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 54884349
+        },
+        {
+          "start_ns": 630320680641409,
+          "end_ns": 630320726476800,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 2485
+        }
+      ],
+      "writer_intervals": [
+        {
+          "start_ns": 630320325860736,
+          "end_ns": 630320425835904,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320425859200,
+          "end_ns": 630320525815360,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320525839360,
+          "end_ns": 630320680643776,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 54914173
+        },
+        {
+          "start_ns": 630320680644608,
+          "end_ns": 630320706727488,
+          "state": "Running",
+          "reason": "",
+          "stack": [],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320706868480,
+          "end_ns": 630320726490816,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        }
+      ],
+      "before_fault": true,
+      "resource_intersections": [],
+      "status_intersections": [
+        {
+          "kind": "sampler.status",
+          "start_ns": 47371697334,
+          "end_ns": 47489651667,
+          "overlap_ns": 81154625
+        }
+      ]
+    },
+    {
+      "id": "formal-03",
+      "offset": 1507200,
+      "bytes": 3200,
+      "plan_ns": 47353201417,
+      "read_start_ns": 47415937000,
+      "read_end_ns": 47415939834,
+      "source_event_ns": 47415950250,
+      "write_start_ns": 47415968084,
+      "write_end_ns": 47415992125,
+      "before_read_ns": 62735583,
+      "read_ns": 2834,
+      "after_read_to_write_ns": 28250,
+      "source_emit_gap_ns": 10416,
+      "emit_to_write_ns": 17834,
+      "write_call_ns": 24041,
+      "write_lag_ns": 62766667,
+      "stw_overlap_ns": 0,
+      "source_intervals": [
+        {
+          "start_ns": 630320274851904,
+          "end_ns": 630320374811968,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320374845248,
+          "end_ns": 630320474803008,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320474821824,
+          "end_ns": 630320637504128,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 62711692
+        },
+        {
+          "start_ns": 630320637530560,
+          "end_ns": 630320680793152,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        }
+      ],
+      "writer_intervals": [
+        {
+          "start_ns": 630320299045952,
+          "end_ns": 630320374849408,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320374869312,
+          "end_ns": 630320474824448,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320474876608,
+          "end_ns": 630320637534080,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 62735583
+        },
+        {
+          "start_ns": 630320637562816,
+          "end_ns": 630320706712064,
+          "state": "Running",
+          "reason": "",
+          "stack": [],
+          "before_read_overlap_ns": 0
+        }
+      ],
+      "before_fault": true,
+      "resource_intersections": [],
+      "status_intersections": [
+        {
+          "kind": "sampler.status",
+          "start_ns": 47371697334,
+          "end_ns": 47489651667,
+          "overlap_ns": 44294791
+        }
+      ]
+    },
+    {
+      "id": "formal-05",
+      "offset": 1504000,
+      "bytes": 3200,
+      "plan_ns": 47352944792,
+      "read_start_ns": 47389909709,
+      "read_end_ns": 47389910709,
+      "source_event_ns": 47415851667,
+      "write_start_ns": 47415876042,
+      "write_end_ns": 47415891084,
+      "before_read_ns": 36964917,
+      "read_ns": 1000,
+      "after_read_to_write_ns": 25965333,
+      "source_emit_gap_ns": 25940958,
+      "emit_to_write_ns": 24375,
+      "write_call_ns": 15042,
+      "write_lag_ns": 62931250,
+      "stw_overlap_ns": 0,
+      "source_intervals": [
+        {
+          "start_ns": 630320274627776,
+          "end_ns": 630320374681984,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320374691776,
+          "end_ns": 630320474541120,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320474553536,
+          "end_ns": 630320610876096,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 36340285
+        },
+        {
+          "start_ns": 630320610883648,
+          "end_ns": 630320637195712,
+          "state": "Running",
+          "reason": "",
+          "stack": [],
+          "before_read_overlap_ns": 617080
+        },
+        {
+          "start_ns": 630320637427072,
+          "end_ns": 630320680457408,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        }
+      ],
+      "writer_intervals": [
+        {
+          "start_ns": 630320274665024,
+          "end_ns": 630320374695104,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320374713920,
+          "end_ns": 630320474558464,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320474575040,
+          "end_ns": 630320637442048,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 36964917
+        },
+        {
+          "start_ns": 630320637470208,
+          "end_ns": 630320680499072,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        }
+      ],
+      "before_fault": true,
+      "resource_intersections": [],
+      "status_intersections": [
+        {
+          "kind": "sampler.status",
+          "start_ns": 47371697334,
+          "end_ns": 47489651667,
+          "overlap_ns": 44193750
+        }
+      ]
+    },
+    {
+      "id": "formal-09",
+      "offset": 1497600,
+      "bytes": 3200,
+      "plan_ns": 47352901625,
+      "read_start_ns": 47415926167,
+      "read_end_ns": 47415926959,
+      "source_event_ns": 47415929875,
+      "write_start_ns": 47459099542,
+      "write_end_ns": 47485239042,
+      "before_read_ns": 63024542,
+      "read_ns": 792,
+      "after_read_to_write_ns": 43172583,
+      "source_emit_gap_ns": 2916,
+      "emit_to_write_ns": 43169667,
+      "write_call_ns": 26139500,
+      "write_lag_ns": 106197917,
+      "stw_overlap_ns": 0,
+      "source_intervals": [
+        {
+          "start_ns": 630320274651520,
+          "end_ns": 630320374654528,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320374662848,
+          "end_ns": 630320474530496,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320474542976,
+          "end_ns": 630320637495936,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 63003292
+        },
+        {
+          "start_ns": 630320637503424,
+          "end_ns": 630320680456576,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 13762
+        },
+        {
+          "start_ns": 630320680789888,
+          "end_ns": 630320774508480,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).collectV2Audio (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:80)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*v2ClientRun).startCapture.func1 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_run.go:139)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        }
+      ],
+      "writer_intervals": [
+        {
+          "start_ns": 630320287478912,
+          "end_ns": 630320374665984,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320374683584,
+          "end_ns": 630320474546240,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320474572672,
+          "end_ns": 630320680442368,
+          "state": "Waiting",
+          "reason": "select",
+          "stack": [
+            "runtime.selectgo (/opt/homebrew/Cellar/go/1.26.5/libexec/src/runtime/select.go:351)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).writeV2Jobs (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/io_v2.go:145)",
+            "github.com/secacy/tide-artisan/internal/wsclient.(*V2Client).startV2Connection.func2 (/private/tmp/tide-loaded-validation-20261129-01/source/internal/wsclient/client_v2_connection.go:194)",
+            "sync.(*WaitGroup).Go.func1 (/opt/homebrew/Cellar/go/1.26.5/libexec/src/sync/waitgroup.go:258)"
+          ],
+          "before_read_overlap_ns": 63024542
+        },
+        {
+          "start_ns": 630320680650368,
+          "end_ns": 630320688949568,
+          "state": "Running",
+          "reason": "",
+          "stack": [],
+          "before_read_overlap_ns": 0
+        },
+        {
+          "start_ns": 630320688976640,
+          "end_ns": 630320706807233,
+          "state": "Running",
+          "reason": "",
+          "stack": [],
+          "before_read_overlap_ns": 0
+        }
+      ],
+      "before_fault": true,
+      "resource_intersections": [],
+      "status_intersections": [
+        {
+          "kind": "sampler.status",
+          "start_ns": 47371697334,
+          "end_ns": 47489651667,
+          "overlap_ns": 113541708
+        }
+      ]
+    }
+  ],
+  "fault_begin_ns": 50106501709,
+  "runtime_max_stw_ns": 242880,
+  "runtime_trace_end_process_ns": 48416609366,
+  "limits": [
+    "no Worker command trace in this collection",
+    "no Gateway epoch; durations only",
+    "runtime snapshot does not cover later healthy result",
+    "matched-input comparisons are descriptive, not randomized controls",
+    "original failed point stays failed"
+  ]
+}
