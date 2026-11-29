@@ -6,6 +6,8 @@
 
 项目定位：面向长时临床对话的实时语音流式处理系统。当前聚焦 Go ASR 网关，AIGC 病历生成不在本轮实现范围内。
 
+2026-11-29 当前设计：[客户端恢复与Worker迁移交错方案](worklog/2026-11-29-resume-migration-overlap-design.md)已完成代码/覆盖评审。原5秒断网可证明断网期间迁移，不能保证恢复时尚在迁移；选择自然KILL/STOP与明确拦截替代Ready的受控KILL/STOP两层，后者不当自然性能。保持generation/attempt职责及原固定期限，不新增产品状态机；补新代次end/cancel及期限组合的可控覆盖。现有三项相关顶层测试定向race复核通过，无新增模型/性能数据。下一完整单元为夹具/分析/可控测试及新预登记四档，尚未实施或执行；旧失败与resume实测缺口保持。
+
 2026-11-29 当前进展：[一次真实end/STOP命令链诊断](worklog/2026-11-29-loaded-command-diagnostic-results.md)按预登记收口。32条历史/30183条命令关联有效，10场正式及10场probe完整，两场从40秒检查点恢复。678条健康普通partial P95/P99=24.80/29.35ms、最大32.19ms，最大发送落后1.589ms，原判据本次通过但旧长尾未复现，旧失败不替换。最慢样本分解到本场排队13.871ms/执行16.290ms；不是旧异常根因或优化收益。142项工具检查、[全部原值与搬移复算](experiments/results/loaded-command-diagnostic-2026-11-29/README.md)通过；初版日志包络/tag解析错误仅离线修正。无异常快照，不追加复现，诊断线收口；下一项建议恢复与迁移重叠的独立覆盖设计，原两档缺口和性能不确定性保留。
 
 2026-11-29 当前进展：[完整故障夹具逐RPC诊断接线](worklog/2026-11-29-loaded-command-link-design.md#实现与验收)完成可控验收。默认关闭的ObserveCommands关联Gateway物理RPC、Worker命令与重放控制，16 RPC×16384事件预算、停服后统一落盘；独立健康partial>100ms快照不与原发送>50ms争抢一次性机会，未知首发显式计数。实际可控Worker/Executor、并发身份争抢和双快照测试、Sherpa全模块race/vet及135项Python检查通过。没有运行真实模型或产生新性能数字；下一单元为定点诊断预登记、新schema离线关联及一次end/STOP观察，尚未执行，原失败和resume覆盖缺口保留。

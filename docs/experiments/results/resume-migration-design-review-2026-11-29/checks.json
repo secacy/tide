@@ -1,0 +1,17 @@
+{
+  "head_reference": "bb8b92e",
+  "scope": "existing controlled coverage review only; no new tests or model experiment",
+  "command": "GOCACHE=/private/tmp/tide-observability-gocache GOPROXY=off go test -race ./internal/gateway -run '^(TestFailoverOverlapsClientResumeAndExplicitCancel|TestFailoverEndSurvivesResumeWhileReplacementReadyIsBlocked|TestFailoverBudgetAndCancellationDuringCapacityWait)$' -count=1",
+  "exit_code": 0,
+  "stdout": "ok  \tgithub.com/secacy/tide-artisan/internal/gateway\t3.075s\n",
+  "source_sha256": {
+    "internal/gateway/failover_stream.go": "fd6b0495fd93565bec33e10fed60d9113373b07e256e9faab1c8dc2935db1db9",
+    "internal/gateway/session_control.go": "96516c9b30ae6db85a2e2d147d4f1462c92992039311746e9074adc570a2e2fd",
+    "internal/gateway/failover_integration_test.go": "684f97aaa5e3dc80db567fd2ed4979f400469bfb60defbf6b8565e241be06b54",
+    "internal/gateway/failover_end_resume_test.go": "880f7ecb5c8a9283bb21a4984218588798963e170d608a85e4f47987e85d7fc9",
+    "internal/gateway/failover_test.go": "9f9b5c0c764d46249dbba2a7dd384206359a819cf0449c30526ca0e073e0d27e",
+    "internal/wsclient/client_v2_run.go": "fce1d55859a6afdaa8fd42207caf8c5b41a3c76fbdd100400e5e98bf59c220a1",
+    "workers/sherpa/cmd/asr-worker/loaded_failover_proxy_test.go": "38d94368f224433f63128470c7e9ebb84e91de20994e1cbe0e95b810962c9961",
+    "workers/sherpa/cmd/asr-worker/loaded_failover_test.go": "789b56ba35a2e587de29da5aed99c33aa42df832a53e6019a65d6151b96fcca2"
+  }
+}
