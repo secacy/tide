@@ -257,3 +257,9 @@ Sherpa默认测试覆盖输入绑定/来源双场布局、RPC事件与字节预�
 ### 已归档故障长尾的离线关联
 
 `test_loaded_tail_review.py`覆盖Gateway epoch任意平移不影响持续时间分解、歧义/错误RPC拒绝、失败触发音频与不可能因果拒绝、Send与Recv交叠、接收和应用回调区分、相邻采样区间不算交叠，以及固定原归档/manifest/原始文件的双重校验。原始证据未修改，没有新增Go或原生测试需求。
+
+### 完整故障夹具的命令关联与独立快照
+
+`loaded_command_test.go`将CommandObserver接到真实Worker/Executor+可控Engine，验证Replay Start base、Ready/FenceAck分类、绝对音频摘要、文本段/revision及handler退出后flush；另覆盖metadata opt-in、16条RPC/16384事件预算和32方身份竞争。`loaded_result_flight_test.go`验证首发与实际接收、100ms边界、失败首发不替换、角色/刷新排除，以及独立双触发共用WriteTo锁、缺失首发质量计数。
+
+真实模型诊断通过plan的ObserveCommands显式选择TestLoadedCommandWorkerChild，默认测试跳过它。无需将诊断代码接入产品命令；目前未提供新schema的完整离线关联验收或真实模型性能数据。

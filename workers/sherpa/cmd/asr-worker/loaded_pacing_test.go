@@ -11,23 +11,27 @@ import (
 	"path/filepath"
 	"runtime/trace"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/secacy/tide-artisan/internal/streamtrace"
 	"github.com/secacy/tide-artisan/internal/telemetry"
+	"github.com/secacy/tide-artisan/internal/wsprotocol"
 )
 
 // All recorders use bounded primitive events; no synchronous file I/O in the
 // client read/write observer. State and resource records have separate budgets.
 type loadedPacing struct {
-	epoch            time.Time
-	out              string
-	mu               sync.Mutex
-	cases            map[string]*pacingRecorder
-	resource, status *pacingRecorder
-	flight           *pacingFlight
+	resultMissingWrites atomic.Uint64 // Eligible results lacking a trustworthy first-write observation.
+	epoch               time.Time
+	out                 string
+	mu                  sync.Mutex
+	cases               map[string]*pacingRecorder
+	resource, status    *pacingRecorder
+	resultFlight        *pacingFlight // Independent first healthy-partial trigger.
+	flight              *pacingFlight
 }
 
 func newLoadedPacing(t *testing.T, out string, epoch time.Time) *loadedPacing {
@@ -83,6 +87,15 @@ func (d *loadedPacing) caseContextWithTrigger(ctx context.Context, id string, ca
 	}), rec
 }
 func (d *loadedPacing) save() error {
+	if d.resultFlight != nil {
+		data, err := json.Marshal(map[string]any{"scope": "until first healthy snapshot", "missing_or_failed_first_writes": d.resultMissingWrites.Load(), "snapshot_triggered": d.resultFlight.fired.Load()})
+		if err != nil {
+			return err
+		}
+		if err = os.WriteFile(filepath.Join(d.resultFlight.out, "quality.json"), data, 0600); err != nil {
+			return err
+		}
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	for id, r := range d.cases {
@@ -95,7 +108,78 @@ func (d *loadedPacing) save() error {
 	}
 	return d.status.save(filepath.Join(d.out, "client-status-timeline.json"))
 }
-func (d *loadedPacing) close(t *testing.T) { d.flight.tasks.Wait(); d.flight.recorder.Stop() }
+func (d *loadedPacing) close(t *testing.T) {
+	d.flight.tasks.Wait()
+	if d.resultFlight != nil {
+		d.resultFlight.tasks.Wait()
+	}
+	d.flight.recorder.Stop()
+}
+
+// enableResults must run before starting clients. Both triggers share one ring,
+// but keep separate one-shot budgets so a pacing anomaly cannot consume this one.
+func (d *loadedPacing) enableResults(t *testing.T) {
+	t.Helper()
+	out := filepath.Join(d.out, "result-anomaly")
+	if err := os.Mkdir(out, 0700); err != nil {
+		t.Fatal(err)
+	}
+	mu := &sync.Mutex{}
+	d.flight.writeMu = mu
+	d.resultFlight = &pacingFlight{recorder: d.flight.recorder, out: out, epoch: d.epoch, writeMu: mu}
+	writeGatewayJSON(t, filepath.Join(out, "config.json"), map[string]any{"threshold_ns": int64(100 * time.Millisecond), "max_snapshots": 1, "max_bytes": 16 << 20, "only_healthy_realtime_audio_partial": true})
+}
+
+// resultTrigger uses the original first write and the recorded receive time,
+// never callback time or a later replay write. Caller selects healthy real-time cases.
+func resultTrigger(id string, m wsprotocol.SequencedResultMessage, received time.Time, r *pacingRecorder) map[string]any {
+	a := m.InputAnchor
+	if r == nil || m.IsFinal || a == nil || a.Origin != "AUDIO_CHUNK" || a.EndOffset == 0 || received.IsZero() {
+		return nil
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, e := range r.records {
+		if e.Kind != "client.audio_write" || e.Bytes <= 0 || a.EndOffset <= e.Offset || a.EndOffset > e.Offset+uint64(e.Bytes) {
+			continue
+		}
+		if e.Failed {
+			return nil
+		}
+		lag := r.ns(received) - e.StartNS
+		if lag <= int64(100*time.Millisecond) {
+			return nil
+		}
+		return map[string]any{"case": id, "offset": e.Offset, "end_offset": a.EndOffset, "seq": m.Seq, "segment": m.SegmentID, "received_ns": r.ns(received), "write_start_ns": e.StartNS, "lag_ns": lag, "trigger_kind": "healthy_partial"}
+	}
+	return nil
+}
+func (d *loadedPacing) resultReceived(id string, m wsprotocol.SequencedResultMessage, received time.Time, r *pacingRecorder) {
+	if d.resultFlight == nil || d.resultFlight.fired.Load() {
+		return
+	}
+	if !m.IsFinal && m.InputAnchor != nil && m.InputAnchor.Origin == wsprotocol.InputOriginAudioChunk && m.InputAnchor.EndOffset > 0 {
+		known := false
+		if r != nil {
+			r.mu.Lock()
+			for _, e := range r.records {
+				if e.Kind == "client.audio_write" && e.Bytes > 0 && m.InputAnchor.EndOffset > e.Offset && m.InputAnchor.EndOffset <= e.Offset+uint64(e.Bytes) {
+					known = !e.Failed
+					break
+				}
+			}
+			r.mu.Unlock()
+		}
+		if !known {
+			d.resultMissingWrites.Add(1)
+			return
+		}
+	}
+	if info := resultTrigger(id, m, received, r); info != nil {
+		trace.Logf(context.Background(), "pacing.result", "case=%s seq=%d elapsed_ns=%d", id, m.Seq, r.ns(received))
+		d.resultFlight.capture(info)
+	}
+}
 
 type loadedResourceConfig struct {
 	Targets map[string]string `json:"targets"`

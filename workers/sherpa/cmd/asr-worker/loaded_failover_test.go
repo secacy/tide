@@ -32,17 +32,19 @@ import (
 	"github.com/secacy/tide-artisan/internal/wsprotocol"
 	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
 )
 
 type loadedPlan struct {
-	Name          string `json:"name"`
-	Workers       int    `json:"workers"`
-	Enabled       bool   `json:"enabled"`
-	Window        string `json:"window"`
-	Fault         string `json:"fault"`
-	ObservePacing bool   `json:"observe_pacing,omitempty"` // Records all planned phases; does not select the one-wave diagnostic.
-	Diagnostic    bool   `json:"diagnostic,omitempty"`
-	ResourceMode  string `json:"resource_mode,omitempty"`
+	Name            string `json:"name"`
+	Workers         int    `json:"workers"`
+	Enabled         bool   `json:"enabled"`
+	Window          string `json:"window"`
+	Fault           string `json:"fault"`
+	ObserveCommands bool   `json:"observe_commands,omitempty"` // Explicit bounded command-linked Worker fixture.
+	ObservePacing   bool   `json:"observe_pacing,omitempty"`   // Records all planned phases; does not select the one-wave diagnostic.
+	Diagnostic      bool   `json:"diagnostic,omitempty"`
+	ResourceMode    string `json:"resource_mode,omitempty"`
 }
 type loadedGateConfig struct {
 	Addresses []string   `json:"addresses"`
@@ -51,14 +53,15 @@ type loadedGateConfig struct {
 	FirstSHA  []string   `json:"first_sha"`
 }
 type loadedBinding struct {
-	Worker   int    `json:"worker"`
-	RPC      int    `json:"rpc"`
-	Phase    string `json:"phase"`
-	Variant  int    `json:"variant"`
-	Ready    bool   `json:"ready"`
-	Sent     uint64 `json:"sent"`
-	Base     uint64 `json:"base"`
-	Terminal bool   `json:"terminal"`
+	DiagnosticID string `json:"diagnostic_id,omitempty"`
+	Worker       int    `json:"worker"`
+	RPC          int    `json:"rpc"`
+	Phase        string `json:"phase"`
+	Variant      int    `json:"variant"`
+	Ready        bool   `json:"ready"`
+	Sent         uint64 `json:"sent"`
+	Base         uint64 `json:"base"`
+	Terminal     bool   `json:"terminal"`
 }
 type loadedGate struct {
 	Kind           string `json:"kind"`
@@ -134,16 +137,24 @@ func (o *loadedObserver) before(ctx context.Context, w, r int, kind string, offs
 
 type loadedObservedClient struct {
 	asrv1.ASRServiceClient
-	worker int
-	calls  atomic.Int32
-	obs    *loadedObserver
+	worker       int
+	commandLinks bool
+	calls        atomic.Int32
+	obs          *loadedObserver
 }
 
 func (c *loadedObservedClient) StreamingRecognize(ctx context.Context, opts ...grpc.CallOption) (asrv1.ASRService_StreamingRecognizeClient, error) {
 	id := int(c.calls.Add(1))
+	if c.commandLinks {
+		ctx = metadata.AppendToOutgoingContext(ctx, "tide-chain-id", fmt.Sprintf("rpc-%03d", id))
+	}
 	o := c.obs
 	o.mu.Lock()
-	o.bindings[bindingKey(c.worker, id)] = &loadedBinding{Worker: c.worker, RPC: id, Phase: o.phase, Variant: -1}
+	diagnosticID := ""
+	if c.commandLinks {
+		diagnosticID = fmt.Sprintf("rpc-%03d", id)
+	}
+	o.bindings[bindingKey(c.worker, id)] = &loadedBinding{Worker: c.worker, RPC: id, Phase: o.phase, Variant: -1, DiagnosticID: diagnosticID}
 	o.mu.Unlock()
 	o.log.add(failoverRPCEvent{Worker: c.worker, RPC: id, Kind: "open"})
 	s, e := c.ASRServiceClient.StreamingRecognize(ctx, opts...)
@@ -223,7 +234,7 @@ func TestLoadedFailoverGatewayChild(t *testing.T) {
 	o := &loadedObserver{bindings: map[string]*loadedBinding{}, firstSHA: cfg.FirstSHA, window: cfg.Plan.Window, log: l}
 	var entries []workerpool.WorkerCapacity
 	for i, a := range cfg.Addresses {
-		entries = append(entries, workerpool.WorkerCapacity{Worker: workerpool.Worker{ID: fmt.Sprint(i), Client: &loadedObservedClient{ASRServiceClient: sharedClient(t, a), worker: i, obs: o}}, Limit: 2})
+		entries = append(entries, workerpool.WorkerCapacity{Worker: workerpool.Worker{ID: fmt.Sprint(i), Client: &loadedObservedClient{ASRServiceClient: sharedClient(t, a), worker: i, obs: o, commandLinks: cfg.Plan.ObserveCommands}}, Limit: 2})
 	}
 	pool, e := workerpool.NewFailoverPool(entries)
 	if e != nil {
@@ -285,7 +296,7 @@ func TestLoadedFailoverGatewayChild(t *testing.T) {
 	})
 	server := httptest.NewServer(mux)
 	defer server.Close()
-	writeGatewayJSON(t, filepath.Join(out, "ready.json"), map[string]any{"url": server.URL, "pid": os.Getpid()})
+	writeGatewayJSON(t, filepath.Join(out, "ready.json"), map[string]any{"url": server.URL, "pid": os.Getpid(), "rpc_epoch": l.epoch, "observe_commands": cfg.Plan.ObserveCommands})
 	select {
 	case <-stop:
 	case <-t.Context().Done():
@@ -577,6 +588,9 @@ func TestRealLoadedFailover(t *testing.T) {
 		t.Fatal("pinned input required", e)
 	}
 	var workers []*realWorkerProcess
+	if plan.ObserveCommands && (!plan.ObservePacing || plan.Diagnostic) {
+		t.Fatal("commands require the full pacing observation profile")
+	}
 	var urls, addresses, firstSHA []string
 	profile := ""
 	for i := 0; i < 10; i++ {
@@ -587,7 +601,12 @@ func TestRealLoadedFailover(t *testing.T) {
 		if e = os.Mkdir(dir, 0700); e != nil {
 			t.Fatal(e)
 		}
-		p := startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", "-max-sessions=2", "-threads=2", "-max-audio-bytes=19200000", "-segment-audio-bytes=640000", "-enable-replay", "-result-input-anchors", "-fuse-accept-ready=false", "-metrics-listen=127.0.0.1:0")
+		var p *realWorkerProcess
+		if plan.ObserveCommands {
+			p = startLoadedCommandWorker(t, os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir)
+		} else {
+			p = startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", "-max-sessions=2", "-threads=2", "-max-audio-bytes=19200000", "-segment-audio-bytes=640000", "-enable-replay", "-result-input-anchors", "-fuse-accept-ready=false", "-metrics-listen=127.0.0.1:0")
+		}
 		workers = append(workers, p)
 		addresses = append(addresses, p.address)
 		urls = append(urls, sharedMetricsURL(t, dir))
@@ -604,7 +623,11 @@ func TestRealLoadedFailover(t *testing.T) {
 	for i := 0; i < 10; i++ {
 		pcm := loadedPCM(base, i, 20)
 		chunks, _ := replayChunks(len(pcm), []int{3200}, 0)
-		row, err := runReplayRPC(t.Context(), sharedClient(t, addresses[i%plan.Workers]), fmt.Sprint(i), i%plan.Workers, pcm, chunks, 0, 0, 0, false, false, 0, nil)
+		warmCtx := t.Context()
+		if plan.ObserveCommands {
+			warmCtx = metadata.AppendToOutgoingContext(warmCtx, "tide-chain-id", fmt.Sprintf("warm-%03d", i))
+		}
+		row, err := runReplayRPC(warmCtx, sharedClient(t, addresses[i%plan.Workers]), fmt.Sprint(i), i%plan.Workers, pcm, chunks, 0, 0, 0, false, false, 0, nil)
 		warm = append(warm, row)
 		if err != nil {
 			writeGatewayJSON(t, filepath.Join(out, "warmup.json"), warm)
@@ -678,6 +701,9 @@ func TestRealLoadedFailover(t *testing.T) {
 		}
 		diagnostic = newLoadedPacingBudget(t, out, epoch, limit)
 		defer diagnostic.close(t)
+		if plan.ObserveCommands {
+			diagnostic.enableResults(t)
+		}
 		ctx = diagnostic.resourceContext(ctx)
 	}
 	var sourceMu sync.Mutex
@@ -851,7 +877,11 @@ func TestRealLoadedFailover(t *testing.T) {
 				if phase == "formal" && i == 0 && proxy != nil {
 					url = proxy.url()
 				}
-				cfg := wsclient.V2Config{URL: url, Realtime: realtime, ChunkBytes: 3200, MaxReplayBytes: 1 << 20, MaxReplayChunks: 256, ObserveResultLatencies: true, OnResult: func(_ context.Context, m wsprotocol.SequencedResultMessage, _ time.Time) error {
+				var caseRec *pacingRecorder
+				cfg := wsclient.V2Config{URL: url, Realtime: realtime, ChunkBytes: 3200, MaxReplayBytes: 1 << 20, MaxReplayChunks: 256, ObserveResultLatencies: true, OnResult: func(_ context.Context, m wsprotocol.SequencedResultMessage, receivedAt time.Time) error {
+					if plan.ObserveCommands && loadedHealthyRealtime(phase, i, realtime) {
+						diagnostic.resultReceived(r.ID, m, receivedAt, caseRec)
+					}
 					if len(r.Messages) >= 4096 {
 						return fmt.Errorf("result observation budget")
 					}
@@ -884,6 +914,7 @@ func TestRealLoadedFailover(t *testing.T) {
 					var rec *pacingRecorder
 					capture := realtime && !(phase == "formal" && plan.Window == "resume" && i == 0)
 					runCtx, rec = diagnostic.caseContextWithTrigger(ctx, r.ID, capture)
+					caseRec = rec
 					actualSource = &pacingSource{soakSource: soakSource{loadReadSource: source.loadReadSource}, recorder: rec, ctx: runCtx, caseID: r.ID}
 				}
 				r.Result, err = c.Run(runCtx, actualSource)

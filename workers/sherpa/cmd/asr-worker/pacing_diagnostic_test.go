@@ -81,6 +81,7 @@ type pacingFlight struct {
 	tasks    sync.WaitGroup
 	out      string
 	epoch    time.Time
+	writeMu  *sync.Mutex // Shared by independent triggers using the same flight ring.
 }
 type pacingLimitWriter struct {
 	writer    io.Writer
@@ -103,7 +104,15 @@ func (f *pacingFlight) trigger(id string, e streamtrace.Event, r *pacingRecorder
 	lag := r.ns(e.StartedAt) - r.planNS - int64(e.Offset)*int64(time.Second)/32000
 	known := r.hasPlan
 	r.mu.Unlock()
-	if !known || lag <= 50_000_000 || !f.fired.CompareAndSwap(false, true) {
+	if !known || lag <= 50_000_000 {
+		return
+	}
+	f.capture(map[string]any{"case": id, "offset": e.Offset, "lag_ns": lag, "write_start_ns": r.ns(e.StartedAt), "trigger_kind": "pacing"})
+}
+
+// capture retains one snapshot per trigger; shared recorders serialize WriteTo.
+func (f *pacingFlight) capture(metadata map[string]any) {
+	if !f.fired.CompareAndSwap(false, true) {
 		return
 	}
 	f.tasks.Add(1)
@@ -112,6 +121,10 @@ func (f *pacingFlight) trigger(id string, e streamtrace.Event, r *pacingRecorder
 		time.Sleep(time.Second)
 		elapsed := time.Since(f.epoch).Nanoseconds()
 		trace.Logf(context.Background(), "pacing.anchor", "case=process elapsed_ns=%d", elapsed)
+		if f.writeMu != nil {
+			f.writeMu.Lock()
+			defer f.writeMu.Unlock()
+		}
 		file, err := os.Create(filepath.Join(f.out, "anomaly-runtime.trace"))
 		var n int64
 		if err == nil {
@@ -122,7 +135,9 @@ func (f *pacingFlight) trigger(id string, e streamtrace.Event, r *pacingRecorder
 		if err != nil {
 			message = err.Error()
 		}
-		data, _ := json.Marshal(map[string]any{"case": id, "offset": e.Offset, "lag_ns": lag, "write_start_ns": r.ns(e.StartedAt), "snapshot_after_seconds": 1, "runtime_target_bytes": 16 << 20, "hard_file_limit_bytes": 16 << 20, "bytes": n, "error": message})
+		metadata["snapshot_after_seconds"], metadata["runtime_target_bytes"], metadata["hard_file_limit_bytes"] = 1, 16<<20, 16<<20
+		metadata["bytes"], metadata["error"] = n, message
+		data, _ := json.Marshal(metadata)
 		_ = os.WriteFile(filepath.Join(f.out, "anomaly.json"), data, 0600)
 	}()
 }

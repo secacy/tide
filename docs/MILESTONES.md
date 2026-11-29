@@ -6,6 +6,8 @@
 
 项目定位：面向长时临床对话的实时语音流式处理系统。当前聚焦 Go ASR 网关，AIGC 病历生成不在本轮实现范围内。
 
+2026-11-29 当前进展：[完整故障夹具逐RPC诊断接线](worklog/2026-11-29-loaded-command-link-design.md#实现与验收)完成可控验收。默认关闭的ObserveCommands关联Gateway物理RPC、Worker命令与重放控制，16 RPC×16384事件预算、停服后统一落盘；独立健康partial>100ms快照不与原发送>50ms争抢一次性机会，未知首发显式计数。实际可控Worker/Executor、并发身份争抢和双快照测试、Sherpa全模块race/vet及135项Python检查通过。没有运行真实模型或产生新性能数字；下一单元为定点诊断预登记、新schema离线关联及一次end/STOP观察，尚未执行，原失败和resume覆盖缺口保留。
+
 2026-11-29 当前进展：[故障档两类长尾离线复盘](worklog/2026-11-29-loaded-failover-tail-review-results.md)收口，未重跑模型。十个故障点6780条健康普通partial中唯一>100ms结果，100.760ms中96.827ms落在Gateway gRPC Send→Recv，Send仅0.010ms；聚合窗口有慢decode_snapshot，但无逐命令身份，尚不能归因计算或OS调度。故障前五块select/读后等待与状态采样交叠，无STW交叠，不归因于迁移。135项工具检查及搬移复算通过，[全部关联与证据缺口](experiments/results/loaded-failover-tail-review-2026-11-29/README.md)保留；原失败和未执行两档不变。下一项建议将已有逐RPC诊断接入完整故障夹具，再决定一次定点验证；本轮没有接线或性能优化。
 
 2026-11-29 当前进展：[回迁移主线完整预检与窗口验证](worklog/2026-11-29-loaded-failover-return-results.md)按原停止规则收口。6/5台各10路正常前置完整通过；两档关闭对照各受影响两场失败。八档开启迁移的16场受影响会话全部恢复且转录匹配，但end/STOP有5个块排期55.93～106.20ms和健康局部100.760ms越界，因此12个完整点为11通过/1未通过，最后两档resume重叠未启动。首次异常快照有效，发送迟到早于STOP且无STW交叠，根因仍未定；不重跑替换或放宽门槛。5台的外部中断尝试原样保留，相同冻结程序续跑；trace旧参数错误仅离线修正。129项工具检查、Sherpa race/vet与[全部证据/复算](experiments/results/loaded-failover-validation-2026-11-29/README.md)保留。产品迁移仍默认关闭；下一项先复用这次异常证据做分离分析，不自动补剩余注入。下列记录保留各轮当时状态。

@@ -293,3 +293,11 @@ python3 experiments/asrload/loaded_validation.py --model-dir /path/to/pinned/mod
 ## 故障档长尾离线复盘
 
 `loaded_tail_review.py --archive /path/to/pinned/collection.tar.xz --collection /path/to/extracted/collection --output /tmp/review.json`校验固定原归档和完整manifest后，扫描健康普通partial，关联触发块/实际RPC/唯一结果，比较各进程内部时长；不相减跨进程epoch。回调晚于记录接收须单列，Send与Recv允许交叠，歧义匹配拒绝。它不启动模型或改变原判据。6780条中唯一越界与故障前五块的分离分析见[报告与工具冻结](../../docs/experiments/results/loaded-failover-tail-review-2026-11-29/README.md)。
+
+## 完整负载的逐RPC命令采集（尚未实测）
+
+Go夹具plan新增`observe_commands:true`，须同时`observe_pacing:true`、不选择单波`diagnostic`，默认关闭。它选择测试驱动内的生产shared assembly，warm身份与业务物理RPC分开；业务ID在Gateway bindings的`diagnostic_id`保存，同Worker迁移新RPC另取ID。Worker停服后在其目录保存`rpc-*.json`/`warm-*.json`，包含epoch/base、原始输入摘要及命令/控制/文本发送事件；只有文本帧推进结果序号，segment/revision用于重放关联。KILL源的内存历史可丢失，不能补造。
+
+每Worker最多16个RPC、每RPC16384事件，完整历史留在内存直到handler join后统一写盘；这属于带诊断开销的配置。新增`result-anomaly/`与原发送快照独立，首次健康普通partial>100ms触发，使用真实receivedAt和首发时间；每个触发各16MiB硬限，共用环串行WriteTo。`quality.json`记录首次结果快照前未知/失败首发，非零不能当未越界。Gateway ready新增`rpc_epoch`锚点。
+
+当前只完成采集接线/可控测试，`loaded_validation.py`仍执行原观察计划，不会自动打开新开关或重跑矩阵。下一项先登记单点诊断并适配新schema分析，再冻结新构建做一次观察；不要用旧命令链解析器直接把Ready/FenceAck当文本。设计和边界见[工作记录](../../docs/worklog/2026-11-29-loaded-command-link-design.md)。

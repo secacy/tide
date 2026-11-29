@@ -36,12 +36,15 @@ type chainEvent struct {
 	Bytes                         int
 	Origin                        string
 	Final, Failed, Skipped        bool
+	Segment                       string `json:"segment,omitempty"`
+	Revision                      uint64 `json:"revision,omitempty"`
 }
 type chainRecord struct {
 	mu      sync.Mutex
 	epoch   time.Time
 	events  []chainEvent
 	dropped int
+	limit   int // Zero preserves the historical 8192 events.
 }
 type chainRecordKey struct{}
 
@@ -54,7 +57,11 @@ func (r *chainRecord) ns(t time.Time) int64 {
 func (r *chainRecord) add(e chainEvent) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if len(r.events) == 8192 {
+	limit := r.limit
+	if limit == 0 {
+		limit = 8192
+	}
+	if len(r.events) >= limit {
 		r.dropped++
 		return
 	}

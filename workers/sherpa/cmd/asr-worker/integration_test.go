@@ -207,14 +207,19 @@ type realWorkerProcess struct {
 
 func startRealWorkerProcess(t *testing.T, bin, modelDir, out string, extraArgs ...string) *realWorkerProcess {
 	t.Helper()
+	args := append([]string{"-model-dir=" + modelDir, "-listen=127.0.0.1:0", "-threads=2"}, extraArgs...)
+	return startWorkerCommand(t, exec.Command(bin, args...), out)
+}
+
+// startWorkerCommand owns a fixture process; all callers use the same startup/cleanup contract.
+func startWorkerCommand(t *testing.T, cmd *exec.Cmd, out string) *realWorkerProcess {
+	t.Helper()
 	logFile, err := os.Create(filepath.Join(out, "server.log"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = logFile.Close() })
 	capture := &addressCapture{address: make(chan string, 1)}
-	args := append([]string{"-model-dir=" + modelDir, "-listen=127.0.0.1:0", "-threads=2"}, extraArgs...)
-	cmd := exec.Command(bin, args...)
 	cmd.Stdout, cmd.Stderr = logFile, io.MultiWriter(logFile, capture)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
