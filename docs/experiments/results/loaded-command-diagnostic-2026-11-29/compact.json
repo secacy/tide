@@ -1,0 +1,200 @@
+{
+  "linkage_valid": true,
+  "original_gates_passed": true,
+  "original_reasons": [],
+  "histories": 32,
+  "commands": 30183,
+  "healthy_partials": 678,
+  "slow_healthy_partials": 0,
+  "healthy_distributions_ns": {
+    "latency_ns": {
+      "count": 678,
+      "p50": 13597833,
+      "p95": 24795167,
+      "p99": 29353959,
+      "max": 32193333
+    },
+    "worker_pre_send_ns": {
+      "count": 678,
+      "p50": 13039416,
+      "p95": 23964791,
+      "p99": 27992500,
+      "max": 30220500
+    },
+    "queue_ns": {
+      "count": 678,
+      "p50": 3042,
+      "p95": 12417417,
+      "p99": 14451292,
+      "max": 15823333
+    },
+    "execution_ns": {
+      "count": 678,
+      "p50": 12025209,
+      "p95": 14574542,
+      "p99": 16191917,
+      "max": 19296417
+    },
+    "worker_other_ns": {
+      "count": 678,
+      "p50": 32750,
+      "p95": 60416,
+      "p99": 108542,
+      "max": 2089500
+    },
+    "outside_worker_pre_send_ns": {
+      "count": 678,
+      "p50": 365374,
+      "p95": 654249,
+      "p99": 14441833,
+      "max": 16028166
+    }
+  },
+  "slowest_healthy_partial": {
+    "id": "formal-03",
+    "variant": 3,
+    "seq": 72,
+    "end_offset": 1705600,
+    "worker": 3,
+    "rpc": 1,
+    "latency_ns": 32193333,
+    "arrival_ns": 53485890791,
+    "callback_after_receive_ns": 76750,
+    "client": {
+      "offset": 1702400,
+      "bytes": 3200,
+      "plan_ns": 53453591958,
+      "read_start_ns": 53453689125,
+      "read_end_ns": 53453689833,
+      "source_event_ns": 53453691333,
+      "write_start_ns": 53453697458,
+      "write_end_ns": 53453708250,
+      "before_read_ns": 97167,
+      "read_ns": 708,
+      "after_read_to_write_ns": 7625,
+      "source_emit_gap_ns": 1500,
+      "emit_to_write_ns": 6125,
+      "write_call_ns": 10792,
+      "write_lag_ns": 105500
+    },
+    "gateway_send_begin_to_recv_ns": 31787000,
+    "grpc_send_call_ns": 20792,
+    "send_return_to_recv_ns": 31766208,
+    "send_overlaps_recv": false,
+    "outside_gateway_rpc_interval_ns": 406333,
+    "scope": "duration residual combines client/Gateway ingress and egress; not one-way transport or pure Gateway cost",
+    "worker_pre_send_ns": 30220500,
+    "queue_ns": 13870624,
+    "execution_ns": 16290168,
+    "worker_other_ns": 59708,
+    "worker_send_ns": 9041,
+    "commands": [
+      {
+        "name": "accept",
+        "Session": 3,
+        "Command": 4097,
+        "Begin": 61707724625,
+        "Run": 61721590416,
+        "At": 61721645125
+      },
+      {
+        "name": "ready",
+        "Session": 3,
+        "Command": 4100,
+        "Begin": 61721665250,
+        "Run": 61721668833,
+        "At": 61721673875
+      },
+      {
+        "name": "decode_snapshot",
+        "Session": 3,
+        "Command": 4101,
+        "Begin": 61721696541,
+        "Run": 61721697791,
+        "At": 61737928208
+      }
+    ],
+    "outside_worker_pre_send_ns": 1972833
+  },
+  "all_caught_up_seconds_interval": [
+    3.644441791,
+    3.664913292
+  ],
+  "migrations": [
+    {
+      "variant": 0,
+      "target_worker": 4,
+      "base": 1280000,
+      "old_result_frontier": 1593600,
+      "new_text_seconds_interval": [
+        3.427755833,
+        3.427794625
+      ],
+      "completed_observed_by_seconds_upper": 3.439478583
+    },
+    {
+      "variant": 6,
+      "target_worker": 5,
+      "base": 1280000,
+      "old_result_frontier": 1580800,
+      "new_text_seconds_interval": [
+        3.669009875,
+        3.669048667
+      ],
+      "completed_observed_by_seconds_upper": 3.679712167
+    }
+  ],
+  "max_write_lag_seconds": 0.001588542,
+  "resources": {
+    "valid": true,
+    "rows": 295,
+    "max_gap_seconds": 0.253288666,
+    "max_span_seconds": 0.076009417,
+    "clock_drift_seconds": 0.0002305,
+    "worker_observed_sum_rss_peak_mib": 2567.796875,
+    "processes": {
+      "driver": {
+        "rss_peak_mib": 125.40625,
+        "cpu_core_equivalents": 0.08323177669818195,
+        "window_seconds": 73.5004495
+      },
+      "gateway": {
+        "rss_peak_mib": 61.171875,
+        "cpu_core_equivalents": 0.057800598892936025,
+        "window_seconds": 73.5004495
+      },
+      "worker-00": {
+        "rss_peak_mib": 433.328125,
+        "cpu_core_equivalents": 0.2995111262467835,
+        "window_seconds": 50.000459708
+      },
+      "worker-01": {
+        "rss_peak_mib": 426.453125,
+        "cpu_core_equivalents": 0.3677136695606195,
+        "window_seconds": 73.5004495
+      },
+      "worker-02": {
+        "rss_peak_mib": 431.59375,
+        "cpu_core_equivalents": 0.352082799167099,
+        "window_seconds": 73.5004495
+      },
+      "worker-03": {
+        "rss_peak_mib": 427.921875,
+        "cpu_core_equivalents": 0.3500102948349996,
+        "window_seconds": 73.5004495
+      },
+      "worker-04": {
+        "rss_peak_mib": 424.0,
+        "cpu_core_equivalents": 0.24391405932830384,
+        "window_seconds": 73.5004495
+      },
+      "worker-05": {
+        "rss_peak_mib": 424.515625,
+        "cpu_core_equivalents": 0.25186688143995634,
+        "window_seconds": 73.5004495
+      }
+    }
+  },
+  "result_snapshot": false,
+  "old_failure_retained": true
+}

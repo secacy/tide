@@ -301,3 +301,11 @@ Go夹具plan新增`observe_commands:true`，须同时`observe_pacing:true`、不
 每Worker最多16个RPC、每RPC16384事件，完整历史留在内存直到handler join后统一写盘；这属于带诊断开销的配置。新增`result-anomaly/`与原发送快照独立，首次健康普通partial>100ms触发，使用真实receivedAt和首发时间；每个触发各16MiB硬限，共用环串行WriteTo。`quality.json`记录首次结果快照前未知/失败首发，非零不能当未越界。Gateway ready新增`rpc_epoch`锚点。
 
 当前只完成采集接线/可控测试，`loaded_validation.py`仍执行原观察计划，不会自动打开新开关或重跑矩阵。下一项先登记单点诊断并适配新schema分析，再冻结新构建做一次观察；不要用旧命令链解析器直接把Ready/FenceAck当文本。设计和边界见[工作记录](../../docs/worklog/2026-11-29-loaded-command-link-design.md)。
+
+## 单点end/STOP命令链诊断
+
+`loaded_command_diagnostic.py --model-dir /path/to/pinned/model --trace-tool /path/to/matching/go-trace --output /tmp/new-command-diagnostic`只冻结并运行一次新诊断配置，不循环原14点。新Worker schema按物理ID/完整PCM/控制/段revision核验后，分解健康普通partial的本场命令前缀；拒绝跨触发边界、身份混用和记录丢失。当前只预登记end/STOP，不将源取消前缀视为正常EOF。
+
+`--output /path/to/extracted/collection --verify --trace-tool /path/to/matching/go-trace`可用归档的最终offline-tools重算。初版工具和同数据分析修正分开保存；旧普通Worker JSON日志仍严格解析，只有ObserveCommands接受指定Go测试成功包络，未知行或FAIL拒绝。
+
+[本次结果](../../docs/experiments/results/loaded-command-diagnostic-2026-11-29/README.md)：32历史/30183命令、678健康partial关联有效，本次原判据通过、未复现旧长尾，无正式异常trace。已按计划收口，不自动追加轮次或补原resume两档。

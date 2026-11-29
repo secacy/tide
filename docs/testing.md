@@ -263,3 +263,7 @@ Sherpa默认测试覆盖输入绑定/来源双场布局、RPC事件与字节预�
 `loaded_command_test.go`将CommandObserver接到真实Worker/Executor+可控Engine，验证Replay Start base、Ready/FenceAck分类、绝对音频摘要、文本段/revision及handler退出后flush；另覆盖metadata opt-in、16条RPC/16384事件预算和32方身份竞争。`loaded_result_flight_test.go`验证首发与实际接收、100ms边界、失败首发不替换、角色/刷新排除，以及独立双触发共用WriteTo锁、缺失首发质量计数。
 
 真实模型诊断通过plan的ObserveCommands显式选择TestLoadedCommandWorkerChild，默认测试跳过它。无需将诊断代码接入产品命令；目前未提供新schema的完整离线关联验收或真实模型性能数据。
+
+### 单点诊断离线分析
+
+`test_loaded_command_diagnostic.py`验证Worker时钟平移后分解不变、跨输入边界/失败命令拒绝、重放base/摘要/控制Ack/EOF/预算和受损前缀、真实JSON tag映射、严格Go成功日志包络及未知/FAIL反例、健康异常快照覆盖。最终142项Python检查通过；一次真实end/STOP有32条RPC/30183命令匹配，不能将本次未复现当作旧异常已修复。

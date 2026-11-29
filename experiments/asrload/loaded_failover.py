@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -21,6 +22,17 @@ def plans():
 
 def load(p):return json.loads(p.read_text())
 def lines(p):return [json.loads(s) for s in p.read_text().splitlines() if s]
+def worker_log_lines(path,command_mode=False):
+    if not command_mode:return lines(path)
+    rows=[];envelope=[]
+    for line in path.read_text().splitlines():
+        if not line:continue
+        if line.startswith('{'):rows.append(json.loads(line))
+        elif line=='=== RUN   TestLoadedCommandWorkerChild' or line=='PASS' or re.fullmatch(r'--- PASS: TestLoadedCommandWorkerChild \([0-9.]+s\)',line):envelope.append(line)
+        else:raise ValueError('unknown diagnostic Worker log line')
+    if len(envelope)!=3 or envelope[0]!='=== RUN   TestLoadedCommandWorkerChild' or envelope[-1]!='PASS' or not envelope[1].startswith('--- PASS:'):raise ValueError('incomplete diagnostic Worker envelope')
+    return rows
+
 def pcm_for(base,v,seconds):return ((base[v*32000:]+base[:v*32000])*math.ceil(seconds/20))[:seconds*32000]
 def threshold_interval(rows,field,n,signal):
     previous=None
@@ -215,7 +227,7 @@ def analyze_case(path):
         ref=load(path.parent/f'references/v{i:02d}-s20.json')
         if r['terminal']!='EOF' or [canonical_ref(x) for x in r['results']]!=[canonical_ref(x) for x in ref['results']]:reasons.append('warmup_reference')
     for i in range(plan['workers']):
-        logs=lines(path/f'worker-{i:02d}/server.log');closed=not(i==0 and plan['fault']=='kill')
+        logs=worker_log_lines(path/f'worker-{i:02d}/server.log',plan.get('observe_commands',False));closed=not(i==0 and plan['fault']=='kill')
         if sum(r.get('msg')=='model_created' for r in logs)!=1 or sum(r.get('msg')=='model_closed' for r in logs)!=int(closed):reasons.append('model_lifecycle')
         if closed:
             m=metrics(path/f'worker-{i:02d}/final-idle.prom')
