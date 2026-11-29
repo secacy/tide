@@ -1,0 +1,1142 @@
+[
+  {
+    "plan": {
+      "name": "normal-w6",
+      "workers": 6,
+      "enabled": true,
+      "window": "",
+      "fault": ""
+    },
+    "passed": false,
+    "reasons": [
+      "normal-long/v1:pacing",
+      "normal-long/v7:pacing",
+      "normal-long/v9:pacing",
+      "phases_not_all_executed",
+      "runtime_gate:normal-long quick gate"
+    ],
+    "phases": [
+      {
+        "name": "normal-long",
+        "cases": [
+          {
+            "variant": 0,
+            "seconds": 120,
+            "completed": true,
+            "error": null,
+            "updates": 174,
+            "finals": 6,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 168,
+                "p50": 0.024265417,
+                "p95": 0.027442167,
+                "p99": 0.043395875,
+                "max": 0.052306666
+              },
+              "segment_final": {
+                "count": 6,
+                "p50": 0.046529875,
+                "p95": 0.049419875,
+                "p99": 0.049419875,
+                "max": 0.049419875
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 28,
+                "p50": 0.024138417,
+                "p95": 0.04253425,
+                "p99": 0.052306666,
+                "max": 0.052306666
+              },
+              "1": {
+                "count": 28,
+                "p50": 0.024154,
+                "p95": 0.026845625,
+                "p99": 0.026877791,
+                "max": 0.026877791
+              },
+              "2": {
+                "count": 28,
+                "p50": 0.024227125,
+                "p95": 0.027442167,
+                "p99": 0.027608958,
+                "max": 0.027608958
+              },
+              "3": {
+                "count": 28,
+                "p50": 0.02304475,
+                "p95": 0.027025958,
+                "p99": 0.027291833,
+                "max": 0.027291833
+              },
+              "4": {
+                "count": 28,
+                "p50": 0.024330667,
+                "p95": 0.026238541,
+                "p99": 0.028253625,
+                "max": 0.028253625
+              },
+              "5": {
+                "count": 28,
+                "p50": 0.024719333,
+                "p95": 0.027333208,
+                "p99": 0.043395875,
+                "max": 0.043395875
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.007348959,
+            "end_to_completed_seconds": 0.000407625,
+            "reasons": []
+          },
+          {
+            "variant": 1,
+            "seconds": 120,
+            "completed": true,
+            "error": null,
+            "updates": 174,
+            "finals": 6,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 162,
+                "p50": 0.012882167,
+                "p95": 0.015063542,
+                "p99": 0.01651425,
+                "max": 0.085920875
+              },
+              "segment_partial": {
+                "count": 6,
+                "p50": 0.0319225,
+                "p95": 0.034403666,
+                "p99": 0.034403666,
+                "max": 0.034403666
+              },
+              "segment_final": {
+                "count": 6,
+                "p50": 0.042748916,
+                "p95": 0.046360333,
+                "p99": 0.046360333,
+                "max": 0.046360333
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 27,
+                "p50": 0.013013125,
+                "p95": 0.015063542,
+                "p99": 0.085920875,
+                "max": 0.085920875
+              },
+              "1": {
+                "count": 27,
+                "p50": 0.012717708,
+                "p95": 0.01484625,
+                "p99": 0.01651425,
+                "max": 0.01651425
+              },
+              "2": {
+                "count": 27,
+                "p50": 0.0130275,
+                "p95": 0.015333459,
+                "p99": 0.015685291,
+                "max": 0.015685291
+              },
+              "3": {
+                "count": 27,
+                "p50": 0.012924625,
+                "p95": 0.014986084,
+                "p99": 0.015286958,
+                "max": 0.015286958
+              },
+              "4": {
+                "count": 27,
+                "p50": 0.012794917,
+                "p95": 0.014768708,
+                "p99": 0.015260333,
+                "max": 0.015260333
+              },
+              "5": {
+                "count": 27,
+                "p50": 0.012882167,
+                "p95": 0.015222583,
+                "p99": 0.015549916,
+                "max": 0.015549916
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.066386458,
+            "end_to_completed_seconds": 0.000301417,
+            "reasons": [
+              "pacing"
+            ]
+          },
+          {
+            "variant": 2,
+            "seconds": 120,
+            "completed": true,
+            "error": null,
+            "updates": 162,
+            "finals": 6,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 150,
+                "p50": 0.021219541,
+                "p95": 0.022989917,
+                "p99": 0.062624417,
+                "max": 0.065390916
+              },
+              "segment_partial": {
+                "count": 6,
+                "p50": 0.04231075,
+                "p95": 0.043441291,
+                "p99": 0.043441291,
+                "max": 0.043441291
+              },
+              "segment_final": {
+                "count": 6,
+                "p50": 0.042315375,
+                "p95": 0.043447916,
+                "p99": 0.043447916,
+                "max": 0.043447916
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 25,
+                "p50": 0.021380792,
+                "p95": 0.026616708,
+                "p99": 0.065390916,
+                "max": 0.065390916
+              },
+              "1": {
+                "count": 25,
+                "p50": 0.021247583,
+                "p95": 0.0231035,
+                "p99": 0.062624417,
+                "max": 0.062624417
+              },
+              "2": {
+                "count": 25,
+                "p50": 0.020149166,
+                "p95": 0.022814709,
+                "p99": 0.023944792,
+                "max": 0.023944792
+              },
+              "3": {
+                "count": 25,
+                "p50": 0.020998917,
+                "p95": 0.022613167,
+                "p99": 0.022865,
+                "max": 0.022865
+              },
+              "4": {
+                "count": 25,
+                "p50": 0.021651208,
+                "p95": 0.022720667,
+                "p99": 0.022727541,
+                "max": 0.022727541
+              },
+              "5": {
+                "count": 25,
+                "p50": 0.021351042,
+                "p95": 0.022674,
+                "p99": 0.023417834,
+                "max": 0.023417834
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.014993833,
+            "end_to_completed_seconds": 0.000415291,
+            "reasons": []
+          },
+          {
+            "variant": 3,
+            "seconds": 120,
+            "completed": true,
+            "error": null,
+            "updates": 162,
+            "finals": 6,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 156,
+                "p50": 0.021619708,
+                "p95": 0.0232645,
+                "p99": 0.026073875,
+                "max": 0.030151209
+              },
+              "segment_final": {
+                "count": 6,
+                "p50": 0.042024125,
+                "p95": 0.051297417,
+                "p99": 0.051297417,
+                "max": 0.051297417
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 26,
+                "p50": 0.021397958,
+                "p95": 0.02275925,
+                "p99": 0.0232645,
+                "max": 0.0232645
+              },
+              "1": {
+                "count": 26,
+                "p50": 0.021504583,
+                "p95": 0.026073875,
+                "p99": 0.030151209,
+                "max": 0.030151209
+              },
+              "2": {
+                "count": 26,
+                "p50": 0.021768208,
+                "p95": 0.022828542,
+                "p99": 0.023685125,
+                "max": 0.023685125
+              },
+              "3": {
+                "count": 26,
+                "p50": 0.021473583,
+                "p95": 0.02267375,
+                "p99": 0.022938791,
+                "max": 0.022938791
+              },
+              "4": {
+                "count": 26,
+                "p50": 0.021969041,
+                "p95": 0.0230395,
+                "p99": 0.025738708,
+                "max": 0.025738708
+              },
+              "5": {
+                "count": 26,
+                "p50": 0.02151075,
+                "p95": 0.022714209,
+                "p99": 0.022892292,
+                "max": 0.022892292
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.041423459,
+            "end_to_completed_seconds": 0.000463416,
+            "reasons": []
+          },
+          {
+            "variant": 4,
+            "seconds": 120,
+            "completed": true,
+            "error": null,
+            "updates": 156,
+            "finals": 6,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 150,
+                "p50": 0.012130125,
+                "p95": 0.01416775,
+                "p99": 0.052785583,
+                "max": 0.063114458
+              },
+              "segment_final": {
+                "count": 6,
+                "p50": 0.032713708,
+                "p95": 0.037755125,
+                "p99": 0.037755125,
+                "max": 0.037755125
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 25,
+                "p50": 0.012061542,
+                "p95": 0.015309959,
+                "p99": 0.063114458,
+                "max": 0.063114458
+              },
+              "1": {
+                "count": 25,
+                "p50": 0.011715792,
+                "p95": 0.013748917,
+                "p99": 0.014224,
+                "max": 0.014224
+              },
+              "2": {
+                "count": 25,
+                "p50": 0.01186625,
+                "p95": 0.01299975,
+                "p99": 0.013700958,
+                "max": 0.013700958
+              },
+              "3": {
+                "count": 25,
+                "p50": 0.012234333,
+                "p95": 0.021118917,
+                "p99": 0.030232958,
+                "max": 0.030232958
+              },
+              "4": {
+                "count": 25,
+                "p50": 0.012188125,
+                "p95": 0.013605042,
+                "p99": 0.014646792,
+                "max": 0.014646792
+              },
+              "5": {
+                "count": 25,
+                "p50": 0.012419,
+                "p95": 0.013508834,
+                "p99": 0.052785583,
+                "max": 0.052785583
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.016185125,
+            "end_to_completed_seconds": 0.000428125,
+            "reasons": []
+          },
+          {
+            "variant": 5,
+            "seconds": 120,
+            "completed": true,
+            "error": null,
+            "updates": 162,
+            "finals": 6,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 150,
+                "p50": 0.0132875,
+                "p95": 0.015158833,
+                "p99": 0.024957625,
+                "max": 0.032351458
+              },
+              "segment_partial": {
+                "count": 6,
+                "p50": 0.023047125,
+                "p95": 0.02687525,
+                "p99": 0.02687525,
+                "max": 0.02687525
+              },
+              "segment_final": {
+                "count": 6,
+                "p50": 0.033202708,
+                "p95": 0.037951125,
+                "p99": 0.037951125,
+                "max": 0.037951125
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 25,
+                "p50": 0.013421375,
+                "p95": 0.015185958,
+                "p99": 0.02147775,
+                "max": 0.02147775
+              },
+              "1": {
+                "count": 25,
+                "p50": 0.0134035,
+                "p95": 0.014261458,
+                "p99": 0.014661583,
+                "max": 0.014661583
+              },
+              "2": {
+                "count": 25,
+                "p50": 0.013038041,
+                "p95": 0.014942125,
+                "p99": 0.024957625,
+                "max": 0.024957625
+              },
+              "3": {
+                "count": 25,
+                "p50": 0.013417125,
+                "p95": 0.019095834,
+                "p99": 0.032351458,
+                "max": 0.032351458
+              },
+              "4": {
+                "count": 25,
+                "p50": 0.013032375,
+                "p95": 0.014665625,
+                "p99": 0.015158833,
+                "max": 0.015158833
+              },
+              "5": {
+                "count": 25,
+                "p50": 0.013572458,
+                "p95": 0.014675,
+                "p99": 0.021908916,
+                "max": 0.021908916
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.04294675,
+            "end_to_completed_seconds": 0.000462792,
+            "reasons": []
+          },
+          {
+            "variant": 6,
+            "seconds": 120,
+            "completed": true,
+            "error": null,
+            "updates": 162,
+            "finals": 6,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 150,
+                "p50": 0.013577542,
+                "p95": 0.015107375,
+                "p99": 0.02519925,
+                "max": 0.070158875
+              },
+              "segment_partial": {
+                "count": 6,
+                "p50": 0.023360334,
+                "p95": 0.025467375,
+                "p99": 0.025467375,
+                "max": 0.025467375
+              },
+              "segment_final": {
+                "count": 6,
+                "p50": 0.03359225,
+                "p95": 0.037715333,
+                "p99": 0.037715333,
+                "max": 0.037715333
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 25,
+                "p50": 0.013769417,
+                "p95": 0.01545625,
+                "p99": 0.02519925,
+                "max": 0.02519925
+              },
+              "1": {
+                "count": 25,
+                "p50": 0.013469291,
+                "p95": 0.014629834,
+                "p99": 0.015879459,
+                "max": 0.015879459
+              },
+              "2": {
+                "count": 25,
+                "p50": 0.013467125,
+                "p95": 0.014647208,
+                "p99": 0.015135208,
+                "max": 0.015135208
+              },
+              "3": {
+                "count": 25,
+                "p50": 0.014134667,
+                "p95": 0.014907583,
+                "p99": 0.019602667,
+                "max": 0.019602667
+              },
+              "4": {
+                "count": 25,
+                "p50": 0.013720459,
+                "p95": 0.015107375,
+                "p99": 0.015125542,
+                "max": 0.015125542
+              },
+              "5": {
+                "count": 25,
+                "p50": 0.013666958,
+                "p95": 0.014325208,
+                "p99": 0.070158875,
+                "max": 0.070158875
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.018110917,
+            "end_to_completed_seconds": 0.000488583,
+            "reasons": []
+          },
+          {
+            "variant": 7,
+            "seconds": 120,
+            "completed": true,
+            "error": null,
+            "updates": 156,
+            "finals": 6,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 144,
+                "p50": 0.022846166,
+                "p95": 0.025091708,
+                "p99": 0.031969834,
+                "max": 0.050613125
+              },
+              "segment_partial": {
+                "count": 6,
+                "p50": 0.022294542,
+                "p95": 0.02501075,
+                "p99": 0.02501075,
+                "max": 0.02501075
+              },
+              "segment_final": {
+                "count": 6,
+                "p50": 0.033503583,
+                "p95": 0.035829041,
+                "p99": 0.035829041,
+                "max": 0.035829041
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 24,
+                "p50": 0.023178125,
+                "p95": 0.024988042,
+                "p99": 0.030711083,
+                "max": 0.030711083
+              },
+              "1": {
+                "count": 24,
+                "p50": 0.022027666,
+                "p95": 0.025091708,
+                "p99": 0.025210125,
+                "max": 0.025210125
+              },
+              "2": {
+                "count": 24,
+                "p50": 0.022818666,
+                "p95": 0.024068292,
+                "p99": 0.024732416,
+                "max": 0.024732416
+              },
+              "3": {
+                "count": 24,
+                "p50": 0.023618583,
+                "p95": 0.027211708,
+                "p99": 0.050613125,
+                "max": 0.050613125
+              },
+              "4": {
+                "count": 24,
+                "p50": 0.022637833,
+                "p95": 0.025230834,
+                "p99": 0.025668625,
+                "max": 0.025668625
+              },
+              "5": {
+                "count": 24,
+                "p50": 0.021647958,
+                "p95": 0.024116875,
+                "p99": 0.031969834,
+                "max": 0.031969834
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.065815167,
+            "end_to_completed_seconds": 0.000403541,
+            "reasons": [
+              "pacing"
+            ]
+          },
+          {
+            "variant": 8,
+            "seconds": 120,
+            "completed": true,
+            "error": null,
+            "updates": 138,
+            "finals": 6,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 126,
+                "p50": 0.012340167,
+                "p95": 0.015113375,
+                "p99": 0.021521167,
+                "max": 0.172525334
+              },
+              "segment_partial": {
+                "count": 6,
+                "p50": 0.022810333,
+                "p95": 0.026257292,
+                "p99": 0.026257292,
+                "max": 0.026257292
+              },
+              "segment_final": {
+                "count": 6,
+                "p50": 0.0339635,
+                "p95": 0.039458625,
+                "p99": 0.039458625,
+                "max": 0.039458625
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 21,
+                "p50": 0.012434166,
+                "p95": 0.014075875,
+                "p99": 0.014724917,
+                "max": 0.014724917
+              },
+              "1": {
+                "count": 21,
+                "p50": 0.012340167,
+                "p95": 0.015510875,
+                "p99": 0.021521167,
+                "max": 0.021521167
+              },
+              "2": {
+                "count": 21,
+                "p50": 0.012562125,
+                "p95": 0.015045959,
+                "p99": 0.015465667,
+                "max": 0.015465667
+              },
+              "3": {
+                "count": 21,
+                "p50": 0.012092625,
+                "p95": 0.014888792,
+                "p99": 0.015113375,
+                "max": 0.015113375
+              },
+              "4": {
+                "count": 21,
+                "p50": 0.012180666,
+                "p95": 0.014692167,
+                "p99": 0.015307125,
+                "max": 0.015307125
+              },
+              "5": {
+                "count": 21,
+                "p50": 0.012623,
+                "p95": 0.016139583,
+                "p99": 0.172525334,
+                "max": 0.172525334
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.008271042,
+            "end_to_completed_seconds": 0.000429291,
+            "reasons": []
+          },
+          {
+            "variant": 9,
+            "seconds": 120,
+            "completed": true,
+            "error": null,
+            "updates": 144,
+            "finals": 6,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 132,
+                "p50": 0.01254975,
+                "p95": 0.01520425,
+                "p99": 0.0171705,
+                "max": 0.019850209
+              },
+              "segment_partial": {
+                "count": 6,
+                "p50": 0.02303575,
+                "p95": 0.026931583,
+                "p99": 0.026931583,
+                "max": 0.026931583
+              },
+              "segment_final": {
+                "count": 6,
+                "p50": 0.0330115,
+                "p95": 0.038016916,
+                "p99": 0.038016916,
+                "max": 0.038016916
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 22,
+                "p50": 0.012435625,
+                "p95": 0.015376583,
+                "p99": 0.0171705,
+                "max": 0.0171705
+              },
+              "1": {
+                "count": 22,
+                "p50": 0.012455584,
+                "p95": 0.014181541,
+                "p99": 0.014417625,
+                "max": 0.014417625
+              },
+              "2": {
+                "count": 22,
+                "p50": 0.0126915,
+                "p95": 0.014687125,
+                "p99": 0.01520425,
+                "max": 0.01520425
+              },
+              "3": {
+                "count": 22,
+                "p50": 0.012140375,
+                "p95": 0.015415333,
+                "p99": 0.019850209,
+                "max": 0.019850209
+              },
+              "4": {
+                "count": 22,
+                "p50": 0.0125085,
+                "p95": 0.014298375,
+                "p99": 0.014611917,
+                "max": 0.014611917
+              },
+              "5": {
+                "count": 22,
+                "p50": 0.012663292,
+                "p95": 0.015251292,
+                "p99": 0.01547175,
+                "max": 0.01547175
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.065955167,
+            "end_to_completed_seconds": 0.000662084,
+            "reasons": [
+              "pacing"
+            ]
+          }
+        ],
+        "final": {
+          "gateway": {
+            "ActiveSessions": 0,
+            "MaxSessions": 10,
+            "Stopping": false
+          },
+          "failover": {
+            "Started": 0,
+            "Attempts": 0,
+            "CaughtUp": 0,
+            "StaleEvents": 0,
+            "ReplayBytes": 0,
+            "ActiveMigrations": 0
+          },
+          "leases": 12,
+          "bindings": [
+            {
+              "worker": 0,
+              "rpc": 1,
+              "phase": "normal-long",
+              "variant": 0,
+              "ready": true,
+              "sent": 3840000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "worker": 0,
+              "rpc": 2,
+              "phase": "normal-long",
+              "variant": 6,
+              "ready": true,
+              "sent": 3840000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "worker": 1,
+              "rpc": 1,
+              "phase": "normal-long",
+              "variant": 1,
+              "ready": true,
+              "sent": 3840000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "worker": 1,
+              "rpc": 2,
+              "phase": "normal-long",
+              "variant": 7,
+              "ready": true,
+              "sent": 3840000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "worker": 2,
+              "rpc": 1,
+              "phase": "normal-long",
+              "variant": 2,
+              "ready": true,
+              "sent": 3840000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "worker": 2,
+              "rpc": 2,
+              "phase": "normal-long",
+              "variant": 8,
+              "ready": true,
+              "sent": 3840000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "worker": 3,
+              "rpc": 1,
+              "phase": "normal-long",
+              "variant": 3,
+              "ready": true,
+              "sent": 3840000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "worker": 3,
+              "rpc": 2,
+              "phase": "normal-long",
+              "variant": 9,
+              "ready": true,
+              "sent": 3840000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "worker": 4,
+              "rpc": 1,
+              "phase": "normal-long",
+              "variant": 4,
+              "ready": true,
+              "sent": 3840000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "worker": 5,
+              "rpc": 1,
+              "phase": "normal-long",
+              "variant": 5,
+              "ready": true,
+              "sent": 3840000,
+              "base": 0,
+              "terminal": true
+            }
+          ],
+          "dropped": 0
+        }
+      }
+    ],
+    "rpcs": [
+      {
+        "worker": 0,
+        "rpc": 1,
+        "phase": "normal-long",
+        "variant": 0,
+        "base": 0,
+        "audio_bytes": 3840000,
+        "updates": 174,
+        "fence_seconds": {
+          "count": 228,
+          "p50": 0.000162583,
+          "p95": 0.013249667,
+          "p99": 0.013869,
+          "max": 0.028171542
+        }
+      },
+      {
+        "worker": 0,
+        "rpc": 2,
+        "phase": "normal-long",
+        "variant": 6,
+        "base": 0,
+        "audio_bytes": 3840000,
+        "updates": 162,
+        "fence_seconds": {
+          "count": 229,
+          "p50": 0.000213416,
+          "p95": 0.000571167,
+          "p99": 0.013063958,
+          "max": 0.014119417
+        }
+      },
+      {
+        "worker": 1,
+        "rpc": 1,
+        "phase": "normal-long",
+        "variant": 1,
+        "base": 0,
+        "audio_bytes": 3840000,
+        "updates": 174,
+        "fence_seconds": {
+          "count": 226,
+          "p50": 0.000212666,
+          "p95": 0.01120425,
+          "p99": 0.015143625,
+          "max": 0.036898709
+        }
+      },
+      {
+        "worker": 1,
+        "rpc": 2,
+        "phase": "normal-long",
+        "variant": 7,
+        "base": 0,
+        "audio_bytes": 3840000,
+        "updates": 156,
+        "fence_seconds": {
+          "count": 229,
+          "p50": 0.00015825,
+          "p95": 0.012501083,
+          "p99": 0.021802417,
+          "max": 0.023521709
+        }
+      },
+      {
+        "worker": 2,
+        "rpc": 1,
+        "phase": "normal-long",
+        "variant": 2,
+        "base": 0,
+        "audio_bytes": 3840000,
+        "updates": 162,
+        "fence_seconds": {
+          "count": 229,
+          "p50": 0.000162167,
+          "p95": 0.012220208,
+          "p99": 0.019900666,
+          "max": 0.037126292
+        }
+      },
+      {
+        "worker": 2,
+        "rpc": 2,
+        "phase": "normal-long",
+        "variant": 8,
+        "base": 0,
+        "audio_bytes": 3840000,
+        "updates": 138,
+        "fence_seconds": {
+          "count": 231,
+          "p50": 0.000208833,
+          "p95": 0.000378875,
+          "p99": 0.011493083,
+          "max": 0.024319
+        }
+      },
+      {
+        "worker": 3,
+        "rpc": 1,
+        "phase": "normal-long",
+        "variant": 3,
+        "base": 0,
+        "audio_bytes": 3840000,
+        "updates": 162,
+        "fence_seconds": {
+          "count": 229,
+          "p50": 0.000159084,
+          "p95": 0.013589375,
+          "p99": 0.020041083,
+          "max": 0.062459167
+        }
+      },
+      {
+        "worker": 3,
+        "rpc": 2,
+        "phase": "normal-long",
+        "variant": 9,
+        "base": 0,
+        "audio_bytes": 3840000,
+        "updates": 144,
+        "fence_seconds": {
+          "count": 226,
+          "p50": 0.000214583,
+          "p95": 0.011152917,
+          "p99": 0.012207625,
+          "max": 0.030975625
+        }
+      },
+      {
+        "worker": 4,
+        "rpc": 1,
+        "phase": "normal-long",
+        "variant": 4,
+        "base": 0,
+        "audio_bytes": 3840000,
+        "updates": 156,
+        "fence_seconds": {
+          "count": 229,
+          "p50": 0.00020475,
+          "p95": 0.000349209,
+          "p99": 0.000530584,
+          "max": 0.012716333
+        }
+      },
+      {
+        "worker": 5,
+        "rpc": 1,
+        "phase": "normal-long",
+        "variant": 5,
+        "base": 0,
+        "audio_bytes": 3840000,
+        "updates": 162,
+        "fence_seconds": {
+          "count": 226,
+          "p50": 0.00021375,
+          "p95": 0.0004095,
+          "p99": 0.013125542,
+          "max": 0.013572625
+        }
+      }
+    ],
+    "fence_seconds": {
+      "count": 2282,
+      "p50": 0.00019725,
+      "p95": 0.012175917,
+      "p99": 0.014119417,
+      "max": 0.062459167
+    },
+    "detected_seconds_interval": null,
+    "all_caught_up_seconds_interval": null,
+    "migrations": [],
+    "resources": {
+      "valid": true,
+      "rows": 483,
+      "max_gap_seconds": 0.318084291,
+      "max_span_seconds": 0.068710083,
+      "clock_drift_seconds": 0.000706,
+      "worker_observed_sum_rss_peak_mib": 2590.390625,
+      "processes": {
+        "driver": {
+          "rss_peak_mib": 135.234375,
+          "cpu_core_equivalents": 0.05565638966493486,
+          "window_seconds": 120.50045
+        },
+        "gateway": {
+          "rss_peak_mib": 70.25,
+          "cpu_core_equivalents": 0.042986196317109183,
+          "window_seconds": 120.50045
+        },
+        "worker-00": {
+          "rss_peak_mib": 260.046875,
+          "cpu_core_equivalents": 0.30860328737361564,
+          "window_seconds": 120.50045
+        },
+        "worker-01": {
+          "rss_peak_mib": 375.90625,
+          "cpu_core_equivalents": 0.29474619389388174,
+          "window_seconds": 120.50045
+        },
+        "worker-02": {
+          "rss_peak_mib": 446.5,
+          "cpu_core_equivalents": 0.2873492422642405,
+          "window_seconds": 120.50045
+        },
+        "worker-03": {
+          "rss_peak_mib": 505.8125,
+          "cpu_core_equivalents": 0.2875197312541156,
+          "window_seconds": 120.50045
+        },
+        "worker-04": {
+          "rss_peak_mib": 520.953125,
+          "cpu_core_equivalents": 0.157385320967681,
+          "window_seconds": 120.50045
+        },
+        "worker-05": {
+          "rss_peak_mib": 489.953125,
+          "cpu_core_equivalents": 0.16681104510398093,
+          "window_seconds": 120.50045
+        }
+      }
+    }
+  }
+]

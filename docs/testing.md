@@ -231,3 +231,9 @@ go -C workers/sherpa test -race ./... -count=1 -timeout=120s
 `workers/sherpa/cmd/asr-worker/worker_failover_experiment_test.go` 默认跳过真实模型实验和Gateway子进程；常规测试中的 `TestWorkerFaultSamplerSkipsUnavailableSource` 验证暂停来源不再被HTTP采样，并仍保留四个目标的缺失原因。`experiments/asrload/test_worker_failover.py` 覆盖计时区间、未知转移、结果锚点及资源采样反例。
 
 显式四档收集/冻结与离线复算命令见[工具说明](../experiments/asrload/README.md#真实-worker-故障迁移小拓扑)。信号仅发送给夹具自建Worker，STOP清理必须先CONT；不得拿任意PID或生产实例运行。真实故障实验按固定规则保留所有失败，不通过重复替换结果求通过。
+
+### 带负载的双场迁移验证
+
+根模块新增 `failover_loaded_test.go` 验证共享来源上两场同时迁移到两个剩余名额、目标健康流保持原RPC，以及尚未确认保存的final不能推进检查点。`failover_end_resume_test.go` 通过真实WebSocket验证Ready阻塞期间end接纳后换generation仍保留终点，较早收尾期限可以终止阻塞迁移并清理。
+
+Sherpa默认测试覆盖输入绑定/来源双场布局、RPC事件与字节预算及自建暂停进程的OS RSS。`loaded_failover_test.go` / `loaded_failover_proxy_test.go` 的模型参考、Gateway子进程和正式实验入口均须显式环境变量启用，默认跳过。工具判据/故障分母/健康窗口反例见 `experiments/asrload/test_loaded_failover.py`；执行与离线验证命令见[说明](../experiments/asrload/README.md#带余量的双会话-worker-故障迁移)。首轮按预检失败规则停止，不能将未执行的真实注入当作测试通过。

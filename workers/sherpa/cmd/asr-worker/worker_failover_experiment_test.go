@@ -48,20 +48,33 @@ type failoverRPCEvent struct {
 // Bounded in-memory capture; disk is written only after Gateway cleanup.
 // Audio payloads are hashed, never duplicated in the RPC diagnostic buffer.
 type failoverRPCLog struct {
-	mu      sync.Mutex
-	epoch   time.Time
-	Events  []failoverRPCEvent `json:"events"`
-	Dropped int                `json:"dropped"`
+	mu       sync.Mutex
+	epoch    time.Time
+	Events   []failoverRPCEvent `json:"events"`
+	Dropped  int                `json:"dropped"`
+	Limit    int                `json:"limit,omitempty"`
+	MaxBytes int                `json:"max_bytes,omitempty"`
+	Bytes    int                `json:"bytes,omitempty"`
 }
 
 func (l *failoverRPCLog) add(e failoverRPCEvent) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	e.AtNS = time.Since(l.epoch).Nanoseconds()
-	if len(l.Events) == 20000 {
+	limit := l.Limit
+	if limit == 0 {
+		limit = 20000
+	}
+	n := 0
+	if l.MaxBytes > 0 {
+		raw, _ := json.Marshal(e)
+		n = len(raw)
+	}
+	if len(l.Events) >= limit || l.MaxBytes > 0 && n > l.MaxBytes-l.Bytes {
 		l.Dropped++
 		return
 	}
+	l.Bytes += n
 	l.Events = append(l.Events, e)
 }
 

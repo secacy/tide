@@ -244,3 +244,18 @@ python3 experiments/asrload/worker_failover.py --model-dir /path/to/pinned/model
 离线复算使用归档内的对应分析版本：`python3 analysis-tools/worker_failover.py --output /path/to/unpacked/collection --verify`（没有离线修订时用`tools/`）。核验原源码/工具/输入及manifest，再从RPC、客户端、信号、状态和metrics重算；不加载模型。检测与追赶为父时钟的采样区间；Fence为Gateway进程内配对等待；新有效结果必须超过原RPC观察到的结果前沿。单次故障不输出恢复P95，不将RPC总输入字节或Send成功误写为纯历史重放/模型处理确认。
 
 本轮四档已完成并搬移离线复算通过：KILL故障→确认追赶约351～371ms，STOP约3.714～3.735s；两次均完整接续，健康流未越本轮门槛，但STOP受影响流部分结果最大迟到2.7565s。完整计时边界、初版null分析错误及全部数据见[报告](../../docs/experiments/results/real-worker-failover-2026-11-29/README.md)。只有2次注入，不统计恢复P95，也不沿用未开启迁移的容量承诺。
+
+## 带余量的双会话 Worker 故障迁移
+
+```sh
+python3 experiments/asrload/loaded_failover.py --model-dir /path/to/pinned/model \
+  --output /tmp/tide-loaded-failover-new
+```
+
+先冻结构建、生成10份输入的独立20/50或70/120秒参考，再按[固定计划](../../docs/experiments/loaded-worker-failover.md)运行6台/10路和5台/10路正常闸门。前者还计划同输入混合正常波；正常闸门通过后才执行2个关闭代表对照及5窗口×2故障。每个故障使用新6模型拓扑、保留两个分散空额，来源承载两场；八场健康流比victim多运行20秒。STOP在两种模式均固定15秒，仅对夹具自建PID注入，最终CONT和回收。
+
+RPC按原音频指纹关联case/阶段/尝试，采集全部进程；65536事件/64MiB观察上限、Worker RSS/输出目录保护、原PCM/修订预算与期限独立。暂停来源不再HTTP采样，但本地OS RSS仍覆盖它。边界前Send/CloseSend使用测试包装器50ms以内的单次注入gate，不伪造结果或错误；精确事务竞态由可控测试证明。默认原四档不改变。
+
+遇到第一项正常、质量、完整性或健康流SLO失败则保留并停止，不自动降低负载或重试。离线验证：`python3 offline-tools/loaded_failover.py --output /path/to/collection --verify`（没有最终离线工具版本时使用`tools/`）。核对源码/工具/输入/manifest并从所有原值重算，可失败且与原失败一致；验证通过不代表实验门槛通过。
+
+首轮仅运行6Worker正常120秒波：完整性/结果SLO通过，但3场首次音频写入最大排期落后约66ms，超过50ms，按规则未继续混合波/探针、5台或故障。具体状态和可用证据见[首轮报告](../../docs/experiments/results/loaded-worker-failover-2026-11-29/README.md)。该档未形成合格容量点或新的真实故障恢复数据，逐块排期诊断仍有观测缺口。

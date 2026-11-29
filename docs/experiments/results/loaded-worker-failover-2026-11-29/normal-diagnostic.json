@@ -1,0 +1,177 @@
+{
+  "per_case": [
+    {
+      "variant": 0,
+      "completed": true,
+      "write_samples": 1200,
+      "max_write_lag_seconds": 0.007348959,
+      "start_lag_seconds": 3.4125e-05,
+      "max_read_gap_seconds": 0.105182209,
+      "partial_seconds": {
+        "count": 168,
+        "p50": 0.024265417,
+        "p95": 0.027442167,
+        "p99": 0.043395875,
+        "max": 0.052306666
+      }
+    },
+    {
+      "variant": 1,
+      "completed": true,
+      "write_samples": 1200,
+      "max_write_lag_seconds": 0.066386458,
+      "start_lag_seconds": 4.8792e-05,
+      "max_read_gap_seconds": 0.16626425,
+      "partial_seconds": {
+        "count": 162,
+        "p50": 0.012882167,
+        "p95": 0.015063542,
+        "p99": 0.01651425,
+        "max": 0.085920875
+      }
+    },
+    {
+      "variant": 2,
+      "completed": true,
+      "write_samples": 1200,
+      "max_write_lag_seconds": 0.014993833,
+      "start_lag_seconds": 6.4792e-05,
+      "max_read_gap_seconds": 0.11103,
+      "partial_seconds": {
+        "count": 150,
+        "p50": 0.021219541,
+        "p95": 0.022989917,
+        "p99": 0.062624417,
+        "max": 0.065390916
+      }
+    },
+    {
+      "variant": 3,
+      "completed": true,
+      "write_samples": 1200,
+      "max_write_lag_seconds": 0.041423459,
+      "start_lag_seconds": 4.9334e-05,
+      "max_read_gap_seconds": 0.14085575,
+      "partial_seconds": {
+        "count": 156,
+        "p50": 0.021619708,
+        "p95": 0.0232645,
+        "p99": 0.026073875,
+        "max": 0.030151209
+      }
+    },
+    {
+      "variant": 4,
+      "completed": true,
+      "write_samples": 1200,
+      "max_write_lag_seconds": 0.016185125,
+      "start_lag_seconds": 6.1e-05,
+      "max_read_gap_seconds": 0.110261208,
+      "partial_seconds": {
+        "count": 150,
+        "p50": 0.012130125,
+        "p95": 0.01416775,
+        "p99": 0.052785583,
+        "max": 0.063114458
+      }
+    },
+    {
+      "variant": 5,
+      "completed": true,
+      "write_samples": 1200,
+      "max_write_lag_seconds": 0.04294675,
+      "start_lag_seconds": 4.1375e-05,
+      "max_read_gap_seconds": 0.142600959,
+      "partial_seconds": {
+        "count": 150,
+        "p50": 0.0132875,
+        "p95": 0.015158833,
+        "p99": 0.024957625,
+        "max": 0.032351458
+      }
+    },
+    {
+      "variant": 6,
+      "completed": true,
+      "write_samples": 1200,
+      "max_write_lag_seconds": 0.018110917,
+      "start_lag_seconds": 4.0542e-05,
+      "max_read_gap_seconds": 0.111012917,
+      "partial_seconds": {
+        "count": 150,
+        "p50": 0.013577542,
+        "p95": 0.015107375,
+        "p99": 0.02519925,
+        "max": 0.070158875
+      }
+    },
+    {
+      "variant": 7,
+      "completed": true,
+      "write_samples": 1200,
+      "max_write_lag_seconds": 0.065815167,
+      "start_lag_seconds": 4.2334e-05,
+      "max_read_gap_seconds": 0.165375792,
+      "partial_seconds": {
+        "count": 144,
+        "p50": 0.022846166,
+        "p95": 0.025091708,
+        "p99": 0.031969834,
+        "max": 0.050613125
+      }
+    },
+    {
+      "variant": 8,
+      "completed": true,
+      "write_samples": 1200,
+      "max_write_lag_seconds": 0.008271042,
+      "start_lag_seconds": 3.6584e-05,
+      "max_read_gap_seconds": 0.105373,
+      "partial_seconds": {
+        "count": 126,
+        "p50": 0.012340167,
+        "p95": 0.015113375,
+        "p99": 0.021521167,
+        "max": 0.172525334
+      }
+    },
+    {
+      "variant": 9,
+      "completed": true,
+      "write_samples": 1200,
+      "max_write_lag_seconds": 0.065955167,
+      "start_lag_seconds": 4.6542e-05,
+      "max_read_gap_seconds": 0.165545375,
+      "partial_seconds": {
+        "count": 132,
+        "p50": 0.01254975,
+        "p95": 0.01520425,
+        "p99": 0.0171705,
+        "max": 0.019850209
+      }
+    }
+  ],
+  "pooled_ordinary_seconds": {
+    "count": 1488,
+    "p50": 0.013717958,
+    "p95": 0.02519925,
+    "p99": 0.031969834,
+    "max": 0.172525334
+  },
+  "worst_case_p95_seconds": 0.027442167,
+  "worst_audio_window_p95_seconds": 0.04253425,
+  "max_audio_window_p99_seconds": 0.172525334,
+  "go_observation": {
+    "driver": {
+      "max_exported_gc_pause_seconds": 0.000292333,
+      "gc_count_delta": 21.0,
+      "allocation_rate_mib_per_second": 6.191982714514435
+    },
+    "gateway": {
+      "max_exported_gc_pause_seconds": 0.000172959,
+      "gc_count_delta": 74.0,
+      "allocation_rate_mib_per_second": 4.4404426727949655
+    }
+  },
+  "limitation": "No client per-chunk planned/read/write trace was captured. Maximum scheduling lag cannot be localized to a specific chunk or causally attributed to sampling, GC, or OS scheduling. No replacement measurement."
+}
