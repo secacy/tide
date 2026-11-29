@@ -218,3 +218,7 @@ func (h *executorEngine) Close() {
 
 // terminalError 只在 Close/released 后使用，为 Worker 接入保留清理终态。
 func (h *executorEngine) terminalError() error { return h.slot.terminalError() }
+
+// Fence passes through the unique owner even when no segment is open. It does
+// not inspect or discard model caches and never uses the prefetched Ready cache.
+func (h *executorEngine) Fence() error { return h.invoke(executorFence, nil).err }

@@ -1,0 +1,614 @@
+package gateway
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"sync"
+	"time"
+
+	"github.com/secacy/tide-artisan/internal/workerpool"
+	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+type replayCommand struct {
+	kind     string
+	offset   uint64
+	data     []byte
+	segment  string
+	revision uint64
+	reply    chan error
+}
+type attemptJob struct {
+	kind    string
+	request *asrv1.StreamingRecognizeRequest
+	end     uint64
+}
+type attemptEvent struct {
+	id       uint64
+	kind     string
+	response *asrv1.StreamingRecognizeResponse
+	job      attemptJob
+	err      error
+}
+type replayAttempt struct {
+	base   uint64
+	id     uint64
+	lease  *workerpool.WorkerLease
+	ctx    context.Context
+	cancel context.CancelCauseFunc
+	jobs   chan attemptJob
+	done   chan struct{}
+}
+
+// run owns one sender/receiver and joins both. Every event is immutable and
+// fenced by attempt ID. Cancel releases local I/O, not the remote native slot.
+func (a *replayAttempt) run(parent context.Context, events chan<- attemptEvent, timeout time.Duration, metrics *Metrics) {
+	emit := func(e attemptEvent) {
+		e.id = a.id
+		select {
+		case events <- e:
+		case <-parent.Done():
+		}
+	}
+	defer func() {
+		close(a.done)
+		select {
+		case events <- attemptEvent{id: a.id, kind: "retired"}:
+		case <-parent.Done():
+		}
+	}()
+	stream, err := a.lease.Worker().Client.StreamingRecognize(a.ctx)
+	if err != nil {
+		emit(attemptEvent{kind: "terminal", err: err})
+		return
+	}
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		for {
+			select {
+			case <-a.ctx.Done():
+				return
+			case job := <-a.jobs:
+				var err error
+				started := time.Now()
+				if job.kind == "close" {
+					err = stream.CloseSend()
+				} else {
+					err = sendWithTimeout(a.ctx, a.cancel, stream, job.request, timeout)
+				}
+				if metrics != nil && job.kind == "audio" {
+					metrics.sendSeconds.Observe(time.Since(started).Seconds())
+				}
+				emit(attemptEvent{kind: "write", job: job, err: err})
+				if err != nil || job.kind == "close" {
+					return
+				}
+			}
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for {
+			r, e := stream.Recv()
+			if e != nil {
+				emit(attemptEvent{kind: "terminal", err: e})
+				return
+			}
+			emit(attemptEvent{kind: "response", response: r})
+			if a.ctx.Err() != nil {
+				return
+			}
+		}
+	}()
+	wg.Wait()
+}
+
+// failoverStream is a logical Worker stream; it survives multiple RPC attempts.
+// Its actor is the sole replay-state writer. A result offer remains fenced until
+// the existing session coordinator confirms successful resultBuffer storage.
+type failoverStream struct {
+	ctx         context.Context
+	runtime     *failoverRuntime
+	commands    chan replayCommand
+	output      chan *asrv1.StreamingRecognizeResponse
+	done        chan struct{}
+	terminal    error // published by done.
+	sendTimeout time.Duration
+	initial     *workerpool.WorkerLease
+}
+
+func newFailoverStream(ctx context.Context, r *failoverRuntime, timeout time.Duration) (*failoverStream, error) {
+	if cause := context.Cause(ctx); cause != nil {
+		return nil, cause
+	}
+	lease, err := r.pool.TryAcquire()
+	if err != nil {
+		return nil, err
+	}
+	s := &failoverStream{ctx: ctx, runtime: r, commands: make(chan replayCommand), output: make(chan *asrv1.StreamingRecognizeResponse), done: make(chan struct{}), sendTimeout: timeout, initial: lease}
+	go s.run()
+	return s, nil
+}
+func (s *failoverStream) submit(c replayCommand) error {
+	c.reply = make(chan error, 1)
+	select {
+	case s.commands <- c:
+	case <-s.done:
+		return s.stopError()
+	case <-s.ctx.Done():
+		return context.Cause(s.ctx)
+	}
+	select {
+	case e := <-c.reply:
+		return e
+	case <-s.done:
+		return s.stopError()
+	}
+}
+func (s *failoverStream) stopError() error {
+	if s.terminal != nil {
+		return s.terminal
+	}
+	return io.EOF
+}
+func (s *failoverStream) Send(r *asrv1.StreamingRecognizeRequest) error {
+	if r == nil || r.Start != nil || r.Fence != nil {
+		return errReplayProtocol
+	}
+	return s.submit(replayCommand{kind: "queue", data: r.Data})
+}
+func (s *failoverStream) CloseSend() error { return s.submit(replayCommand{kind: "end"}) }
+func (s *failoverStream) Recv() (*asrv1.StreamingRecognizeResponse, error) {
+	select {
+	case r := <-s.output:
+		return r, nil
+	case <-s.done:
+		return nil, s.stopError()
+	}
+}
+func (s *failoverStream) reserve(offset uint64, data []byte) error {
+	return s.submit(replayCommand{kind: "reserve", offset: offset, data: data})
+}
+func (s *failoverStream) admit() error { return s.submit(replayCommand{kind: "admit"}) }
+func (s *failoverStream) discard()     { _ = s.submit(replayCommand{kind: "discard"}) }
+func (s *failoverStream) commit(segment string, revision uint64) error {
+	return s.submit(replayCommand{kind: "commit", segment: segment, revision: revision})
+}
+
+func retryableReplay(err error) bool {
+	if errors.Is(err, io.EOF) || errors.Is(err, errFenceTimeout) || errors.Is(err, ErrWorkerSendTimeout) {
+		return true
+	}
+	switch status.Code(err) {
+	case codes.Unavailable, codes.DeadlineExceeded, codes.Aborted:
+		return true
+	}
+	return false
+}
+
+func (s *failoverStream) run() {
+	ctx, cancel := context.WithCancel(s.ctx)
+	h := replayHistory{runtime: s.runtime, ledger: map[replayKey]replaySignature{}}
+	events := make(chan attemptEvent, 8)
+	attempts := []*replayAttempt{}
+	var current *replayAttempt
+	var number uint64
+	excluded := map[string]bool{}
+	var cursor, acked, target uint64
+	var pending *asrv1.StreamingRecognizeResponse
+	offered := false
+	var deferredFailure error
+	var ready, writing, closed, closing, ended, readEOF bool
+	var nextFence uint64
+	var awaiting *asrv1.ReplayFence
+	var readyDeadline, fenceDeadline, lastFence, migrationDeadline, terminalDeadline time.Time
+	migrating, token := false, false
+	replacement := 0
+	var seenSeg, seenRevision, seenEnd uint64
+	seenFinal := false
+	releaseRetired := func() {
+		for _, a := range attempts {
+			select {
+			case <-a.done:
+				a.lease.Release()
+			default:
+			}
+		}
+	}
+	allIdle := func() bool {
+		for _, a := range attempts {
+			if a == current {
+				if writing {
+					return false
+				}
+				continue
+			}
+			select {
+			case <-a.done:
+			default:
+				return false
+			}
+		}
+		return true
+	}
+	defer func() {
+		cancel()
+		for _, a := range attempts {
+			a.cancel(s.terminal)
+		}
+		for _, a := range attempts {
+			<-a.done
+			a.lease.Release()
+		}
+		if token {
+			s.runtime.budget.releaseMigration()
+		}
+		h.close()
+		close(s.done)
+	}()
+	start := func(lease *workerpool.WorkerLease) {
+		number++
+		actx, acancel := context.WithCancelCause(ctx)
+		current = &replayAttempt{id: number, base: h.start, lease: lease, ctx: actx, cancel: acancel, jobs: make(chan attemptJob, 1), done: make(chan struct{})}
+		attempts = append(attempts, current)
+		cursor = h.start
+		acked = cursor
+		target = h.queuedEnd
+		ready = false
+		writing = true
+		closed = false
+		closing = false
+		readEOF = false
+		awaiting = nil
+		fenceDeadline = time.Time{}
+		readyDeadline = time.Now().Add(s.runtime.cfg.ReadyTimeout)
+		seenSeg = h.start/s.runtime.cfg.SegmentBytes + 1
+		seenRevision = 0
+		seenEnd = h.start
+		terminalDeadline = time.Time{}
+		seenFinal = false
+		current.jobs <- attemptJob{kind: "start", request: &asrv1.StreamingRecognizeRequest{Start: &asrv1.ReplayStart{Profile: s.runtime.cfg.Profile, BaseOffset: h.start, SegmentBytes: s.runtime.cfg.SegmentBytes}}}
+		go current.run(ctx, events, s.sendTimeout, s.runtime.metrics)
+	}
+	start(s.initial)
+	fail := func(err error) bool {
+		if !retryableReplay(err) && !(status.Code(err) == codes.ResourceExhausted && !ready) {
+			s.terminal = err
+			return false
+		}
+		if pending != nil {
+			deferredFailure = err
+			return true
+		}
+		if migrationDeadline.IsZero() {
+			migrationDeadline = time.Now().Add(s.runtime.cfg.MigrationTimeout)
+			s.runtime.stats.started.Add(1)
+			s.runtime.event("started")
+		}
+		if current != nil {
+			excluded[current.lease.Worker().ID] = true
+			if status.Code(err) != codes.ResourceExhausted {
+				s.runtime.pool.Quarantine(current.lease.Worker().ID)
+			}
+			current.cancel(err)
+			current = nil
+		}
+		ready = false
+		writing = false
+		awaiting = nil
+		readyDeadline = time.Time{}
+		fenceDeadline = time.Time{}
+		migrating = true
+		return true
+	}
+	tick := time.NewTicker(min(50*time.Millisecond, s.runtime.cfg.FenceInterval))
+	defer tick.Stop()
+	for {
+		releaseRetired()
+		if allIdle() {
+			pin := h.end
+			if current != nil {
+				pin = (seenSeg - 1) * s.runtime.cfg.SegmentBytes
+				if seenFinal {
+					pin = min(seenSeg*s.runtime.cfg.SegmentBytes, h.end)
+				}
+				pin = min(pin, cursor)
+			}
+			h.trim(pin)
+		}
+		now := time.Now()
+		if ctx.Err() != nil {
+			s.terminal = context.Cause(s.ctx)
+			return
+		}
+		if !migrationDeadline.IsZero() && !now.Before(migrationDeadline) {
+			s.terminal = ErrMigrationExpired
+			return
+		}
+		if deferredFailure != nil && pending == nil {
+			err := deferredFailure
+			deferredFailure = nil
+			if !fail(err) {
+				return
+			}
+			continue
+		}
+		// Pending offers serialize result commit before any attempt replacement.
+		if pending == nil && current != nil {
+			if !ready && !now.Before(readyDeadline) {
+				if !fail(errFenceTimeout) {
+					return
+				}
+				continue
+			}
+			if closing && !readEOF && !now.Before(terminalDeadline) {
+				if !fail(errFenceTimeout) {
+					return
+				}
+				continue
+			}
+			if awaiting != nil && !now.Before(fenceDeadline) {
+				if !fail(errFenceTimeout) {
+					return
+				}
+				continue
+			}
+		}
+		poolWake := s.runtime.pool.Changed()
+		budgetWake := s.runtime.budget.wake()
+		if current == nil && pending == nil {
+			if replacement >= s.runtime.cfg.MaxAttempts {
+				s.terminal = ErrMigrationExpired
+				return
+			}
+			if !token {
+				token = s.runtime.budget.tryMigration()
+			}
+			if token {
+				lease, e := s.runtime.pool.TryAcquireExcluding(excluded)
+				if e == nil {
+					replacement++
+					s.runtime.stats.attempts.Add(1)
+					s.runtime.event("attempt")
+					start(lease)
+				} else if !errors.Is(e, workerpool.ErrNoWorkerCapacity) {
+					s.terminal = e
+					return
+				}
+			}
+		}
+		// One native send in flight. Periodic fences have priority over more audio.
+		if current != nil && ready && !writing && pending == nil && !closed {
+			send := func(job attemptJob) { writing = true; current.jobs <- job }
+			if awaiting == nil && (migrating && cursor >= target && cursor > acked || now.Sub(lastFence) >= s.runtime.cfg.FenceInterval || ended && cursor == h.queuedEnd && acked < cursor) {
+				nextFence++
+				awaiting = &asrv1.ReplayFence{Id: nextFence, EndOffset: cursor}
+				fenceDeadline = now.Add(s.runtime.cfg.FenceTimeout)
+				send(attemptJob{kind: "fence", request: &asrv1.StreamingRecognizeRequest{Fence: awaiting}})
+			} else if cursor < h.queuedEnd && (awaiting == nil || !migrating) {
+				f, ok := h.frame(cursor)
+				if !ok {
+					s.terminal = errReplayProtocol
+					return
+				}
+				if cursor+uint64(len(f.data)) > h.queuedEnd {
+					s.terminal = errReplayProtocol
+					return
+				}
+				send(attemptJob{kind: "audio", end: cursor + uint64(len(f.data)), request: &asrv1.StreamingRecognizeRequest{Data: f.data}})
+			} else if ended && cursor == h.queuedEnd && awaiting == nil && acked == cursor {
+				closing = true
+				terminalDeadline = now.Add(s.runtime.cfg.FenceTimeout)
+				send(attemptJob{kind: "close"})
+			}
+		}
+		if current != nil && readEOF && closed && pending == nil {
+			// EOF must not hide missing/unreproduced committed revisions or finals.
+			complete := true
+			for key := range h.ledger {
+				if key.segment > seenSeg || key.segment == seenSeg && key.revision > seenRevision {
+					complete = false
+				}
+			}
+			if !complete || h.finalEnd != h.end || seenSeg != (h.end-1)/s.runtime.cfg.SegmentBytes+1 || !seenFinal {
+				s.terminal = ErrReplayMismatch
+				return
+			}
+			s.terminal = nil
+			return
+		}
+		var offer chan<- *asrv1.StreamingRecognizeResponse
+		if pending != nil && !offered {
+			offer = s.output
+		}
+		var incoming <-chan attemptEvent = events
+		if pending != nil {
+			incoming = nil
+		}
+		select {
+		case <-ctx.Done():
+			s.terminal = context.Cause(s.ctx)
+			return
+		case <-tick.C:
+		case <-poolWake:
+		case <-budgetWake:
+		case offer <- pending:
+			offered = true
+		case c := <-s.commands:
+			var err error
+			switch c.kind {
+			case "reserve":
+				err = h.reserve(c.offset, c.data)
+			case "admit":
+				err = h.admit()
+			case "discard":
+				h.discard()
+			case "queue":
+				f, ok := h.frame(h.queuedEnd)
+				if ended || !ok || len(c.data) != len(f.data) || !bytes.Equal(c.data, f.data) {
+					err = errReplayProtocol
+				} else {
+					h.queuedEnd += uint64(len(c.data))
+				}
+			case "end":
+				if h.queuedEnd == 0 || h.queuedEnd != h.end {
+					err = errReplayProtocol
+				} else {
+					ended = true
+				}
+			case "commit":
+				if pending == nil || !offered || pending.SegmentId != c.segment || pending.Revision != c.revision {
+					err = errReplayProtocol
+				} else {
+					err = h.commit(pending)
+					pending = nil
+					offered = false
+				}
+			default:
+				err = errReplayProtocol
+			}
+			c.reply <- err
+			if err != nil && c.kind != "reserve" {
+				s.terminal = err
+				return
+			}
+		case event := <-incoming:
+			if event.kind == "retired" {
+				continue
+			}
+			if current == nil || event.id != current.id {
+				s.runtime.stats.stale.Add(1)
+				s.runtime.event("stale_event")
+				continue
+			} // stale errors/ACK/results cannot mutate state.
+			switch event.kind {
+			case "write":
+				writing = false
+				if event.err != nil {
+					if !fail(event.err) {
+						return
+					}
+					continue
+				}
+				switch event.job.kind {
+				case "audio":
+					cursor = event.job.end
+				case "close":
+					closed = true
+				}
+			case "terminal":
+				if event.err == io.EOF && ended && closing {
+					readEOF = true
+				} else {
+					if !fail(event.err) {
+						return
+					}
+				}
+			case "response":
+				r := event.response
+				if r == nil {
+					s.terminal = errReplayProtocol
+					return
+				}
+				if r.Ready != nil {
+					a := r.Ready
+					c := s.runtime.cfg
+					if ready || a.Profile != c.Profile || a.BaseOffset != current.base || a.SegmentBytes != c.SegmentBytes || a.MaxAudioBytes != c.MaxAudioBytes || a.MaxChunkBytes != 3200 || r.FenceAck != nil || r.SegmentId != "" || r.Text != "" || r.IsFinal || r.Revision != 0 || r.InputAnchor != nil || r.Progress != nil {
+						s.terminal = errReplayProtocol
+						return
+					}
+					ready = true
+					readyDeadline = time.Time{}
+					lastFence = time.Time{}
+					continue
+				}
+				if !ready {
+					s.terminal = errReplayProtocol
+					return
+				}
+				if f := r.FenceAck; f != nil {
+					if awaiting == nil || f.Id != awaiting.Id || f.EndOffset != awaiting.EndOffset || r.SegmentId != "" || r.Text != "" || r.IsFinal || r.Progress != nil || r.InputAnchor != nil || r.Revision != 0 {
+						s.terminal = errReplayProtocol
+						return
+					}
+					acked = f.EndOffset
+					awaiting = nil
+					fenceDeadline = time.Time{}
+					lastFence = now
+					// Every previously committed key at/before the fence must have replayed.
+					if k, ok := lastCommittedAt(h.ledger, acked); ok && (seenSeg < k.segment || seenSeg == k.segment && seenRevision < k.revision) {
+						s.terminal = ErrReplayMismatch
+						return
+					}
+					if migrating {
+						if h.caughtUp(acked) {
+							migrating = false
+							migrationDeadline = time.Time{}
+							s.runtime.stats.caughtUp.Add(1)
+							s.runtime.event("caught_up")
+							if token {
+								s.runtime.budget.releaseMigration()
+								token = false
+							}
+						} else {
+							target = h.queuedEnd
+						}
+					}
+					continue
+				}
+				if r.InputAnchor != nil && r.InputAnchor.Origin == asrv1.ResultInputAnchor_INPUT_END && !closing {
+					s.terminal = errReplayProtocol
+					return
+				}
+				key, _, err := h.signature(r)
+				if err != nil {
+					s.terminal = err
+					return
+				}
+				if key.segment == seenSeg+1 && seenFinal {
+					seenSeg++
+					seenRevision = 0
+					seenFinal = false
+				}
+				if key.segment != seenSeg || key.revision != seenRevision+1 || seenFinal || r.InputAnchor.EndOffset < seenEnd {
+					s.terminal = ErrReplayMismatch
+					return
+				}
+				seenRevision = key.revision
+				seenEnd = r.InputAnchor.EndOffset
+				seenFinal = r.IsFinal
+				duplicate, err := h.check(r)
+				if err != nil {
+					s.terminal = err
+					return
+				}
+				if duplicate {
+					continue
+				}
+				if pending != nil {
+					s.terminal = errReplayProtocol
+					return
+				}
+				pending = r
+				offered = false
+			}
+		}
+	}
+}
+func lastCommittedAt(ledger map[replayKey]replaySignature, end uint64) (replayKey, bool) {
+	var last replayKey
+	ok := false
+	for k, s := range ledger {
+		if s.origin != asrv1.ResultInputAnchor_INPUT_END && s.end <= end && (!ok || k.segment > last.segment || k.segment == last.segment && k.revision > last.revision) {
+			last = k
+			ok = true
+		}
+	}
+	return last, ok
+}

@@ -1,0 +1,61 @@
+{
+  "date": "2026-11-29",
+  "base_head": "9ba1e7cdc30734cf5cb2b6c951a187c0cebed87d",
+  "scope": "Controlled backends and real local WS/TCP transport; no new real-model runs, SIGKILL/STOP data, recovery P95 or capacity claim.",
+  "checks": [
+    "root go test -race -p 1 ./... -count=1 -timeout=180s passed",
+    "Sherpa go test -race ./... -count=1 -timeout=120s passed",
+    "Final-origin guards after full suite passed targeted race; final vet passed in both modules",
+    "99 asrload Python checks passed"
+  ],
+  "intermediate_failures": [
+    "Parallel whole-root run: help subprocess five-second timeouts; isolated checks passed, environmental root cause unconfirmed. Initial console output not completely archived.",
+    "First serial whole-root run: disabled-mode WorkerCapacity default polluted old config equality. Fixed implementation, kept old expected values and assertions. Full CLI and final whole-root runs passed."
+  ],
+  "source_sha256": {
+    "cmd/gateway/config.go": "a09629c8c817065865d9296292657c6d7621bd0854ab12c22ad10b89de5df334",
+    "cmd/gateway/config_test.go": "62fcabed4bea3c46a0f924e542d85b6afd26f15a051d08f4683249891809453a",
+    "cmd/gateway/main.go": "5f34e6a2afe4215ed26a8d3145b938b694b35f4a043d39b8a31861f7988e7011",
+    "internal/gateway/failover_config.go": "30b3f3f3177173a22e31853c132d8bb648c5266f7a76be8ab19635a391352e26",
+    "internal/gateway/failover_entry.go": "47338b3cbc7519619a5f05efc1c367dad94fc90a2ba22db0f941ca97b4d78d0c",
+    "internal/gateway/failover_integration_test.go": "684f97aaa5e3dc80db567fd2ed4979f400469bfb60defbf6b8565e241be06b54",
+    "internal/gateway/failover_state.go": "24126a140c4f4a77acde0c376bf2fe03f4e5ea0b741410c6fa4a194bdbcdf7d7",
+    "internal/gateway/failover_stream.go": "fd6b0495fd93565bec33e10fed60d9113373b07e256e9faab1c8dc2935db1db9",
+    "internal/gateway/failover_test.go": "9f9b5c0c764d46249dbba2a7dd384206359a819cf0449c30526ca0e073e0d27e",
+    "internal/gateway/handler.go": "e2d7550c0c2f63543aed36a1982a936146941f5cb71b31e4bbefe91b635f5629",
+    "internal/gateway/handler_v2.go": "5c72bf9cfde943c655aae5ea270846cd66f20f3832630b460784a1fd831af071",
+    "internal/gateway/metrics.go": "fb530d61fa75f5921c8c73d85617ee9f8bc9d297491654c879fede552935fa00",
+    "internal/gateway/replay_history.go": "b25b958f8f8ce6373651340432d58b77ae66b41b55f857e6184c499648c48560",
+    "internal/gateway/session_control.go": "96516c9b30ae6db85a2e2d147d4f1462c92992039311746e9074adc570a2e2fd",
+    "internal/gateway/session_worker.go": "51d2348562077a55cbd3cfcd458e9065333295e6d2d167e59209130ea4c5bea8",
+    "internal/gateway/worker_receiver.go": "cfd8543bf163860e55d88e8beaf5fee6ed11c7772a9485b82dc273788c90ae43",
+    "internal/realasr/executor_commands.go": "4bdfb5202e72765939ed196fbec79b52a515747d8c46a7c7cf367104cd24475b",
+    "internal/realasr/executor_engine.go": "70d3540b0498d5bc4b64e1b515543abc2dc23d34a43114a330edd214edba9fb3",
+    "internal/realasr/worker.go": "6bd84432a6d6c6339819fd57b996698e926ee3fca0b5163338a8019cb5e63731",
+    "internal/realasr/worker_replay.go": "ad3060ebe7fc4495a697b03a41dbb505dc9b7acdfdb6eeeeb9596710c2d24b62",
+    "internal/realasr/worker_replay_test.go": "a2107df1eedda814acac833dfee435e913b7908d93040df97db4189678ddc36e",
+    "internal/realasr/worker_segmented.go": "2ca02d4ee2e6197fde6d7fc58d849a6977c4525055794c2a4b16ddfdd25d5584",
+    "internal/workerpool/failover.go": "37ec46716b5e9dd434810ddaf88dba9cf64dc655d5dc3551ace5e5427e963b53",
+    "internal/workerpool/failover_test.go": "367d4acb9329609a8f85538ef3a1409feb56dbac1db17ae1843cee7ba159ce32",
+    "proto/tide/asr/v1/asr.pb.go": "3669b779d096c4b23aef4a4b99e0fb261113fb8535908ed744901b1fb0862b22",
+    "proto/tide/asr/v1/asr.proto": "6b760ef6855e7a0c5109a3c1f2d1e8ad3fb3c6ae7094daad1fa0d5884f1c16ff",
+    "proto/tide/asr/v1/replay_compat_test.go": "83352f6a5a0be9a9cf080f050682e2b559a2a5b739553edf972a55d8384e3f75",
+    "workers/sherpa/cmd/asr-worker/main.go": "6ec312114d503d01acb2faf45a62971db4857d862187f2a3bffe76c0ee17fce2",
+    "workers/sherpa/cmd/asr-worker/shared_setup.go": "2c05bc88e3fd24acdaed04039cc17b07088ffeb6778ef689fe79eaade9f486b7",
+    "workers/sherpa/cmd/asr-worker/shared_setup_test.go": "85756c785825448da014e3b42a15999ff14e9cb3555c5e2d655f39538798ab27",
+    "workers/sherpa/internal/native/replay_profile.go": "e46ae8fe19158ce120630c9a6a757fd6ee16e53a2f477a14f6ad3a481cb4106e"
+  },
+  "logs_sha256": {
+    "root-race.log": "2548eefe6bd5bad61badfd8788d685e4662048ecbf32daaf5f9a4f69131ff6a9",
+    "sherpa-race.log": "523f859c507767aa7fd82688199f60a44aedd42cee71636b8c7047113232db89",
+    "final-guards-race.log": "f8459365444fd489f2329cb3af7eb0b5f6eda5fed40755fe6f3a19534f05e246",
+    "network-metrics-race.log": "4f8841b3e6c98f96f94b9349f72da2c0a3428975707d65ed46c035da412d3d14",
+    "root-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sherpa-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cli-isolated-recheck.log": "11fa54bc87cffe226b338a90cbc089cfaae5c1583787f57fca12896da7844da3",
+    "cli-fixed-full-race.log": "7ee639684cbc2825e935634a2aed78a2ecfdf8f46b1e3769e66b3c2476ef9591",
+    "python-checks.log": "e8897d060e87b08641de3e7a53a4d3919359cf6eb9ae423bca47834dea9edbfe",
+    "intermediate-cli-regression.log.xz": "c6e27a465019b56526abbfa1f11dbcebbdacecb22433869a1f502755dabea51d"
+  },
+  "intermediate_cli_raw_sha256": "450197cbc5ea9c7ef11be04ef5aa161d782995d0aef0a20217027eacb2a32feb"
+}

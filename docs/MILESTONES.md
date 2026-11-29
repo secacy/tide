@@ -6,7 +6,9 @@
 
 项目定位：面向长时临床对话的实时语音流式处理系统。当前聚焦 Go ASR 网关，AIGC 病历生成不在本轮实现范围内。
 
-2026-11-29 当前进展：开发者确认Worker故障迁移方案，第一单元[独立段重建验证](experiments/results/segment-replay-contract-2026-11-29/README.md)已完成。两个真实Worker交换角色，16组逐条结果比较均通过，438条参考更新及20个final无缺失/重复，包含原切块跨段与目标已有健康流；99项Python检查、Sherpa race/vet及归档复算通过。可进入协议与可控迁移闭环；产品迁移、执行确认及真实故障恢复尚未实现。此前容量基线保持不变。
+2026-11-29 当前进展：[Worker故障迁移可控闭环](worklog/2026-11-29-worker-failover-implementation.md)已接通并默认关闭。Start/Ready、revision、全局坐标、owner执行确认、历史/全局预算、attempt隔离、目标选择及CLI完成；真实WS/TCP可控故障后原会话/结果seq保持，迁移准备中客户端重连/取消通过。根模块完整串行race、Sherpa默认race、两模块vet及99项工具检查通过，中间CLI兼容失败与修正保留。[日志与源码摘要](experiments/results/worker-failover-controlled-2026-11-29/README.md)已保存。下一单元是正常确认开销/误判和真实进程故障，不包含新的恢复P95或容量结论。
+
+2026-11-29 前置验证：开发者确认Worker故障迁移方案，第一单元[独立段重建验证](experiments/results/segment-replay-contract-2026-11-29/README.md)已完成。两个真实Worker交换角色，16组逐条结果比较均通过，438条参考更新及20个final无缺失/重复，包含原切块跨段与目标已有健康流；99项Python检查、Sherpa race/vet及归档复算通过。可进入协议与可控迁移闭环；产品迁移、执行确认及真实故障恢复尚未实现。此前容量基线保持不变。
 
 2026-11-28 基线进展：[分进程真实ASR基线](experiments/results/host-capacity-baseline-2026-11-28/README.md)已连续完成选型、阶梯、细化及持续验证。选择每模型2流，6模型/12路约6分钟固定负载通过：普通partial整体P95/P99=76.04/81.34ms，最坏会话/20秒音频窗口P95=84.89ms；Worker RSS峰值2.51GiB，Gateway51.9MiB。14路短测通过但持续候选局部105.23ms未全过，16路短测102.23ms未全过，均保留；不宣称CPU饱和极限或生产容量。工具91项检查、Sherpa race/vet及搬移归档离线复算通过，本工作单元收口。此前首轮4/8路结果继续保留为不同拓扑/配置证据，不能把4→12写成单因素收益。
 

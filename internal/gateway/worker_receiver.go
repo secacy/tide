@@ -25,12 +25,13 @@ const (
 // workerReceiveEvent 是解析后的响应值。
 // 字符串只读；结果序号由协调者保存成功后分配。
 type workerReceiveEvent struct {
+	revision       uint64                       // Replay identity, never a client result sequence.
 	kind           workerReceiveKind            // 响应类别。
 	segmentID      string                       // result 的片段标识。
 	text           string                       // result 的此次文本更新。
 	isFinal        bool                         // result 的片段定稿标志。
 	processedBytes uint64                       // progress 的累计处理字节数。
-	inputAnchor    wsprotocol.ResultInputAnchor // 从 protobuf 复制的只读诊断值。
+	inputAnchor    wsprotocol.ResultInputAnchor // 从 protobuf 复制的只读输入前缀，不是处理确认。
 	hasInputAnchor bool                         // 缺失与零值锚点分别表示。
 }
 
@@ -58,6 +59,9 @@ func decodeWorkerResponse(response *asrv1.StreamingRecognizeResponse) (workerRec
 		return workerReceiveEvent{}, fmt.Errorf("%w: nil response", errInvalidWorkerResponse)
 	}
 
+	if response.Ready != nil || response.FenceAck != nil {
+		return workerReceiveEvent{}, errInvalidWorkerResponse
+	}
 	if response.Progress != nil {
 		if response.SegmentId != "" {
 			return workerReceiveEvent{}, fmt.Errorf("%w: progress response contains segment id", errInvalidWorkerResponse)
@@ -78,6 +82,7 @@ func decodeWorkerResponse(response *asrv1.StreamingRecognizeResponse) (workerRec
 	}
 
 	event := workerReceiveEvent{
+		revision:  response.Revision,
 		kind:      workerReceiveResult,
 		segmentID: response.SegmentId,
 		text:      response.Text,

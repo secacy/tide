@@ -26,6 +26,7 @@ type Config struct {
 
 // Gateway 把 WebSocket 音频流桥接到 gRPC Worker。
 type Gateway struct {
+	failover  *failoverRuntime // nil preserves legacy RPC failure behavior.
 	ctx       context.Context
 	allocator WorkerAllocator // 新逻辑会话共享同一分配器；凭证由会话持有至清理完成。
 	cfg       Config

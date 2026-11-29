@@ -453,3 +453,32 @@ protoc --go_out=. --go_opt=paths=source_relative \
     --go-grpc_out=. --go-grpc_opt=paths=source_relative \
     routeguide/route_guide.proto
 ```
+
+## Worker 故障迁移（显式启用，真实故障量化待验证）
+
+先以相同配置启动独立Worker进程，示例单台（其他台使用不同监听地址）：
+
+```sh
+go -C workers/sherpa run ./cmd/asr-worker \
+  -model-dir=/path/to/pinned/model -model-lifecycle=shared -max-sessions=2 \
+  -threads=2 -max-audio-bytes=19200000 -segment-audio-bytes=640000 \
+  -enable-replay -listen=127.0.0.1:50051
+```
+
+复制各Worker启动日志中一致的`replay_profile`，填入Gateway。该profile由模型文件、SDK与固定适配配置计算；不是模型显示名称。六个独立Worker各两个名额时，正常逻辑会话限制10可预留一台名额余量；仍需验证重放时健康流延迟。
+
+```sh
+go run ./cmd/gateway \
+  -enable-v2 -enable-worker-failover \
+  -workers=127.0.0.1:50051,127.0.0.1:50052,127.0.0.1:50053,127.0.0.1:50054,127.0.0.1:50055,127.0.0.1:50056 \
+  -worker-capacity=2 -max-sessions=10 \
+  -replay-profile=REPLACE_WITH_MATCHING_WORKER_SHA256 \
+  -replay-segment-bytes=640000 -replay-max-audio-bytes=19200000 \
+  -metrics-listen=127.0.0.1:9091
+```
+
+两端默认关闭迁移。Gateway迁移模式不同时使用加权策略，`max-pending-audio-bytes`保持0；Fence不是AudioProgress。物理gRPC发送/模型实际名额仍由各自生命周期约束，不把Send成功视为执行完成。客户端协议仍是v2，无需因为Worker替换重新start。
+
+程序内可使用`gateway.NewWithFailover(ctx, pool, cfg, failoverCfg)`与`workerpool.NewFailoverPool`，显式设置更细的PCM、修订账本、并行迁移及期限预算。`Gateway.FailoverSnapshot()`提供有界实例计数；Prometheus新增`tide_gateway_replay_pcm_bytes`、`tide_gateway_migrations_active`和`tide_gateway_migration_events_total{event}`。`worker_send_seconds`继续测物理gRPC音频Send，包括重放，不测本地actor交接。
+
+第一版quarantine不自动解除、不热替换节点。独立实例需独立ID/地址，地址别名不会增加模型名额。重新接纳实例需新池/身份；CLI当前需更新配置并重启Gateway，不能据此承诺Gateway实例故障恢复。实现与验收边界见[工作记录](worklog/2026-11-29-worker-failover-implementation.md)。

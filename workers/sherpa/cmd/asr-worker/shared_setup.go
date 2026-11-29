@@ -40,6 +40,15 @@ func configuredSharedWorker(ctx context.Context, cfg config, logger *slog.Logger
 	if err != nil {
 		return nil, limits, nil, err
 	}
+	if cfg.enableReplay {
+		if cfg.segmentAudioBytes <= 0 || cfg.fuseAcceptReady {
+			return nil, limits, nil, errors.New("invalid replay execution configuration")
+		}
+		limits.ReplayProfile, err = native.ReplayProfile(cfg.model, cfg.segmentAudioBytes, limits.MaxAudioBytes)
+		if err != nil {
+			return nil, limits, nil, err
+		}
+	}
 	factory, err := native.NewSharedFactory(cfg.model)
 	if err != nil {
 		return nil, limits, nil, fmt.Errorf("configure shared factory: %w", err)

@@ -198,3 +198,15 @@ func TestSharedExecutorMetricsBoundedLabels(t *testing.T) {
 		t.Fatal(seen)
 	}
 }
+
+func TestReplayCLIRequiresSharedSegmentedUnfusedMode(t *testing.T) {
+	for _, args := range [][]string{{"-model-dir=x", "-enable-replay"}, {"-model-dir=x", "-enable-replay", "-model-lifecycle=shared"}, {"-model-dir=x", "-enable-replay", "-model-lifecycle=shared", "-segment-audio-bytes=640000", "-fuse-accept-ready"}} {
+		if _, err := parseConfig(args, io.Discard); err == nil {
+			t.Fatal("accepted invalid replay CLI", args)
+		}
+	}
+	cfg, err := parseConfig([]string{"-model-dir=x", "-enable-replay", "-model-lifecycle=shared", "-segment-audio-bytes=640000"}, io.Discard)
+	if err != nil || !cfg.enableReplay {
+		t.Fatal(cfg, err)
+	}
+}

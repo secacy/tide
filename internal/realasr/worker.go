@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"io"
+	"strings"
 
 	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
 	"google.golang.org/grpc/codes"
@@ -19,11 +20,12 @@ const (
 
 // Config 的零值采用首轮短音频开发默认值；负值非法。
 type Config struct {
-	MaxAudioBytes    int  // 整场原始 PCM 上限，默认 960000；须为偶数。
-	MaxChunkBytes    int  // 单个请求的 PCM 上限，默认 3200；须为偶数。
-	MaxTextBytes     int  // 单条完整快照上限，默认 4096。
-	EmitInputAnchors bool // 显式附加结果生成时的输入前缀；默认关闭，不表示处理确认。
-	MaxSessions      int  // 整场 RPC 名额，零值为 1；包含创建、运行和实际 Close。
+	ReplayProfile    string // 非空显式支持Start/Ready/revision/Fence；调用者提供固定配置身份。
+	MaxAudioBytes    int    // 整场原始 PCM 上限，默认 960000；须为偶数。
+	MaxChunkBytes    int    // 单个请求的 PCM 上限，默认 3200；须为偶数。
+	MaxTextBytes     int    // 单条完整快照上限，默认 4096。
+	EmitInputAnchors bool   // 显式附加结果生成时的输入前缀；默认关闭，不表示处理确认。
+	MaxSessions      int    // 整场 RPC 名额，零值为 1；包含创建、运行和实际 Close。
 }
 
 // Worker 实现流式识别服务；通过 New 创建后以指针使用，不得复制。
@@ -38,6 +40,9 @@ type Worker struct {
 
 // New 校验并复制配置，建立配置数量的名额；不加载模型、不启动 goroutine。
 func New(cfg Config, factory EngineFactory) (*Worker, error) {
+	if cfg.ReplayProfile != "" {
+		return nil, errors.New("replay requires a segmented engine")
+	}
 	if factory == nil {
 		return nil, errors.New("engine factory must not be nil")
 	}
@@ -70,6 +75,9 @@ func NewSegmented(cfg Config, maxSegmentBytes int, factory SegmentedEngineFactor
 
 // normalizeConfig 复制并校验短场与分段共用的整场、单块和快照预算。
 func normalizeConfig(cfg Config) (Config, error) {
+	if cfg.ReplayProfile != "" && (len(cfg.ReplayProfile) > 256 || strings.TrimSpace(cfg.ReplayProfile) == "") {
+		return Config{}, errors.New("invalid replay profile")
+	}
 	if cfg.MaxAudioBytes < 0 || cfg.MaxChunkBytes < 0 || cfg.MaxTextBytes < 0 || cfg.MaxSessions < 0 {
 		return Config{}, errors.New("worker limits must not be negative")
 	}
@@ -131,6 +139,9 @@ func (w *Worker) StreamingRecognize(stream asrv1.ASRService_StreamingRecognizeSe
 	}
 
 	if w.segmentedFactory != nil {
+		if w.cfg.ReplayProfile != "" {
+			return w.recognizeReplay(stream)
+		}
 		return w.recognizeSegmented(stream)
 	}
 	return w.recognizeSingle(stream)
@@ -201,6 +212,9 @@ func (w *Worker) recognizeSingle(stream asrv1.ASRService_StreamingRecognizeServe
 			return status.Error(codes.InvalidArgument, "nil audio request")
 		}
 
+		if req.Start != nil || req.Fence != nil {
+			return status.Error(codes.FailedPrecondition, "replay controls require replay mode")
+		}
 		data := req.GetData()
 
 		// 空数据块不进入模型。

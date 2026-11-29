@@ -10,25 +10,31 @@ import (
 
 // Metrics records events for one Gateway. Use a separate registry per process.
 type Metrics struct {
-	rejected       *prometheus.CounterVec
-	ended          *prometheus.CounterVec
-	audioBytes     prometheus.Gauge
-	audioChunks    prometheus.Gauge
-	resultEntries  prometheus.Gauge
-	peakAudioBytes prometheus.Histogram
-	sendSeconds    prometheus.Histogram
+	replayBytes     prometheus.Gauge
+	migrations      prometheus.Gauge
+	migrationEvents *prometheus.CounterVec
+	rejected        *prometheus.CounterVec
+	ended           *prometheus.CounterVec
+	audioBytes      prometheus.Gauge
+	audioChunks     prometheus.Gauge
+	resultEntries   prometheus.Gauge
+	peakAudioBytes  prometheus.Histogram
+	sendSeconds     prometheus.Histogram
 }
 
 // NewMetrics registers v2 session and buffer metrics on a fresh registry.
 func NewMetrics(registry prometheus.Registerer) *Metrics {
 	m := &Metrics{
-		rejected:       prometheus.NewCounterVec(prometheus.CounterOpts{Name: "tide_gateway_entry_rejections_total", Help: "Gateway entry failures by protocol and public reason."}, []string{"protocol", "reason"}),
-		ended:          prometheus.NewCounterVec(prometheus.CounterOpts{Name: "tide_gateway_v2_sessions_ended_total", Help: "V2 logical sessions after local cleanup by outcome."}, []string{"outcome"}),
-		audioBytes:     prometheus.NewGauge(prometheus.GaugeOpts{Name: "tide_gateway_v2_audio_buffer_bytes", Help: "Retained v2 PCM bytes, including in-flight sends."}),
-		audioChunks:    prometheus.NewGauge(prometheus.GaugeOpts{Name: "tide_gateway_v2_audio_buffer_chunks", Help: "Retained v2 PCM chunks, including in-flight sends."}),
-		resultEntries:  prometheus.NewGauge(prometheus.GaugeOpts{Name: "tide_gateway_v2_result_buffer_entries", Help: "V2 result updates retained until acknowledged."}),
-		peakAudioBytes: prometheus.NewHistogram(prometheus.HistogramOpts{Name: "tide_gateway_v2_session_peak_audio_buffer_bytes", Help: "Peak retained PCM bytes per ended v2 logical session.", Buckets: []float64{0, 3200, 6400, 16000, 32000, 64000, 128000, 256000, 512000, 1048576}}),
-		sendSeconds:    prometheus.NewHistogram(prometheus.HistogramOpts{Name: "tide_gateway_v2_worker_send_seconds", Help: "Duration of gRPC audio send operations, including operations ending in error.", Buckets: []float64{.0001, .0005, .001, .005, .01, .025, .05, .1, .25, .5, 1, 2, 5}}),
+		replayBytes:     prometheus.NewGauge(prometheus.GaugeOpts{Name: "tide_gateway_replay_pcm_bytes", Help: "Migration history PCM including staged and in-flight allocations; excludes transport buffers."}),
+		migrations:      prometheus.NewGauge(prometheus.GaugeOpts{Name: "tide_gateway_migrations_active", Help: "Logical sessions holding a migration permit."}),
+		migrationEvents: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "tide_gateway_migration_events_total", Help: "Fixed Worker migration events; catchup is an execution fence, not a text callback."}, []string{"event"}),
+		rejected:        prometheus.NewCounterVec(prometheus.CounterOpts{Name: "tide_gateway_entry_rejections_total", Help: "Gateway entry failures by protocol and public reason."}, []string{"protocol", "reason"}),
+		ended:           prometheus.NewCounterVec(prometheus.CounterOpts{Name: "tide_gateway_v2_sessions_ended_total", Help: "V2 logical sessions after local cleanup by outcome."}, []string{"outcome"}),
+		audioBytes:      prometheus.NewGauge(prometheus.GaugeOpts{Name: "tide_gateway_v2_audio_buffer_bytes", Help: "Retained v2 PCM bytes, including in-flight sends."}),
+		audioChunks:     prometheus.NewGauge(prometheus.GaugeOpts{Name: "tide_gateway_v2_audio_buffer_chunks", Help: "Retained v2 PCM chunks, including in-flight sends."}),
+		resultEntries:   prometheus.NewGauge(prometheus.GaugeOpts{Name: "tide_gateway_v2_result_buffer_entries", Help: "V2 result updates retained until acknowledged."}),
+		peakAudioBytes:  prometheus.NewHistogram(prometheus.HistogramOpts{Name: "tide_gateway_v2_session_peak_audio_buffer_bytes", Help: "Peak retained PCM bytes per ended v2 logical session.", Buckets: []float64{0, 3200, 6400, 16000, 32000, 64000, 128000, 256000, 512000, 1048576}}),
+		sendSeconds:     prometheus.NewHistogram(prometheus.HistogramOpts{Name: "tide_gateway_v2_worker_send_seconds", Help: "Physical gRPC audio Send duration, including replay attempts and errors; not model processing time.", Buckets: []float64{.0001, .0005, .001, .005, .01, .025, .05, .1, .25, .5, 1, 2, 5}}),
 	}
 	// 初始化计数器，使 Prometheus 能看到第一次事件从 0 增至 1。
 	for _, reason := range []string{"service_stopping", "session_limit"} {
@@ -44,11 +50,15 @@ func NewMetrics(registry prometheus.Registerer) *Metrics {
 	}
 	for _, outcome := range []string{
 		"completed", "cleanup_failed", "processing_backlog", "audio_buffer_full",
+		"replay_buffer_full", "replay_mismatch", "migration_failed", "worker_protocol_error",
 		"result_buffer_full", "worker_send_timeout", "timed_out", "canceled", "failed",
 	} {
 		m.ended.WithLabelValues(outcome)
 	}
-	registry.MustRegister(m.rejected, m.ended, m.audioBytes, m.audioChunks, m.resultEntries, m.peakAudioBytes, m.sendSeconds)
+	for _, event := range []string{"started", "attempt", "caught_up", "stale_event"} {
+		m.migrationEvents.WithLabelValues(event)
+	}
+	registry.MustRegister(m.replayBytes, m.migrations, m.migrationEvents, m.rejected, m.ended, m.audioBytes, m.audioChunks, m.resultEntries, m.peakAudioBytes, m.sendSeconds)
 	return m
 }
 
@@ -68,6 +78,14 @@ func (m *Metrics) finish(acknowledged bool, err error) {
 		outcome = "completed"
 	case acknowledged:
 		outcome = "cleanup_failed"
+	case errors.Is(err, ErrReplayBudget):
+		outcome = "replay_buffer_full"
+	case errors.Is(err, ErrReplayMismatch):
+		outcome = "replay_mismatch"
+	case errors.Is(err, ErrMigrationExpired):
+		outcome = "migration_failed"
+	case errors.Is(err, errReplayProtocol):
+		outcome = "worker_protocol_error"
 	case errors.Is(err, ErrAudioBacklogExceeded):
 		outcome = "processing_backlog"
 	case errors.Is(err, errAudioBufferFull):

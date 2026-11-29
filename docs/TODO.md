@@ -121,3 +121,5 @@
 [分进程整机基线完整单元](experiments/results/host-capacity-baseline-2026-11-28/README.md)已收口：每模型2流/6模型，12路约6分钟固定负载通过；14路短测过但持续局部105.23ms未全过，16路短测未全过，保留全部数据。整体partial P95/P99=76.04/81.34ms、最坏会话/20秒音频窗口P95=84.89ms，Worker RSS峰值2.51GiB。91项Python检查、Sherpa race/vet与归档复算通过。尚未得到CPU饱和上限或所有拓扑的最优容量；不同输入/小时级/外部负载端是进一步验证方向，不自动启动新实验。
 
 2026-11-29：Worker故障迁移已确认启动，第一单元[段起点重建契约](experiments/results/segment-replay-contract-2026-11-29/README.md)通过两真实Worker、8类场景×2方向验证。下一单元为协议/attempt所有权/历史保留及可控后端迁移闭环；尚无产品故障迁移或恢复耗时数据，Gateway实例故障和过载迁移仍不在本轮范围。
+
+2026-11-29：[Worker故障迁移可控闭环](worklog/2026-11-29-worker-failover-implementation.md)完成，默认关闭。协议、attempt、重放/修订账本、执行确认、容量/期限及CLI已接通；迁移中的客户端恢复/取消和真实WS/TCP可控故障通过race验收。下一项为真实新协议的小拓扑与执行确认分布、SIGKILL/STOP/CONT验证，尚无真实恢复P95、迁移开启后的容量或Gateway自身恢复承诺。

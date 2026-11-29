@@ -76,8 +76,11 @@ func (ResultInputAnchor_Origin) EnumDescriptor() ([]byte, []int) {
 }
 
 type StreamingRecognizeRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Data          []byte                 `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Data  []byte                 `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// Opt-in replay mode. Exactly one of data/start/fence may be present.
+	Start         *ReplayStart `protobuf:"bytes,2,opt,name=start,proto3" json:"start,omitempty"`
+	Fence         *ReplayFence `protobuf:"bytes,3,opt,name=fence,proto3" json:"fence,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -115,6 +118,20 @@ func (*StreamingRecognizeRequest) Descriptor() ([]byte, []int) {
 func (x *StreamingRecognizeRequest) GetData() []byte {
 	if x != nil {
 		return x.Data
+	}
+	return nil
+}
+
+func (x *StreamingRecognizeRequest) GetStart() *ReplayStart {
+	if x != nil {
+		return x.Start
+	}
+	return nil
+}
+
+func (x *StreamingRecognizeRequest) GetFence() *ReplayFence {
+	if x != nil {
+		return x.Fence
 	}
 	return nil
 }
@@ -172,7 +189,8 @@ func (x *AudioProgress) GetProcessedAudioBytes() uint64 {
 // It is neither a processing acknowledgement nor an exact text/audio alignment.
 type ResultInputAnchor struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Original PCM byte endpoint since this RPC began, across all segments.
+	// Original PCM byte endpoint across segments: RPC-relative in legacy mode,
+	// logical-session-relative after ReplayStart.
 	// Count only successful Accept calls. Model padding is excluded.
 	EndOffset     uint64                   `protobuf:"varint,1,opt,name=end_offset,json=endOffset,proto3" json:"end_offset,omitempty"`
 	Origin        ResultInputAnchor_Origin `protobuf:"varint,2,opt,name=origin,proto3,enum=tide.asr.v1.ResultInputAnchor_Origin" json:"origin,omitempty"`
@@ -232,9 +250,14 @@ type StreamingRecognizeResponse struct {
 	// 存在时，本条响应只表示处理进度；segment_id、text 应为空，is_final 应为 false。
 	// 不存在时，按原有识别结果解析。
 	Progress *AudioProgress `protobuf:"bytes,4,opt,name=progress,proto3" json:"progress,omitempty"`
-	// Optional diagnostic correlation, attached only to recognition results.
-	// Absent means unsupported or disabled; do not infer it from arrival order.
-	InputAnchor   *ResultInputAnchor `protobuf:"bytes,5,opt,name=input_anchor,json=inputAnchor,proto3" json:"input_anchor,omitempty"`
+	// Diagnostic correlation in legacy mode; mandatory replay-result input prefix.
+	// Never a processing ACK. Do not infer a missing anchor from arrival order.
+	InputAnchor *ResultInputAnchor `protobuf:"bytes,5,opt,name=input_anchor,json=inputAnchor,proto3" json:"input_anchor,omitempty"`
+	// Replay-mode result identity, starts at 1 independently in every segment.
+	Revision uint64 `protobuf:"varint,6,opt,name=revision,proto3" json:"revision,omitempty"`
+	// Control responses contain no recognition/progress fields.
+	Ready         *ReplayReady `protobuf:"bytes,7,opt,name=ready,proto3" json:"ready,omitempty"`
+	FenceAck      *ReplayFence `protobuf:"bytes,8,opt,name=fence_ack,json=fenceAck,proto3" json:"fence_ack,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -304,13 +327,227 @@ func (x *StreamingRecognizeResponse) GetInputAnchor() *ResultInputAnchor {
 	return nil
 }
 
+func (x *StreamingRecognizeResponse) GetRevision() uint64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *StreamingRecognizeResponse) GetReady() *ReplayReady {
+	if x != nil {
+		return x.Ready
+	}
+	return nil
+}
+
+func (x *StreamingRecognizeResponse) GetFenceAck() *ReplayFence {
+	if x != nil {
+		return x.FenceAck
+	}
+	return nil
+}
+
+// ReplayStart must be the first request. base_offset is a segment boundary.
+type ReplayStart struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Profile       string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	BaseOffset    uint64                 `protobuf:"varint,2,opt,name=base_offset,json=baseOffset,proto3" json:"base_offset,omitempty"`
+	SegmentBytes  uint64                 `protobuf:"varint,3,opt,name=segment_bytes,json=segmentBytes,proto3" json:"segment_bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReplayStart) Reset() {
+	*x = ReplayStart{}
+	mi := &file_proto_tide_asr_v1_asr_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReplayStart) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReplayStart) ProtoMessage() {}
+
+func (x *ReplayStart) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_tide_asr_v1_asr_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReplayStart.ProtoReflect.Descriptor instead.
+func (*ReplayStart) Descriptor() ([]byte, []int) {
+	return file_proto_tide_asr_v1_asr_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ReplayStart) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *ReplayStart) GetBaseOffset() uint64 {
+	if x != nil {
+		return x.BaseOffset
+	}
+	return 0
+}
+
+func (x *ReplayStart) GetSegmentBytes() uint64 {
+	if x != nil {
+		return x.SegmentBytes
+	}
+	return 0
+}
+
+// An ordered execution fence, not a processed-audio or reclamation ACK.
+type ReplayFence struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	EndOffset     uint64                 `protobuf:"varint,2,opt,name=end_offset,json=endOffset,proto3" json:"end_offset,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReplayFence) Reset() {
+	*x = ReplayFence{}
+	mi := &file_proto_tide_asr_v1_asr_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReplayFence) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReplayFence) ProtoMessage() {}
+
+func (x *ReplayFence) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_tide_asr_v1_asr_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReplayFence.ProtoReflect.Descriptor instead.
+func (*ReplayFence) Descriptor() ([]byte, []int) {
+	return file_proto_tide_asr_v1_asr_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ReplayFence) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *ReplayFence) GetEndOffset() uint64 {
+	if x != nil {
+		return x.EndOffset
+	}
+	return 0
+}
+
+// Emitted only after actual stream admission and creation.
+type ReplayReady struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Profile       string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	BaseOffset    uint64                 `protobuf:"varint,2,opt,name=base_offset,json=baseOffset,proto3" json:"base_offset,omitempty"`
+	SegmentBytes  uint64                 `protobuf:"varint,3,opt,name=segment_bytes,json=segmentBytes,proto3" json:"segment_bytes,omitempty"`
+	MaxAudioBytes uint64                 `protobuf:"varint,4,opt,name=max_audio_bytes,json=maxAudioBytes,proto3" json:"max_audio_bytes,omitempty"`
+	MaxChunkBytes uint64                 `protobuf:"varint,5,opt,name=max_chunk_bytes,json=maxChunkBytes,proto3" json:"max_chunk_bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReplayReady) Reset() {
+	*x = ReplayReady{}
+	mi := &file_proto_tide_asr_v1_asr_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReplayReady) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReplayReady) ProtoMessage() {}
+
+func (x *ReplayReady) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_tide_asr_v1_asr_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReplayReady.ProtoReflect.Descriptor instead.
+func (*ReplayReady) Descriptor() ([]byte, []int) {
+	return file_proto_tide_asr_v1_asr_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ReplayReady) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *ReplayReady) GetBaseOffset() uint64 {
+	if x != nil {
+		return x.BaseOffset
+	}
+	return 0
+}
+
+func (x *ReplayReady) GetSegmentBytes() uint64 {
+	if x != nil {
+		return x.SegmentBytes
+	}
+	return 0
+}
+
+func (x *ReplayReady) GetMaxAudioBytes() uint64 {
+	if x != nil {
+		return x.MaxAudioBytes
+	}
+	return 0
+}
+
+func (x *ReplayReady) GetMaxChunkBytes() uint64 {
+	if x != nil {
+		return x.MaxChunkBytes
+	}
+	return 0
+}
+
 var File_proto_tide_asr_v1_asr_proto protoreflect.FileDescriptor
 
 const file_proto_tide_asr_v1_asr_proto_rawDesc = "" +
 	"\n" +
-	"\x1bproto/tide/asr/v1/asr.proto\x12\vtide.asr.v1\"/\n" +
+	"\x1bproto/tide/asr/v1/asr.proto\x12\vtide.asr.v1\"\x8f\x01\n" +
 	"\x19StreamingRecognizeRequest\x12\x12\n" +
-	"\x04data\x18\x01 \x01(\fR\x04data\"C\n" +
+	"\x04data\x18\x01 \x01(\fR\x04data\x12.\n" +
+	"\x05start\x18\x02 \x01(\v2\x18.tide.asr.v1.ReplayStartR\x05start\x12.\n" +
+	"\x05fence\x18\x03 \x01(\v2\x18.tide.asr.v1.ReplayFenceR\x05fence\"C\n" +
 	"\rAudioProgress\x122\n" +
 	"\x15processed_audio_bytes\x18\x01 \x01(\x04R\x13processedAudioBytes\"\xc4\x01\n" +
 	"\x11ResultInputAnchor\x12\x1d\n" +
@@ -321,14 +558,33 @@ const file_proto_tide_asr_v1_asr_proto_rawDesc = "" +
 	"\x12ORIGIN_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vAUDIO_CHUNK\x10\x01\x12\x0f\n" +
 	"\vSEGMENT_END\x10\x02\x12\r\n" +
-	"\tINPUT_END\x10\x03\"\xe5\x01\n" +
+	"\tINPUT_END\x10\x03\"\xe8\x02\n" +
 	"\x1aStreamingRecognizeResponse\x12\x1d\n" +
 	"\n" +
 	"segment_id\x18\x01 \x01(\tR\tsegmentId\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x19\n" +
 	"\bis_final\x18\x03 \x01(\bR\aisFinal\x126\n" +
 	"\bprogress\x18\x04 \x01(\v2\x1a.tide.asr.v1.AudioProgressR\bprogress\x12A\n" +
-	"\finput_anchor\x18\x05 \x01(\v2\x1e.tide.asr.v1.ResultInputAnchorR\vinputAnchor2w\n" +
+	"\finput_anchor\x18\x05 \x01(\v2\x1e.tide.asr.v1.ResultInputAnchorR\vinputAnchor\x12\x1a\n" +
+	"\brevision\x18\x06 \x01(\x04R\brevision\x12.\n" +
+	"\x05ready\x18\a \x01(\v2\x18.tide.asr.v1.ReplayReadyR\x05ready\x125\n" +
+	"\tfence_ack\x18\b \x01(\v2\x18.tide.asr.v1.ReplayFenceR\bfenceAck\"m\n" +
+	"\vReplayStart\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1f\n" +
+	"\vbase_offset\x18\x02 \x01(\x04R\n" +
+	"baseOffset\x12#\n" +
+	"\rsegment_bytes\x18\x03 \x01(\x04R\fsegmentBytes\"<\n" +
+	"\vReplayFence\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x1d\n" +
+	"\n" +
+	"end_offset\x18\x02 \x01(\x04R\tendOffset\"\xbd\x01\n" +
+	"\vReplayReady\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1f\n" +
+	"\vbase_offset\x18\x02 \x01(\x04R\n" +
+	"baseOffset\x12#\n" +
+	"\rsegment_bytes\x18\x03 \x01(\x04R\fsegmentBytes\x12&\n" +
+	"\x0fmax_audio_bytes\x18\x04 \x01(\x04R\rmaxAudioBytes\x12&\n" +
+	"\x0fmax_chunk_bytes\x18\x05 \x01(\x04R\rmaxChunkBytes2w\n" +
 	"\n" +
 	"ASRService\x12i\n" +
 	"\x12StreamingRecognize\x12&.tide.asr.v1.StreamingRecognizeRequest\x1a'.tide.asr.v1.StreamingRecognizeResponse(\x010\x01B8Z6github.com/secacy/tide-artisan/proto/tide/asr/v1;asrv1b\x06proto3"
@@ -346,25 +602,32 @@ func file_proto_tide_asr_v1_asr_proto_rawDescGZIP() []byte {
 }
 
 var file_proto_tide_asr_v1_asr_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_proto_tide_asr_v1_asr_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_proto_tide_asr_v1_asr_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_proto_tide_asr_v1_asr_proto_goTypes = []any{
 	(ResultInputAnchor_Origin)(0),      // 0: tide.asr.v1.ResultInputAnchor.Origin
 	(*StreamingRecognizeRequest)(nil),  // 1: tide.asr.v1.StreamingRecognizeRequest
 	(*AudioProgress)(nil),              // 2: tide.asr.v1.AudioProgress
 	(*ResultInputAnchor)(nil),          // 3: tide.asr.v1.ResultInputAnchor
 	(*StreamingRecognizeResponse)(nil), // 4: tide.asr.v1.StreamingRecognizeResponse
+	(*ReplayStart)(nil),                // 5: tide.asr.v1.ReplayStart
+	(*ReplayFence)(nil),                // 6: tide.asr.v1.ReplayFence
+	(*ReplayReady)(nil),                // 7: tide.asr.v1.ReplayReady
 }
 var file_proto_tide_asr_v1_asr_proto_depIdxs = []int32{
-	0, // 0: tide.asr.v1.ResultInputAnchor.origin:type_name -> tide.asr.v1.ResultInputAnchor.Origin
-	2, // 1: tide.asr.v1.StreamingRecognizeResponse.progress:type_name -> tide.asr.v1.AudioProgress
-	3, // 2: tide.asr.v1.StreamingRecognizeResponse.input_anchor:type_name -> tide.asr.v1.ResultInputAnchor
-	1, // 3: tide.asr.v1.ASRService.StreamingRecognize:input_type -> tide.asr.v1.StreamingRecognizeRequest
-	4, // 4: tide.asr.v1.ASRService.StreamingRecognize:output_type -> tide.asr.v1.StreamingRecognizeResponse
-	4, // [4:5] is the sub-list for method output_type
-	3, // [3:4] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	5, // 0: tide.asr.v1.StreamingRecognizeRequest.start:type_name -> tide.asr.v1.ReplayStart
+	6, // 1: tide.asr.v1.StreamingRecognizeRequest.fence:type_name -> tide.asr.v1.ReplayFence
+	0, // 2: tide.asr.v1.ResultInputAnchor.origin:type_name -> tide.asr.v1.ResultInputAnchor.Origin
+	2, // 3: tide.asr.v1.StreamingRecognizeResponse.progress:type_name -> tide.asr.v1.AudioProgress
+	3, // 4: tide.asr.v1.StreamingRecognizeResponse.input_anchor:type_name -> tide.asr.v1.ResultInputAnchor
+	7, // 5: tide.asr.v1.StreamingRecognizeResponse.ready:type_name -> tide.asr.v1.ReplayReady
+	6, // 6: tide.asr.v1.StreamingRecognizeResponse.fence_ack:type_name -> tide.asr.v1.ReplayFence
+	1, // 7: tide.asr.v1.ASRService.StreamingRecognize:input_type -> tide.asr.v1.StreamingRecognizeRequest
+	4, // 8: tide.asr.v1.ASRService.StreamingRecognize:output_type -> tide.asr.v1.StreamingRecognizeResponse
+	8, // [8:9] is the sub-list for method output_type
+	7, // [7:8] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_proto_tide_asr_v1_asr_proto_init() }
@@ -378,7 +641,7 @@ func file_proto_tide_asr_v1_asr_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_tide_asr_v1_asr_proto_rawDesc), len(file_proto_tide_asr_v1_asr_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   4,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

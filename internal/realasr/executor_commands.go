@@ -15,6 +15,7 @@ type executorCommandKind string
 const (
 	executorAccept      executorCommandKind = "accept"
 	executorAcceptReady executorCommandKind = "accept_ready"
+	executorFence       executorCommandKind = "execution_fence"
 	executorReady       executorCommandKind = "ready"
 	executorDecode      executorCommandKind = "decode_snapshot"
 	executorResult      executorCommandKind = "result"
@@ -212,10 +213,12 @@ func (e *Executor) completeCommand(s *executorSlot, c *executorCommand, result e
 // executeCommand 只由 owner 调用。bool 仅表示错误来自后端接口，
 // 本地状态/文本预算错误不自动污染整个模型。
 func (e *Executor) executeCommand(model SharedModel, s *executorSlot, c *executorCommand) (executorReply, bool) {
-	if c.kind != executorStart && c.kind != executorRelease && s.stream == nil {
+	if c.kind != executorStart && c.kind != executorRelease && c.kind != executorFence && s.stream == nil {
 		return executorReply{err: ErrExecutorState}, false
 	}
 	switch c.kind {
+	case executorFence:
+		return executorReply{}, false
 	case executorAccept, executorAcceptReady:
 		if s.inputFinished {
 			return executorReply{err: ErrExecutorState}, false

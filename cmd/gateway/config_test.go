@@ -101,3 +101,20 @@ func TestParseGatewayConfigHelp(t *testing.T) {
 		})
 	}
 }
+
+func TestGatewayFailoverRequiresExplicitCompatibleConfiguration(t *testing.T) {
+	good := []string{"-enable-v2", "-enable-worker-failover", "-replay-profile=" + strings.Repeat("a", 64), "-replay-segment-bytes=640000", "-replay-max-audio-bytes=19200000"}
+	c, e := parseGatewayConfig(good)
+	if e != nil || c.Failover == nil || c.WorkerCapacity != 2 {
+		t.Fatal(c, e)
+	}
+	for _, extra := range [][]string{{"-enable-v2=false"}, {"-worker-capacity=0"}, {"-replay-profile=x"}, {"-replay-segment-bytes=3"}, {"-replay-max-audio-bytes=2"}, {"-max-pending-audio-bytes=1"}} {
+		args := append(append([]string{}, good...), extra...)
+		if _, e := parseGatewayConfig(args); e == nil {
+			t.Fatal(args)
+		}
+	}
+	if _, e := parseGatewayConfig([]string{"-replay-profile=" + strings.Repeat("a", 64)}); e == nil {
+		t.Fatal("replay flags silently ignored")
+	}
+}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/hex"
 	"flag"
 	"fmt"
 	"strings"
@@ -15,7 +16,9 @@ const (
 
 // gatewayConfig 描述 Gateway 进程的启动配置。
 type gatewayConfig struct {
-	WorkerAddrs []string // 有序后端地址；顺序决定选择顺序，加权策略按相同位置对应权重。
+	Failover       *gateway.FailoverConfig // nil keeps the old routing and RPC semantics.
+	WorkerCapacity int                     // local per-instance slots in explicit failover mode.
+	WorkerAddrs    []string                // 有序后端地址；顺序决定选择顺序，加权策略按相同位置对应权重。
 
 	WorkerStrategy string  // 已校验的选择策略，默认为普通轮询。
 	WorkerWeights  []int64 // 加权策略的正权重列表；普通轮询时为 nil。
@@ -34,9 +37,16 @@ func parseGatewayConfig(args []string) (gatewayConfig, error) {
 	}
 	workerAddrs := strings.Join(cfg.WorkerAddrs, ",")
 	var workerWeights string
-	var enableV2 bool
+	var enableV2, enableFailover bool
+	var fc gateway.FailoverConfig
 	fs := flag.NewFlagSet("gateway", flag.ContinueOnError)
 	fs.StringVar(&cfg.MetricsListenAddr, "metrics-listen", "", "Prometheus scrape address, e.g. 127.0.0.1:9091; empty disables it")
+	fs.IntVar(&cfg.Gateway.MaxSessions, "max-sessions", 0, "logical session limit including detached retention; 0 uses Gateway default")
+	fs.BoolVar(&enableFailover, "enable-worker-failover", false, "opt in to segmented Worker failover on v2")
+	fs.IntVar(&cfg.WorkerCapacity, "worker-capacity", 2, "local slots per independent Worker in failover mode")
+	fs.StringVar(&fc.Profile, "replay-profile", "", "matching Worker replay_profile SHA256")
+	fs.Uint64Var(&fc.SegmentBytes, "replay-segment-bytes", 0, "fixed PCM segment bytes; must match Workers")
+	fs.Uint64Var(&fc.MaxAudioBytes, "replay-max-audio-bytes", 0, "logical session PCM limit; must match Workers")
 	fs.BoolVar(&enableV2, "enable-v2", false, "enable the experimental resumable /v2/asr endpoint")
 	fs.Int64Var(
 		&cfg.Gateway.MaxPendingAudioBytes,
@@ -104,6 +114,25 @@ func parseGatewayConfig(args []string) (gatewayConfig, error) {
 		return gatewayConfig{}, fmt.Errorf("unknown worker strategy %q", cfg.WorkerStrategy)
 	}
 
+	if enableFailover {
+		digest, e := hex.DecodeString(fc.Profile)
+		if !enableV2 || cfg.WorkerStrategy != workerStrategyRoundRobin || cfg.WorkerCapacity <= 0 || cfg.Gateway.MaxPendingAudioBytes != 0 || e != nil || len(digest) != 32 || fc.SegmentBytes == 0 || fc.SegmentBytes%2 != 0 || fc.MaxAudioBytes < fc.SegmentBytes || fc.MaxAudioBytes%2 != 0 {
+			return gatewayConfig{}, fmt.Errorf("failover requires v2, unweighted healthy-capacity routing, positive worker-capacity, matching SHA256 profile/even PCM bounds and disabled processed-audio budget")
+		}
+		fc.Profile = hex.EncodeToString(digest)
+		cfg.Failover = &fc
+	} else {
+		invalid := false
+		fs.Visit(func(f *flag.Flag) {
+			if f.Name == "worker-capacity" || strings.HasPrefix(f.Name, "replay-") {
+				invalid = true
+			}
+		})
+		if invalid {
+			return gatewayConfig{}, fmt.Errorf("replay flags require enable-worker-failover")
+		}
+		cfg.WorkerCapacity = 0 // Preserve legacy configuration values when replay is off.
+	}
 	cfg.WorkerAddrs = addrs
 	if enableV2 {
 		cfg.Gateway.V2 = &gateway.V2Config{}

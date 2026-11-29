@@ -165,6 +165,9 @@ func (g *Gateway) startV2(entryCtx context.Context, candidate *connectionCandida
 // RPC 继承 g.ctx；返回前解除入口取消转发，并等待已开始的回调。
 // 失败先取消 RPC 再归还 Lease；成功将两者交给调用者。
 func (g *Gateway) prepareV2Worker(entryCtx context.Context) (prepared *sessionWorker, err error) {
+	if g.failover != nil {
+		return g.prepareFailoverWorker(entryCtx)
+	}
 	if cause := context.Cause(entryCtx); cause != nil {
 		return nil, cause
 	}

@@ -63,6 +63,9 @@ func (w *Worker) recognizeSegmented(stream asrv1.ASRService_StreamingRecognizeSe
 		if req == nil {
 			return status.Error(codes.InvalidArgument, "nil audio request")
 		}
+		if req.Start != nil || req.Fence != nil {
+			return status.Error(codes.FailedPrecondition, "replay controls require replay mode")
+		}
 		data := req.GetData()
 		if len(data) == 0 {
 			continue

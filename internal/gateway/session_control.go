@@ -675,6 +675,11 @@ func (s *resumableSession) runCoordinator(
 					return err
 				}
 
+				if worker.failover != nil {
+					if err := worker.failover.commit(event.segmentID, event.revision); err != nil {
+						return err
+					}
+				}
 				// 正在等待“下一条结果”的写任务需要重新查询。
 				worker.notifyOutputChange()
 

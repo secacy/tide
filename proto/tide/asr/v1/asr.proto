@@ -11,6 +11,9 @@ service ASRService {
 
 message StreamingRecognizeRequest {
   bytes data = 1;
+  // Opt-in replay mode. Exactly one of data/start/fence may be present.
+  ReplayStart start = 2;
+  ReplayFence fence = 3;
 }
 
 // AudioProgress 表示本次识别流的累计音频处理进度。
@@ -25,7 +28,8 @@ message AudioProgress {
 // ResultInputAnchor freezes the submitted input prefix for one emitted result.
 // It is neither a processing acknowledgement nor an exact text/audio alignment.
 message ResultInputAnchor {
-  // Original PCM byte endpoint since this RPC began, across all segments.
+  // Original PCM byte endpoint across segments: RPC-relative in legacy mode,
+  // logical-session-relative after ReplayStart.
   // Count only successful Accept calls. Model padding is excluded.
   uint64 end_offset = 1;
 
@@ -49,10 +53,35 @@ message StreamingRecognizeResponse {
   // 不存在时，按原有识别结果解析。
   AudioProgress progress = 4;
 
-  // Optional diagnostic correlation, attached only to recognition results.
-  // Absent means unsupported or disabled; do not infer it from arrival order.
+  // Diagnostic correlation in legacy mode; mandatory replay-result input prefix.
+  // Never a processing ACK. Do not infer a missing anchor from arrival order.
   ResultInputAnchor input_anchor = 5;
+  // Replay-mode result identity, starts at 1 independently in every segment.
+  uint64 revision = 6;
+  // Control responses contain no recognition/progress fields.
+  ReplayReady ready = 7;
+  ReplayFence fence_ack = 8;
 }
 
 
 
+
+// ReplayStart must be the first request. base_offset is a segment boundary.
+message ReplayStart {
+  string profile = 1;
+  uint64 base_offset = 2;
+  uint64 segment_bytes = 3;
+}
+// An ordered execution fence, not a processed-audio or reclamation ACK.
+message ReplayFence {
+  uint64 id = 1;
+  uint64 end_offset = 2;
+}
+// Emitted only after actual stream admission and creation.
+message ReplayReady {
+  string profile = 1;
+  uint64 base_offset = 2;
+  uint64 segment_bytes = 3;
+  uint64 max_audio_bytes = 4;
+  uint64 max_chunk_bytes = 5;
+}

@@ -212,3 +212,16 @@ TIDE_RUN_TAIL_TIMEOUT_EXPERIMENT=1 go test ./internal/gateway \
 当前 `TestGatewaySelectorNilContract/nil_interface` 覆盖原 `TestGatewayNilWorkerPool` 的 nil 构造行为；旧测试名已合并。加权 start 前场景的 `disconnect`、`service_shutdown` 统一命名为 `disconnect_before_start`、`shutdown_before_start`，行为和策略断言保留。
 
 文件归类尚未构成完整的实验编译隔离，一些专用观测夹具仍由多个场景共享。后续若需要 build tags，应先检查这些依赖。历史实验源码哈希按当时版本解释，重构不改写原始归档。
+
+## Worker 故障迁移闭环（可控后端）
+
+默认不加载真实模型。新覆盖包含Start/Ready/revision/Fence线协议、原生owner屏障、历史与全局预算、attempt迟到事件、段边界/末段EOF丢失、目标忙/不可用/次数耗尽，以及真实WebSocket/TCP链路中的会话序列与重连/取消交叉。
+
+```sh
+go test -race ./internal/gateway ./internal/realasr ./internal/workerpool ./proto/tide/asr/v1 \
+  -run 'TestFailover|TestReplay|TestExecutorFence' -count=1 -timeout=60s
+go test -race ./cmd/gateway -count=1 -timeout=120s
+go -C workers/sherpa test -race ./... -count=1 -timeout=120s
+```
+
+使用项目既有可写Go缓存；需要本机loopback监听。RPC失败由替身/服务端确定性注入，不是SIGKILL/STOP结果；旧事件测试特意让取消后的替身返回错误结果，不依赖真实gRPC一定会投递迟到包。真实模型前置的16组重建证据和本单元的协议测试承担不同证明，后续还需真实新协议、执行确认误判及进程故障量化。见[实施记录](worklog/2026-11-29-worker-failover-implementation.md)。

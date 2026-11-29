@@ -114,3 +114,5 @@ final只允许每逻辑段提交一次；一般提交后从下一段恢复；收
 ## 确认与实施进度
 
 同日开发者确认开始实施。第一单元[段起点重建契约验证](2026-11-29-segment-replay-contract-design.md)已完成：两独立真实Worker交换角色，8类场景共16组逐条快照与final比较通过，包含原切块跨段裁剪及目标已有健康流；52份RPC原值及完整归档保存。该前置结果允许进入第二单元，不代表协议、迁移协调者或SIGKILL/STOP恢复已经实现；结果边界见[报告](../experiments/results/segment-replay-contract-2026-11-29/README.md)。本文件原评审正文保留当时待确认状态。
+
+第二单元[可控迁移闭环](2026-11-29-worker-failover-implementation.md)同日完成：保留原逻辑协调者，以actor明确接管可替换attempt；音频预留/接纳与结果保存确认是两处事务交接。Start/Ready、revision、全局坐标、owner Fence、预算/目标选择、旧attempt隔离及CLI显式启用接通；真实WS/TCP可控错误、迁移中客户端重连/取消及根/Sherpa race/vet已验收。真实进程故障与恢复指标仍待第三单元，不将可控替身故障写成SIGKILL/STOP实测。

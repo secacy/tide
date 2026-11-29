@@ -83,8 +83,12 @@ func run(ctx context.Context, cfg gatewayConfig) error {
 		return fmt.Errorf("create worker selector: %w", err)
 	}
 
+	strategy := cfg.WorkerStrategy
+	if cfg.Failover != nil {
+		strategy = "healthy_max_free"
+	}
 	slog.Info("gateway backend configuration",
-		"strategy", cfg.WorkerStrategy,
+		"strategy", strategy,
 		"workers", cfg.WorkerAddrs,
 		"weights", cfg.WorkerWeights,
 	)
@@ -96,7 +100,20 @@ func run(ctx context.Context, cfg gatewayConfig) error {
 		metricsRegistry = telemetry.NewRegistry()
 		cfg.Gateway.Metrics = gateway.NewMetrics(metricsRegistry)
 	}
-	wsGateway, err := gateway.New(sessionCtx, pool, cfg.Gateway)
+	var wsGateway *gateway.Gateway
+	if cfg.Failover != nil {
+		capacities := make([]workerpool.WorkerCapacity, len(workers))
+		for i, w := range workers {
+			capacities[i] = workerpool.WorkerCapacity{Worker: w, Limit: cfg.WorkerCapacity}
+		}
+		var fp *workerpool.FailoverPool
+		fp, err = workerpool.NewFailoverPool(capacities)
+		if err == nil {
+			wsGateway, err = gateway.NewWithFailover(sessionCtx, fp, cfg.Gateway, *cfg.Failover)
+		}
+	} else {
+		wsGateway, err = gateway.New(sessionCtx, pool, cfg.Gateway)
+	}
 	if err != nil {
 		return fmt.Errorf("create gateway: %w", err)
 	}
