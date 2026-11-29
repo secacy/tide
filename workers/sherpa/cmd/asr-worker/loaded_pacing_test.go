@@ -1,0 +1,243 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime/trace"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"github.com/secacy/tide-artisan/internal/streamtrace"
+	"github.com/secacy/tide-artisan/internal/telemetry"
+)
+
+// All recorders use bounded primitive events; no synchronous file I/O in the
+// client read/write observer. State and resource records have separate budgets.
+type loadedPacing struct {
+	epoch            time.Time
+	out              string
+	mu               sync.Mutex
+	cases            map[string]*pacingRecorder
+	resource, status *pacingRecorder
+	flight           *pacingFlight
+}
+
+func newLoadedPacing(t *testing.T, out string, epoch time.Time) *loadedPacing {
+	t.Helper()
+	for _, dir := range []string{"timeline"} {
+		if e := os.Mkdir(filepath.Join(out, dir), 0700); e != nil {
+			t.Fatal(e)
+		}
+	}
+	f := trace.NewFlightRecorder(trace.FlightRecorderConfig{MinAge: 5 * time.Second, MaxBytes: 16 << 20})
+	if err := f.Start(); err != nil {
+		t.Fatal(err)
+	}
+	return &loadedPacing{epoch: epoch, out: out, cases: map[string]*pacingRecorder{}, resource: &pacingRecorder{epoch: epoch}, status: &pacingRecorder{epoch: epoch}, flight: &pacingFlight{recorder: f, out: out, epoch: epoch}}
+}
+func (d *loadedPacing) resourceContext(ctx context.Context) context.Context {
+	return streamtrace.WithObserver(ctx, func(e streamtrace.Event) {
+		rec := d.resource
+		if e.Kind == "sampler.status" {
+			rec = d.status
+		}
+		rec.observe(e)
+		if trace.IsEnabled() {
+			trace.Logf(ctx, "pacing.sampler", "kind=%s start_ns=%d end_ns=%d", e.Kind, rec.ns(e.StartedAt), rec.ns(e.At))
+		}
+	})
+}
+func (d *loadedPacing) caseContext(ctx context.Context, id string) (context.Context, *pacingRecorder) {
+	rec := &pacingRecorder{epoch: d.epoch, records: make([]pacingRecord, 0, 8192)}
+	d.mu.Lock()
+	d.cases[id] = rec
+	d.mu.Unlock()
+	trace.Logf(ctx, "pacing.anchor", "case=%s elapsed_ns=%d", id, time.Since(d.epoch).Nanoseconds())
+	return streamtrace.WithObserver(ctx, func(e streamtrace.Event) {
+		rec.observe(e)
+		d.flight.trigger(id, e, rec)
+		if trace.IsEnabled() && e.Kind == "client.audio_write" {
+			trace.Logf(ctx, "pacing.write", "case=%s offset=%d start_ns=%d end_ns=%d", id, e.Offset, rec.ns(e.StartedAt), rec.ns(e.At))
+		}
+	}), rec
+}
+func (d *loadedPacing) save() error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	for id, r := range d.cases {
+		if e := r.save(filepath.Join(d.out, "timeline", id+".json")); e != nil {
+			return e
+		}
+	}
+	if e := d.resource.save(filepath.Join(d.out, "client-resource-timeline.json")); e != nil {
+		return e
+	}
+	return d.status.save(filepath.Join(d.out, "client-status-timeline.json"))
+}
+func (d *loadedPacing) close(t *testing.T) { d.flight.tasks.Wait(); d.flight.recorder.Stop() }
+
+type loadedResourceConfig struct {
+	Targets map[string]string `json:"targets"`
+	PIDs    []int             `json:"pids"`
+}
+
+func TestLoadedResourceCollectorChild(t *testing.T) {
+	out := os.Getenv("TIDE_LOADED_RESOURCE_CHILD")
+	if out == "" {
+		t.Skip("explicit external resource collector")
+	}
+	var cfg loadedResourceConfig
+	raw, e := os.ReadFile(filepath.Join(out, "collector-config.json"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = json.Unmarshal(raw, &cfg); e != nil {
+		t.Fatal(e)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	go func() { _, _ = io.Copy(io.Discard, os.Stdin); cancel() }()
+	server := httptest.NewServer(promhttp.HandlerFor(telemetry.NewRegistry(), promhttp.HandlerOpts{}))
+	defer server.Close()
+	cfg.Targets["collector"] = server.URL
+	epoch := time.Now()
+	rec := &pacingRecorder{epoch: epoch}
+	ctx = streamtrace.WithObserver(ctx, func(e streamtrace.Event) { rec.observe(e) })
+	writeGatewayJSON(t, filepath.Join(out, "collector-ready.json"), map[string]any{"pid": os.Getpid(), "epoch": epoch, "url": server.URL, "mode": "external"})
+	var mu sync.Mutex
+	faulted := false
+	e = sampleLoaded(ctx, out, epoch, cfg.Targets, &mu, &faulted, cfg.PIDs, cancel)
+	if err := rec.save(filepath.Join(out, "collector-resource-timeline.json")); err != nil {
+		t.Error(err)
+	}
+	writeGatewayJSON(t, filepath.Join(out, "collector-completion.json"), map[string]any{"error": fmt.Sprint(e), "pid": os.Getpid()})
+	if e != nil {
+		t.Error(e)
+	}
+}
+func startLoadedResourceProcess(t *testing.T, ctx context.Context, out string, targets map[string]string, pids []int) func() error {
+	t.Helper()
+	writeGatewayJSON(t, filepath.Join(out, "collector-config.json"), loadedResourceConfig{targets, pids})
+	bin, e := os.Executable()
+	if e != nil {
+		t.Fatal(e)
+	}
+	cmd := exec.CommandContext(ctx, bin, "-test.run=^TestLoadedResourceCollectorChild$", "-test.v", "-test.timeout=8m")
+	cmd.Env = append(os.Environ(), "TIDE_LOADED_RESOURCE_CHILD="+out)
+	pipe, e := cmd.StdinPipe()
+	if e != nil {
+		t.Fatal(e)
+	}
+	log, e := os.Create(filepath.Join(out, "collector-process.log"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	cmd.Stdout = log
+	cmd.Stderr = log
+	if e = cmd.Start(); e != nil {
+		pipe.Close()
+		log.Close()
+		t.Fatal(e)
+	}
+	waited := make(chan error, 1)
+	go func() { waited <- cmd.Wait() }()
+	var once sync.Once
+	var result error
+	stop := func() error {
+		once.Do(func() {
+			_ = pipe.Close()
+			select {
+			case result = <-waited:
+			case <-time.After(5 * time.Second):
+				_ = cmd.Process.Kill()
+				result = <-waited
+				if result == nil {
+					result = fmt.Errorf("collector stop timeout")
+				}
+			}
+			_ = log.Close()
+		})
+		return result
+	}
+	t.Cleanup(func() {
+		if err := stop(); err != nil {
+			t.Error(err)
+		}
+	})
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		raw, e := os.ReadFile(filepath.Join(out, "collector-ready.json"))
+		var v struct {
+			PID int `json:"pid"`
+		}
+		if e == nil && json.Unmarshal(raw, &v) == nil && v.PID == cmd.Process.Pid && v.PID != os.Getpid() {
+			return stop
+		}
+		if time.Now().After(deadline) {
+			_ = stop()
+			t.Fatal("collector did not publish its distinct identity")
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+// Exercises the external collector's ready/EOF/join contract without models.
+func TestLoadedExternalCollectorLifecycle(t *testing.T) {
+	out := t.TempDir()
+	server := httptest.NewServer(promhttp.HandlerFor(telemetry.NewRegistry(), promhttp.HandlerOpts{}))
+	defer server.Close()
+	targets := map[string]string{"driver": server.URL, "gateway": server.URL, "worker-00": server.URL}
+	stop := startLoadedResourceProcess(t, t.Context(), out, targets, []int{os.Getpid()})
+	if err := stop(); err != nil {
+		t.Fatal(err)
+	}
+	if err := stop(); err != nil {
+		t.Fatal(err)
+	}
+	var ready struct {
+		PID int `json:"pid"`
+	}
+	raw, e := os.ReadFile(filepath.Join(out, "collector-ready.json"))
+	if e != nil || json.Unmarshal(raw, &ready) != nil || ready.PID == os.Getpid() {
+		t.Fatal("collector did not use an independent process")
+	}
+	raw, e = os.ReadFile(filepath.Join(out, "collector-resource-timeline.json"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	var rec struct {
+		Dropped int            `json:"dropped"`
+		Records []pacingRecord `json:"records"`
+	}
+	if json.Unmarshal(raw, &rec) != nil || rec.Dropped != 0 || len(rec.Records) == 0 {
+		t.Fatal("collector did not finish its records")
+	}
+}
+
+func TestLoadedPacingCapturesReadAndSamplerWithoutMixingBudgets(t *testing.T) {
+	out := t.TempDir()
+	epoch := time.Now()
+	d := newLoadedPacing(t, out, epoch)
+	defer d.close(t)
+	ctx, rec := d.caseContext(t.Context(), "case")
+	at := time.Now()
+	streamtrace.Emit(ctx, streamtrace.Event{Kind: "client.source_chunk", Offset: 0, Bytes: 3200, PlannedAt: at})
+	streamtrace.Emit(ctx, streamtrace.Event{Kind: "client.audio_write", Offset: 0, Bytes: 3200, StartedAt: at})
+	resourceCtx := d.resourceContext(t.Context())
+	streamtrace.Emit(resourceCtx, streamtrace.Event{Kind: "sampler.ps", StartedAt: at})
+	streamtrace.Emit(resourceCtx, streamtrace.Event{Kind: "sampler.status", StartedAt: at})
+	if len(rec.records) != 2 || len(d.resource.records) != 1 || len(d.status.records) != 1 {
+		t.Fatal("mixed recorder ownership/budgets")
+	}
+	if err := d.save(); err != nil {
+		t.Fatal(err)
+	}
+}

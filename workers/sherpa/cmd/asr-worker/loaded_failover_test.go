@@ -25,6 +25,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/secacy/tide-artisan/internal/gateway"
+	"github.com/secacy/tide-artisan/internal/streamtrace"
 	"github.com/secacy/tide-artisan/internal/telemetry"
 	"github.com/secacy/tide-artisan/internal/workerpool"
 	"github.com/secacy/tide-artisan/internal/wsclient"
@@ -34,11 +35,13 @@ import (
 )
 
 type loadedPlan struct {
-	Name    string `json:"name"`
-	Workers int    `json:"workers"`
-	Enabled bool   `json:"enabled"`
-	Window  string `json:"window"`
-	Fault   string `json:"fault"`
+	Name         string `json:"name"`
+	Workers      int    `json:"workers"`
+	Enabled      bool   `json:"enabled"`
+	Window       string `json:"window"`
+	Fault        string `json:"fault"`
+	Diagnostic   bool   `json:"diagnostic,omitempty"`
+	ResourceMode string `json:"resource_mode,omitempty"`
 }
 type loadedGateConfig struct {
 	Addresses []string   `json:"addresses"`
@@ -468,6 +471,7 @@ func sampleLoaded(ctx context.Context, out string, epoch time.Time, targets map[
 					continue
 				}
 			}
+			opStart := streamtrace.Now(ctx)
 			r, err := client.Get(targets[name])
 			if err == nil {
 				data, re := io.ReadAll(io.LimitReader(r.Body, (4<<20)+1))
@@ -493,9 +497,12 @@ func sampleLoaded(ctx context.Context, out string, epoch time.Time, targets map[
 			if err != nil {
 				s.Error = err.Error()
 			}
+			streamtrace.Emit(ctx, streamtrace.Event{Kind: "sampler.http." + name, StartedAt: opStart, Failed: err != nil})
 			row.Scrapes = append(row.Scrapes, s)
 		}
+		psStart := streamtrace.Now(ctx)
 		rssRows, rssErr := loadedOSRSS(pids)
+		streamtrace.Emit(ctx, streamtrace.Event{Kind: "sampler.ps", StartedAt: psStart, Failed: rssErr != nil})
 		row.OSWorkerRSS = rssRows
 		rss = 0
 		for i, v := range rssRows {
@@ -524,12 +531,14 @@ func sampleLoaded(ctx context.Context, out string, epoch time.Time, targets map[
 		}
 		if seq%20 == 0 {
 			var total int64
+			walkStart := streamtrace.Now(ctx)
 			_ = filepath.Walk(out, func(_ string, info os.FileInfo, err error) error {
 				if err == nil && !info.IsDir() {
 					total += info.Size()
 				}
 				return err
 			})
+			streamtrace.Emit(ctx, streamtrace.Event{Kind: "sampler.walk", StartedAt: walkStart})
 			if total > 8<<30 {
 				abort()
 				return fmt.Errorf("output guard")
@@ -657,6 +666,12 @@ func TestRealLoadedFailover(t *testing.T) {
 	epoch := time.Now()
 	ctx, cancel := context.WithTimeout(t.Context(), 7*time.Minute)
 	defer cancel()
+	var diagnostic *loadedPacing
+	if plan.Diagnostic {
+		diagnostic = newLoadedPacing(t, out, epoch)
+		defer diagnostic.close(t)
+		ctx = diagnostic.resourceContext(ctx)
+	}
 	var sourceMu sync.Mutex
 	faulted := false
 	var signalsMu sync.Mutex
@@ -693,6 +708,9 @@ func TestRealLoadedFailover(t *testing.T) {
 			row := loadedState{BeginNS: time.Since(epoch).Nanoseconds()}
 			var err error
 			row.State, err = loadedControl(ready.URL, "status")
+			if diagnostic != nil {
+				streamtrace.Emit(ctx, streamtrace.Event{Kind: "sampler.status", StartedAt: epoch.Add(time.Duration(row.BeginNS)), Failed: err != nil})
+			}
 			row.EndNS = time.Since(epoch).Nanoseconds()
 			if err != nil {
 				row.Error = err.Error()
@@ -726,17 +744,25 @@ func TestRealLoadedFailover(t *testing.T) {
 	for i, u := range urls {
 		targets[fmt.Sprintf("worker-%02d", i)] = u
 	}
-	sampleCtx, stopSamples := context.WithCancel(ctx)
-	sampleDone := make(chan error, 1)
-	go func() {
-		sampleDone <- sampleLoaded(sampleCtx, out, epoch, targets, &sourceMu, &faulted, func() []int {
-			var ids []int
-			for _, p := range workers {
-				ids = append(ids, p.cmd.Process.Pid)
-			}
-			return ids
-		}(), cancel)
-	}()
+
+	var ids []int
+	for _, p := range workers {
+		ids = append(ids, p.cmd.Process.Pid)
+	}
+	var finishSampling func() error
+	if plan.Diagnostic && plan.ResourceMode == "external" {
+		finishSampling = startLoadedResourceProcess(t, ctx, out, targets, ids)
+	} else {
+		if plan.Diagnostic {
+			targets["collector"] = driver.URL
+			writeGatewayJSON(t, filepath.Join(out, "collector-ready.json"), map[string]any{"pid": os.Getpid(), "epoch": epoch, "url": driver.URL, "mode": "inline"})
+		}
+		sampleCtx, stopSamples := context.WithCancel(ctx)
+		sampleDone := make(chan error, 1)
+		go func() { sampleDone <- sampleLoaded(sampleCtx, out, epoch, targets, &sourceMu, &faulted, ids, cancel) }()
+		finishSampling = func() error { stopSamples(); return <-sampleDone }
+	}
+
 	trigger := make(chan struct{}, 1)
 	inject := func() {
 		if !injected.CompareAndSwap(false, true) {
@@ -844,7 +870,17 @@ func TestRealLoadedFailover(t *testing.T) {
 					return
 				}
 				source := &soakSource{loadReadSource: loadReadSource{reader: bytes.NewReader(loadedPCM(base, i, r.Seconds))}}
-				r.Result, err = c.Run(ctx, source)
+				runCtx := ctx
+				var actualSource io.ReadCloser = source
+				if diagnostic != nil {
+					var rec *pacingRecorder
+					runCtx, rec = diagnostic.caseContext(ctx, r.ID)
+					actualSource = &pacingSource{soakSource: soakSource{loadReadSource: source.loadReadSource}, recorder: rec, ctx: runCtx, caseID: r.ID}
+				}
+				r.Result, err = c.Run(runCtx, actualSource)
+				if ps, ok := actualSource.(*pacingSource); ok {
+					source = &ps.soakSource
+				}
 				if err != nil {
 					r.Error = err.Error()
 				}
@@ -882,7 +918,7 @@ func TestRealLoadedFailover(t *testing.T) {
 		phases = append(phases, ph)
 		if !ph.QuickGate {
 			stopReason = "normal-long quick gate"
-		} else if plan.Workers == 6 {
+		} else if plan.Workers == 6 && !plan.Diagnostic {
 			ph = runWave("normal-mixed", 0, true)
 			phases = append(phases, ph)
 			if !ph.QuickGate {
@@ -895,15 +931,19 @@ func TestRealLoadedFailover(t *testing.T) {
 	if plan.Fault != "" && !plan.Enabled {
 		_, _ = loadedControl(ready.URL, "quarantine")
 	}
-	if stopReason == "" && ctx.Err() == nil {
+	if stopReason == "" && ctx.Err() == nil && !plan.Diagnostic {
 		phases = append(phases, runWave("probe", 20, false))
 	}
 	stopMonitor()
 	<-monitorDone
 	stopStates()
 	<-stateDone
-	stopSamples()
-	samplingErr := <-sampleDone
+	samplingErr := finishSampling()
+	if diagnostic != nil {
+		if err := diagnostic.save(); err != nil {
+			t.Error(err)
+		}
+	}
 	writeGatewayJSON(t, filepath.Join(out, "phases.json"), phases)
 	writeGatewayJSON(t, filepath.Join(out, "states.json"), states)
 	writeGatewayJSON(t, filepath.Join(out, "signals.json"), signals)

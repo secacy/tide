@@ -259,3 +259,18 @@ RPC按原音频指纹关联case/阶段/尝试，采集全部进程；65536事件
 遇到第一项正常、质量、完整性或健康流SLO失败则保留并停止，不自动降低负载或重试。离线验证：`python3 offline-tools/loaded_failover.py --output /path/to/collection --verify`（没有最终离线工具版本时使用`tools/`）。核对源码/工具/输入/manifest并从所有原值重算，可失败且与原失败一致；验证通过不代表实验门槛通过。
 
 首轮仅运行6Worker正常120秒波：完整性/结果SLO通过，但3场首次音频写入最大排期落后约66ms，超过50ms，按规则未继续混合波/探针、5台或故障。具体状态和可用证据见[首轮报告](../../docs/experiments/results/loaded-worker-failover-2026-11-29/README.md)。该档未形成合格容量点或新的真实故障恢复数据，逐块排期诊断仍有观测缺口。
+
+## 带负载客户端排期与资源采集隔离
+
+```sh
+python3 experiments/asrload/loaded_pacing.py --model-dir /path/to/pinned/model \
+  --trace-tool /path/to/matching/go-trace --output /tmp/tide-loaded-pacing-new
+```
+
+复用已核验的10份独立参考和原6Worker/10路120秒负载，重新冻结Go/工具，固定inline、external、external、inline四档。仅移动资源HTTP/OS RSS/落盘采集任务；状态轮询两组均留在客户端，并分别记录。inline采集器PID等于driver，external必须是独立PID；资源alias不得重复累加CPU/RSS。旧失败保留，不自动继续故障计划。
+
+逐块保存计划、Read和Write，重算最大落后须等于客户端原值；每场8192事件，状态与资源各独立8192事件。两组同开flight recorder，只捕获每进程首次>50ms快照（16MiB硬限），不因未复现增加档位。快照落盘本身可能影响之后的事件，因此首次触发及后续计数区分解读。
+
+`--verify --output /path/to/collection --trace-tool /path/to/matching/go-trace` 可从原始轨迹重新解析runtime并复算；不提供trace工具时只核验已保存的runtime-analysis及全部摘要，不能称重新解析原始trace。跨进程资源操作不直接与客户端monotonic epoch相减；同进程操作交叠也不独立证明根因。[预登记](../../docs/worklog/2026-11-29-loaded-client-pacing-design.md)。
+
+本轮四档已完成：最大发送落后14.62/40.61/18.81/21.57ms，48,000块逐块关联有效，未复现旧66ms；根因未定，未因无复现追加档位，原失败保持。完整条件、区间分解与复算见[诊断报告](../../docs/experiments/results/loaded-client-pacing-2026-11-29/README.md)。独立采集当前只覆盖无故障诊断，不直接用于真实STOP/KILL。

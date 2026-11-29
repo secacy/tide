@@ -237,3 +237,9 @@ go -C workers/sherpa test -race ./... -count=1 -timeout=120s
 根模块新增 `failover_loaded_test.go` 验证共享来源上两场同时迁移到两个剩余名额、目标健康流保持原RPC，以及尚未确认保存的final不能推进检查点。`failover_end_resume_test.go` 通过真实WebSocket验证Ready阻塞期间end接纳后换generation仍保留终点，较早收尾期限可以终止阻塞迁移并清理。
 
 Sherpa默认测试覆盖输入绑定/来源双场布局、RPC事件与字节预算及自建暂停进程的OS RSS。`loaded_failover_test.go` / `loaded_failover_proxy_test.go` 的模型参考、Gateway子进程和正式实验入口均须显式环境变量启用，默认跳过。工具判据/故障分母/健康窗口反例见 `experiments/asrload/test_loaded_failover.py`；执行与离线验证命令见[说明](../experiments/asrload/README.md#带余量的双会话-worker-故障迁移)。首轮按预检失败规则停止，不能将未执行的真实注入当作测试通过。
+
+### 带负载客户端排期诊断
+
+`loaded_pacing_test.go` 复用pacingRecorder/pacingSource及flight recorder，默认诊断关闭。测试验证独立资源采集子进程的ready、stdin EOF停止、幂等join，以及客户端/状态/资源记录不混用预算；`test_loaded_pacing.py` 覆盖读取延迟分解、采集区间交叠与缺块/溢出反例。
+
+显式诊断入口为 `experiments/asrload/loaded_pacing.py`：固定inline/external/external/inline四档，资源采集可分进程，Gateway始终分进程；只跑10场120秒正常波，不运行Worker故障。>50ms是要捕获的观察而非追加重测理由；仍报告原门槛，完整性/记录失效会停止。runtime解读须核对触发块、同进程anchor和匹配Go trace工具，交叠本身不是因果证明。

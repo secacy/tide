@@ -44,6 +44,7 @@ def distribution(s):
 
 def resource_summary(path,plan,signal):
     raw=lines(path/'resources/samples.jsonl');reasons=[];points=[];expected={'driver','gateway'}|{f'worker-{i:02d}' for i in range(plan['workers'])}
+    if plan.get('diagnostic'):expected.add('collector')
     for r in raw:
         scrapes=r['scrapes'];point={}
         if {s['target'] for s in scrapes}!=expected or len(scrapes)!=len(expected):reasons.append('resource_targets')

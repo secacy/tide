@@ -1,0 +1,111 @@
+{
+  "points": [
+    {
+      "name": "1-inline",
+      "mode": "inline",
+      "driver_pid": 99841,
+      "collector_pid": 99841,
+      "diagnostic_valid": true,
+      "wave_numeric_gates_passed": true,
+      "recorded_chunks": 12000,
+      "late_chunks": 0,
+      "max_write_lag_ms": 14.621166,
+      "worst_case": "normal-long-07",
+      "worst_offset": 48000,
+      "before_read_ms": 14.597416,
+      "read_ms": 0.001,
+      "read_to_write_start_ms": 0.02275,
+      "write_call_ms": 0.030459,
+      "partial_seconds": {
+        "count": 1488,
+        "p50": 0.013463708,
+        "p95": 0.0239705,
+        "p99": 0.028931875,
+        "max": 0.052080417
+      },
+      "worst_audio_window_p95_seconds": 0.031504958,
+      "runtime_snapshot": false
+    },
+    {
+      "name": "2-external",
+      "mode": "external",
+      "driver_pid": 907,
+      "collector_pid": 991,
+      "diagnostic_valid": true,
+      "wave_numeric_gates_passed": true,
+      "recorded_chunks": 12000,
+      "late_chunks": 0,
+      "max_write_lag_ms": 40.61025,
+      "worst_case": "normal-long-06",
+      "worst_offset": 3552000,
+      "before_read_ms": 40.599,
+      "read_ms": 0.000667,
+      "read_to_write_start_ms": 0.010583,
+      "write_call_ms": 0.35,
+      "partial_seconds": {
+        "count": 1488,
+        "p50": 0.013370333,
+        "p95": 0.024236958,
+        "p99": 0.026979875,
+        "max": 0.097769875
+      },
+      "worst_audio_window_p95_seconds": 0.027467292,
+      "runtime_snapshot": false
+    },
+    {
+      "name": "3-external",
+      "mode": "external",
+      "driver_pid": 1839,
+      "collector_pid": 1860,
+      "diagnostic_valid": true,
+      "wave_numeric_gates_passed": true,
+      "recorded_chunks": 12000,
+      "late_chunks": 0,
+      "max_write_lag_ms": 18.813375,
+      "worst_case": "normal-long-05",
+      "worst_offset": 2326400,
+      "before_read_ms": 16.649708,
+      "read_ms": 0.001,
+      "read_to_write_start_ms": 2.162667,
+      "write_call_ms": 0.013166,
+      "partial_seconds": {
+        "count": 1488,
+        "p50": 0.0136975,
+        "p95": 0.024724417,
+        "p99": 0.031518,
+        "max": 0.060807917
+      },
+      "worst_audio_window_p95_seconds": 0.03455775,
+      "runtime_snapshot": false
+    },
+    {
+      "name": "4-inline",
+      "mode": "inline",
+      "driver_pid": 2603,
+      "collector_pid": 2603,
+      "diagnostic_valid": true,
+      "wave_numeric_gates_passed": true,
+      "recorded_chunks": 12000,
+      "late_chunks": 0,
+      "max_write_lag_ms": 21.569167,
+      "worst_case": "normal-long-03",
+      "worst_offset": 809600,
+      "before_read_ms": 17.120042,
+      "read_ms": 0.002416,
+      "read_to_write_start_ms": 4.446709,
+      "write_call_ms": 0.036583,
+      "partial_seconds": {
+        "count": 1488,
+        "p50": 0.013679583,
+        "p95": 0.024868125,
+        "p99": 0.027622792,
+        "max": 0.090100333
+      },
+      "worst_audio_window_p95_seconds": 0.032412792,
+      "runtime_snapshot": false
+    }
+  ],
+  "old_66ms_failure_reproduced": false,
+  "causal_conclusion": "No causal proof from four finite points. No replacement of the original failed gate.",
+  "old_failure_status": "retained, not repaired or relabeled"
+}
