@@ -44,6 +44,7 @@ type pacingRecorder struct {
 	epoch   time.Time
 	records []pacingRecord
 	dropped int
+	limit   int // Optional explicit capture budget; zero preserves 8192.
 	planNS  int64
 	hasPlan bool
 }
@@ -57,7 +58,11 @@ func (r *pacingRecorder) ns(t time.Time) int64 {
 func (r *pacingRecorder) observe(e streamtrace.Event) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if len(r.records) >= 8192 {
+	limit := r.limit
+	if limit == 0 {
+		limit = 8192
+	}
+	if len(r.records) >= limit {
 		r.dropped++
 		return
 	}
@@ -127,8 +132,9 @@ func (r *pacingRecorder) save(path string) error {
 	data, err := json.Marshal(struct {
 		Epoch   time.Time      `json:"epoch"`
 		Dropped int            `json:"dropped"`
+		Limit   int            `json:"limit,omitempty"`
 		Records []pacingRecord `json:"records"`
-	}{r.epoch, r.dropped, r.records})
+	}{r.epoch, r.dropped, r.limit, r.records})
 	if err != nil {
 		return err
 	}

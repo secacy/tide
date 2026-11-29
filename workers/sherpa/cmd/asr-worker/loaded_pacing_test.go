@@ -31,6 +31,11 @@ type loadedPacing struct {
 }
 
 func newLoadedPacing(t *testing.T, out string, epoch time.Time) *loadedPacing {
+	return newLoadedPacingBudget(t, out, epoch, 8192)
+}
+
+// newLoadedPacingBudget fixes whole-run observer budgets before starting tasks.
+func newLoadedPacingBudget(t *testing.T, out string, epoch time.Time, globalLimit int) *loadedPacing {
 	t.Helper()
 	for _, dir := range []string{"timeline"} {
 		if e := os.Mkdir(filepath.Join(out, dir), 0700); e != nil {
@@ -41,7 +46,7 @@ func newLoadedPacing(t *testing.T, out string, epoch time.Time) *loadedPacing {
 	if err := f.Start(); err != nil {
 		t.Fatal(err)
 	}
-	return &loadedPacing{epoch: epoch, out: out, cases: map[string]*pacingRecorder{}, resource: &pacingRecorder{epoch: epoch}, status: &pacingRecorder{epoch: epoch}, flight: &pacingFlight{recorder: f, out: out, epoch: epoch}}
+	return &loadedPacing{epoch: epoch, out: out, cases: map[string]*pacingRecorder{}, resource: &pacingRecorder{epoch: epoch, limit: globalLimit}, status: &pacingRecorder{epoch: epoch, limit: globalLimit}, flight: &pacingFlight{recorder: f, out: out, epoch: epoch}}
 }
 func (d *loadedPacing) resourceContext(ctx context.Context) context.Context {
 	return streamtrace.WithObserver(ctx, func(e streamtrace.Event) {
@@ -56,6 +61,12 @@ func (d *loadedPacing) resourceContext(ctx context.Context) context.Context {
 	})
 }
 func (d *loadedPacing) caseContext(ctx context.Context, id string) (context.Context, *pacingRecorder) {
+	return d.caseContextWithTrigger(ctx, id, true)
+}
+
+// caseContextWithTrigger keeps expected reconnect/fast writes in the trace,
+// while reserving the single flight snapshot for unexpected realtime lag.
+func (d *loadedPacing) caseContextWithTrigger(ctx context.Context, id string, capture bool) (context.Context, *pacingRecorder) {
 	rec := &pacingRecorder{epoch: d.epoch, records: make([]pacingRecord, 0, 8192)}
 	d.mu.Lock()
 	d.cases[id] = rec
@@ -63,7 +74,9 @@ func (d *loadedPacing) caseContext(ctx context.Context, id string) (context.Cont
 	trace.Logf(ctx, "pacing.anchor", "case=%s elapsed_ns=%d", id, time.Since(d.epoch).Nanoseconds())
 	return streamtrace.WithObserver(ctx, func(e streamtrace.Event) {
 		rec.observe(e)
-		d.flight.trigger(id, e, rec)
+		if capture {
+			d.flight.trigger(id, e, rec)
+		}
 		if trace.IsEnabled() && e.Kind == "client.audio_write" {
 			trace.Logf(ctx, "pacing.write", "case=%s offset=%d start_ns=%d end_ns=%d", id, e.Offset, rec.ns(e.StartedAt), rec.ns(e.At))
 		}
@@ -239,5 +252,28 @@ func TestLoadedPacingCapturesReadAndSamplerWithoutMixingBudgets(t *testing.T) {
 	}
 	if err := d.save(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestLoadedPacingMainlineBudgetAndExpectedReplayCapture(t *testing.T) {
+	d := newLoadedPacingBudget(t, t.TempDir(), time.Now(), 16384)
+	defer d.close(t)
+	if d.resource.limit != 16384 || d.status.limit != 16384 {
+		t.Fatal("mainline budget not fixed before capture")
+	}
+	// Replay/fast writes are recorded but must not consume the healthy-lag flight.
+	ctx, rec := d.caseContextWithTrigger(t.Context(), "intentional-outage", false)
+	at := time.Now().Add(-time.Second)
+	streamtrace.Emit(ctx, streamtrace.Event{Kind: "client.source_chunk", Offset: 0, Bytes: 3200, PlannedAt: at})
+	streamtrace.Emit(ctx, streamtrace.Event{Kind: "client.audio_write", Offset: 0, Bytes: 3200, StartedAt: time.Now()})
+	if len(rec.records) != 2 || d.flight.fired.Load() {
+		t.Fatal("intentional delay consumed the flight snapshot")
+	}
+	bounded := &pacingRecorder{epoch: time.Now(), limit: 2}
+	for range 3 {
+		bounded.observe(streamtrace.Event{Kind: "event"})
+	}
+	if len(bounded.records) != 2 || bounded.dropped != 1 {
+		t.Fatal("explicit record budget not enforced")
 	}
 }

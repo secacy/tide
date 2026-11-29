@@ -16,6 +16,21 @@ class PacingTests(unittest.TestCase):
             r=timeline(p,case,True);self.assertFalse(r['valid']);self.assertIn('missing_event',r['errors']);self.assertIn('event_budget_exhausted',r['errors']);self.assertIn('production_lag_mismatch',r['errors'])
 
 class RuntimeAlignmentTests(unittest.TestCase):
+    def test_parser_uses_current_go_debug_mode_and_propagates_stderr(self):
+        import subprocess
+        from unittest.mock import patch
+        from pacing_runtime import parse_trace
+        with tempfile.TemporaryDirectory() as directory:
+            p=Path(directory)/'parsed'
+            with patch('pacing_runtime.subprocess.run') as run:
+                parse_trace('go-trace','raw.trace',p)
+                self.assertEqual(run.call_args.args[0],['go-trace','-d=parsed','raw.trace'])
+                self.assertTrue(run.call_args.kwargs['check'])
+            failure=subprocess.CalledProcessError(1,['go-trace'],stderr=b'invalid trace')
+            with patch('pacing_runtime.subprocess.run',side_effect=failure),self.assertRaises(subprocess.CalledProcessError) as caught:
+                parse_trace('go-trace','raw.trace',p)
+            self.assertEqual(caught.exception.stderr,b'invalid trace')
+
     def test_same_process_alignment_and_overlap_do_not_erase_read_cost(self):
         from pacing_runtime import inspect
         with tempfile.TemporaryDirectory() as directory:

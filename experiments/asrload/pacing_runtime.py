@@ -15,6 +15,11 @@ READ=re.compile(r'Category="pacing.read" Message="case=([^ ]+) offset=(\d+) star
 GID=re.compile(r' G=(\d+) ')
 STATE=re.compile(r'GoID=(\d+) ([A-Za-z]+)->([A-Za-z]+) Reason="([^"]*)"')
 
+def parse_trace(tool,raw,parsed):
+    """Use the current Go trace parsed-event mode, retaining stderr on failure."""
+    with Path(parsed).open('w') as output:
+        subprocess.run([str(tool),'-d=parsed',str(raw)],stdout=output,stderr=subprocess.PIPE,check=True)
+
 
 def overlap(a,b,c,d):return max(0,min(b,d)-max(a,c))
 

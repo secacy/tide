@@ -25,7 +25,8 @@ def timeline_data(data,case,realtime):
             if key in kinds:errors.append('duplicate_event')
             kinds[key]=e
     chunks=[]
-    for offset in range(0,case['seconds']*32000,3200):
+    expected=case.get('timeline_audio_bytes',case['seconds']*32000)
+    for offset in range(0,expected,3200):
         group=[kinds.get((k,offset)) for k in ('diag.source_read','client.source_chunk','client.audio_write')]
         if any(e is None for e in group):errors.append('missing_event');continue
         if any(e['failed'] or e['bytes']!=3200 for e in group):errors.append('invalid_event')
@@ -34,13 +35,13 @@ def timeline_data(data,case,realtime):
         if chunk['write_lag_ns']!=chunk['before_read_ns']+chunk['read_ns']+chunk['after_read_to_write_ns']:errors.append('sum_mismatch')
         chunks.append(chunk)
     writes=sum(e['kind']=='client.audio_write' for e in events)
-    if writes!=case['seconds']*10:errors.append('write_denominator')
+    if writes!=expected//3200:errors.append('write_denominator')
     worst=max(chunks,key=lambda c:c['write_lag_ns']) if realtime and chunks else None
     observed=max(0,worst['write_lag_ns']) if worst else None;reported=case['client']['Timings']['MaxAudioWriteLag']
     if realtime and (observed is None or abs(observed-reported)>2):errors.append('production_lag_mismatch')
     late=[c for c in chunks if realtime and c['write_lag_ns']>50_000_000]
     neighbors=[c for c in chunks if worst and abs(c['offset']-worst['offset'])<=6400]
-    return {'id':case['id'],'valid':not errors,'errors':sorted(set(errors)),'expected_chunks':case['seconds']*10,
+    return {'id':case['id'],'valid':not errors,'errors':sorted(set(errors)),'expected_chunks':expected//3200,
         'recorded_audio_writes':writes,'dropped':data['dropped'],'max_lag_ns':observed,'reported_max_lag_ns':reported if realtime else None,
         'late_chunks':late,'worst':worst,'neighbors':neighbors,'epoch':data['epoch']}
 

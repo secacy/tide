@@ -243,3 +243,13 @@ Sherpa默认测试覆盖输入绑定/来源双场布局、RPC事件与字节预�
 `loaded_pacing_test.go` 复用pacingRecorder/pacingSource及flight recorder，默认诊断关闭。测试验证独立资源采集子进程的ready、stdin EOF停止、幂等join，以及客户端/状态/资源记录不混用预算；`test_loaded_pacing.py` 覆盖读取延迟分解、采集区间交叠与缺块/溢出反例。
 
 显式诊断入口为 `experiments/asrload/loaded_pacing.py`：固定inline/external/external/inline四档，资源采集可分进程，Gateway始终分进程；只跑10场120秒正常波，不运行Worker故障。>50ms是要捕获的观察而非追加重测理由；仍报告原门槛，完整性/记录失效会停止。runtime解读须核对触发块、同进程anchor和匹配Go trace工具，交叠本身不是因果证明。
+
+### 正式多阶段负载的时序证据
+
+`TestLoadedPacingMainlineBudgetAndExpectedReplayCapture` 验证整档资源/状态16384上限与故意重放不触发健康快照；原默认8192保持。`test_loaded_validation.py` 检查观察开关不裁剪14点计划、失败控制的连续前缀、失败首发不被重放覆盖、健康失败/重复与缺块反例，以及fast probe不套实时排期。
+
+正式入口 `experiments/asrload/loaded_validation.py` 复用原数据参考并重新冻结构建，原停止规则与50ms门槛不变。原66ms失败、ABBA未复现与新正式验证分开归档；任一诊断事件溢出仍为无效证据，不能扩大预算后替换。
+
+续跑测试另覆盖外部中断的部分数据原样保留、已有终态/失败/完整点拒绝、冻结可执行文件变化拒绝。该入口不提供故障点失败后的重测通道；真实进程退出须由操作者先行检查。
+
+`test_pacing.py`核对当前Go trace的`-d=parsed`模式及stderr保留；`test_loaded_validation.py`确保解析失败也不覆盖既有SLO失败，缓存和重新解析判定一致。实际异常快照已从原始数据重解析并对齐五个迟到块，仍保留该档失败。

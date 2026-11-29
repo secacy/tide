@@ -10,7 +10,7 @@ import tarfile
 from run import freeze,save,sha
 from loaded_failover import analyze_case,diagnose_normal,manifest,load
 from pacing_analysis import timeline
-from pacing_runtime import inspect
+from pacing_runtime import inspect,parse_trace
 
 SOURCE='loaded-worker-failover-2026-11-29'
 ORDER=('inline','external','external','inline')
@@ -64,7 +64,7 @@ def analyze_point(root,name,parse_tool=None):
     rt=None;trace=point/'anomaly-runtime.trace';parsed=point/'anomaly-runtime.parsed'
     if trace.exists():
         if parse_tool:
-            with parsed.open('w') as out:subprocess.run([str(parse_tool),'-d=1',str(trace)],stdout=out,stderr=subprocess.PIPE,check=True)
+            parse_trace(parse_tool,trace,parsed)
         if parsed.exists():rt=inspect(parsed,{'cases':timings})
         elif (point/'runtime-analysis.json').exists():rt=load(point/'runtime-analysis.json')
         if rt is None:integrity.append('trace_not_analyzed')
@@ -108,7 +108,7 @@ def main():
     root.mkdir();save(root/'conditions.json',{'order':ORDER,'streams':10,'workers':6,'seconds':120,'trace_limit_per_case':8192,'flight_file_limit_bytes':16<<20,'sampler_period_seconds':.25,'scope':'fixed ABBA resource-collector-location diagnostic, no real fault injections or capacity acceptance'})
     freeze(root,a.model_dir.resolve());tools=root/'tools';tools.mkdir()
     for f in Path(__file__).parent.glob('*.py'):shutil.copy2(f,tools/f.name)
-    copy_references(root);save(root/'trace-tool.json',{'sha256':sha(a.trace_tool),'build_info':subprocess.check_output(['go','version','-m',str(a.trace_tool)],text=True),'parse':'-d=1'})
+    copy_references(root);save(root/'trace-tool.json',{'sha256':sha(a.trace_tool),'build_info':subprocess.check_output(['go','version','-m',str(a.trace_tool)],text=True),'parse':'-d=parsed'})
     rows=[]
     try:
         for i,mode in enumerate(ORDER):

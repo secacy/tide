@@ -35,13 +35,14 @@ import (
 )
 
 type loadedPlan struct {
-	Name         string `json:"name"`
-	Workers      int    `json:"workers"`
-	Enabled      bool   `json:"enabled"`
-	Window       string `json:"window"`
-	Fault        string `json:"fault"`
-	Diagnostic   bool   `json:"diagnostic,omitempty"`
-	ResourceMode string `json:"resource_mode,omitempty"`
+	Name          string `json:"name"`
+	Workers       int    `json:"workers"`
+	Enabled       bool   `json:"enabled"`
+	Window        string `json:"window"`
+	Fault         string `json:"fault"`
+	ObservePacing bool   `json:"observe_pacing,omitempty"` // Records all planned phases; does not select the one-wave diagnostic.
+	Diagnostic    bool   `json:"diagnostic,omitempty"`
+	ResourceMode  string `json:"resource_mode,omitempty"`
 }
 type loadedGateConfig struct {
 	Addresses []string   `json:"addresses"`
@@ -667,8 +668,15 @@ func TestRealLoadedFailover(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 7*time.Minute)
 	defer cancel()
 	var diagnostic *loadedPacing
-	if plan.Diagnostic {
-		diagnostic = newLoadedPacing(t, out, epoch)
+	if plan.ObservePacing && plan.Diagnostic {
+		t.Fatal("observation and diagnostic profiles must be selected explicitly")
+	}
+	if plan.Diagnostic || plan.ObservePacing {
+		limit := 8192
+		if plan.ObservePacing {
+			limit = 16384
+		}
+		diagnostic = newLoadedPacingBudget(t, out, epoch, limit)
 		defer diagnostic.close(t)
 		ctx = diagnostic.resourceContext(ctx)
 	}
@@ -874,7 +882,8 @@ func TestRealLoadedFailover(t *testing.T) {
 				var actualSource io.ReadCloser = source
 				if diagnostic != nil {
 					var rec *pacingRecorder
-					runCtx, rec = diagnostic.caseContext(ctx, r.ID)
+					capture := realtime && !(phase == "formal" && plan.Window == "resume" && i == 0)
+					runCtx, rec = diagnostic.caseContextWithTrigger(ctx, r.ID, capture)
 					actualSource = &pacingSource{soakSource: soakSource{loadReadSource: source.loadReadSource}, recorder: rec, ctx: runCtx, caseID: r.ID}
 				}
 				r.Result, err = c.Run(runCtx, actualSource)

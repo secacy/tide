@@ -274,3 +274,18 @@ python3 experiments/asrload/loaded_pacing.py --model-dir /path/to/pinned/model \
 `--verify --output /path/to/collection --trace-tool /path/to/matching/go-trace` 可从原始轨迹重新解析runtime并复算；不提供trace工具时只核验已保存的runtime-analysis及全部摘要，不能称重新解析原始trace。跨进程资源操作不直接与客户端monotonic epoch相减；同进程操作交叠也不独立证明根因。[预登记](../../docs/worklog/2026-11-29-loaded-client-pacing-design.md)。
 
 本轮四档已完成：最大发送落后14.62/40.61/18.81/21.57ms，48,000块逐块关联有效，未复现旧66ms；根因未定，未因无复现追加档位，原失败保持。完整条件、区间分解与复算见[诊断报告](../../docs/experiments/results/loaded-client-pacing-2026-11-29/README.md)。独立采集当前只覆盖无故障诊断，不直接用于真实STOP/KILL。
+
+## 回迁移主线的正式验证
+
+```sh
+python3 experiments/asrload/loaded_validation.py --model-dir /path/to/pinned/model \
+  --trace-tool /path/to/matching/go-trace --output /tmp/tide-loaded-validation-new
+```
+
+执行原14点完整计划，观察开关不会选择ABBA单波模式：6台120秒/混合/probe、5台120秒/probe通过后才进入原故障窗口。资源采集沿用inline，首次非预期>50ms留flight快照；fast probe和故意断网目标只留完整时序，不占用健康迟到快照。阶段独立case ID、每场8192事件，资源/状态整档各16384事件，测量前固定预算。
+
+重连分析保留每offset首次Write，包括失败尝试；后续重放次数另列。关闭对照的失败目标仅核对已写连续前缀，尾部未发送不冒充丢测量；实际失败和原始事件仍保存。`--verify --output /path/to/collection --trace-tool /path/to/matching/go-trace` 核验冻结身份并从原始trace重解析，或在无工具时只核验已有runtime分析。设计见[回主线方案](../../docs/worklog/2026-11-29-loaded-failover-return-design.md)。每次新目录，首个原门槛失败停止，不重跑替换旧失败。
+
+仅对外部进程中断且尚未产生run.json的下一点，可在确认原夹具进程全部退出后使用同一命令加`--continue-interrupted POINT`。入口核验已通过结果和源码/工具/二进制/模型/音频身份，将部分目录和日志保留在interruptions中，再以新进程重做该未完成点；已有失败、完整点或终态计划均拒绝继续，不能借此反复替换不利结果。续跑工具单独保存于offline-tools，初版工具保留。
+
+正式首轮已按停止规则收口：6/5台完整正常前置通过；八档开启迁移的16场均完整恢复，但end/STOP的发送排期和健康局部延迟越界。12个完整点为11通过/1未通过，resume两档未执行。首次flight快照有效；离线解析统一使用Go1.26的`-d=parsed`，旧参数错误及修订保留。见[结果与搬移复算](../../docs/experiments/results/loaded-failover-validation-2026-11-29/README.md)。
