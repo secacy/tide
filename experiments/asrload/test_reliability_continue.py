@@ -3,9 +3,24 @@ from pathlib import Path
 import tempfile
 import types
 import unittest
-from reliability_continue import pending,fault_only,uncertain
+from reliability_continue import pending,fault_only,uncertain,verify_cleanup_review
+from run import save,sha
 
 class ContinuationTests(unittest.TestCase):
+    def test_exception_review_binds_scene_and_requires_sealed_attempts(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d);stop=dict(error="FileNotFoundError(2, 'No such file or directory')")
+            save(p/'stop.json',stop);save(p/'manifest.json',{})
+            save(p/'attempts.json',[dict(id='a',state='finished')]);save(p/'observations.json',[dict(id='a')])
+            review=p/'review.json'
+            save(review,dict(reason='missing_model_before_next_attempt',source_manifest_sha256=sha(p/'manifest.json'),stop_sha256=sha(p/'stop.json')))
+            verify_cleanup_review(p,stop,review,sha)
+            with self.assertRaisesRegex(ValueError,'cleanup review'):verify_cleanup_review(p,stop,None,sha)
+            save(p/'observations.json',[])
+            with self.assertRaisesRegex(ValueError,'unsealed'):verify_cleanup_review(p,stop,review,sha)
+            save(p/'observations.json',[dict(id='a')]);save(p/'stop.json',dict(error='other'))
+            with self.assertRaisesRegex(ValueError,'bind'):verify_cleanup_review(p,stop,review,sha)
+
     def test_failed_or_uncertain_points_never_reappear_in_pending(self):
         schedule=dict(trials=[dict(id='a'),dict(id='b')]);ledger=[dict(name='a-control',id='a',baseline=True,state='finished',driver_exit=1),dict(name='b-fault',id='b',baseline=False,state='attempting')]
         self.assertEqual(pending(schedule,ledger),{'a-fault','b-control'})

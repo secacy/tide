@@ -220,3 +220,8 @@ smoke-03复用smoke-02冻结构建，10/10完整、1,156次Fence的P95=10.640ms�
 ## Resume窗口独立采集诊断及待续跑
 
 55次封存后的469.837ms慢采样未能由旧数据唯一定位。独立无故障同resume位置诊断295次采样全部有效，最长38.107ms，业务判据通过、原生进程回收，搬移复算通过；[诊断归档](../experiments/results/resource-phase-resume-diagnostic-2026-11-30/README.md)。未复现不等于修复。暂停批次已完整保存至artifacts/worker-failover-reliability/fixed160-paused-2026-11-30，逐manifest核对。续跑仍使用原模型/二进制/160次计划和原门槛，只执行未尝试点；无效stop-resume-020-control不替换，与既有无效kill-end-029-control分别披露。207项工具检查通过，后续若再采集失效仍暂停，不以诊断批次替代正式样本。
+
+
+## 第63组后模型资产缺失交接
+
+第63组已封存（62次节点恢复、44组全服务质量通过），下次启动前原临时模型目录文件缺失，控制器按异常保留现场退出，无新增attempt。四份模型从原锁定上游提交恢复至项目artifacts持久目录，SHA-256全部相同；删除原因未唯一定位。原manifest逐项通过，异常审计绑定stop/manifest及已结束、封存记录；208项工具检查通过。[交接审计](../experiments/results/reliability-model-asset-handoff-2026-11-30/README.md)。后续新目录使用原冻结采集程序、160次计划及原判据，仅续未尝试点，保留两份失效对照与EOF失败。

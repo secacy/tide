@@ -91,18 +91,31 @@ def special_seal(root,trial,record,f):
     (root/'partial-pair-manifest.json').unlink()
 
 
-def prepare(source,root,model):
+def verify_cleanup_review(source,stop,review,sha):
+    """Permit an exceptional handoff only with a hash-bound, sealed scene review."""
+    if review is None:raise ValueError('source exception needs cleanup review')
+    note=load(review)
+    if note.get('reason')!='missing_model_before_next_attempt' or note.get('source_manifest_sha256')!=sha(source/'manifest.json') or note.get('stop_sha256')!=sha(source/'stop.json'):
+        raise ValueError('cleanup review does not bind this exception scene')
+    if stop.get('error')!="FileNotFoundError(2, 'No such file or directory')":raise ValueError('unreviewed exception kind')
+    ledger=load(source/'attempts.json');records=load(source/'observations.json')
+    if any(r['state']!='finished' for r in ledger) or {r['id'] for r in ledger}!={r['id'] for r in records}:
+        raise ValueError('exception scene has unfinished/unsealed attempts')
+
+
+def prepare(source,root,model,cleanup_review=None):
     if root.exists():raise ValueError('continuation destination exists')
     f=frozen(source);f.suite.verify_identity(source,model)
     for n,h in load(source/'manifest.json').items():
         if f.run.sha(source/n)!=h:raise ValueError('source scene changed')
     # A timeout may orphan processes; it requires explicit cleanup review, not auto continuation.
     stop=load(source/'stop.json')
-    if stop.get('error'):raise ValueError('source exception needs cleanup review')
+    if stop.get('error'):verify_cleanup_review(source,stop,cleanup_review,f.run.sha)
     active=subprocess.check_output(['/bin/ps','-axo','command='],text=True)
     if any(str(source/'bin'/n) in line for line in active.splitlines() for n in ('driver','worker')):raise ValueError('source experiment process still exists')
     shutil.copytree(source,root,ignore=shutil.ignore_patterns('__pycache__'))
     history=root/'history'/('resume-'+str(time.time_ns()));history.mkdir(parents=True)
+    if cleanup_review is not None:shutil.copy2(cleanup_review,history/'cleanup-review.json')
     for name in ('stop.json','manifest.json','current.json'):
         if (root/name).exists():shutil.move(root/name,history/('previous-'+name))
     ctl=root/'controller'/('resume-'+str(time.time_ns()));ctl.mkdir(parents=True)
@@ -158,8 +171,8 @@ def execute(root,model):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('command',choices=('prepare','execute'));p.add_argument('--source',type=Path);p.add_argument('--root',type=Path,required=True);p.add_argument('--model-dir',type=Path,required=True)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('command',choices=('prepare','execute'));p.add_argument('--source',type=Path);p.add_argument('--root',type=Path,required=True);p.add_argument('--model-dir',type=Path,required=True);p.add_argument('--cleanup-review',type=Path)
     a=p.parse_args()
-    if a.command=='prepare':prepare(a.source.resolve(),a.root.resolve(),a.model_dir.resolve())
+    if a.command=='prepare':prepare(a.source.resolve(),a.root.resolve(),a.model_dir.resolve(),a.cleanup_review)
     else:execute(a.root.resolve(),a.model_dir.resolve())
 if __name__=='__main__':main()

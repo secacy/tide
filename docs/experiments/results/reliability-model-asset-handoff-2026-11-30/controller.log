@@ -1,0 +1,45 @@
+{"id": "stop-resume-020", "baseline": false, "state": "running_pending_only"}
+{"id": "stop-resume-020", "sealed": 56, "node_success": true, "control_evidence_valid": false}
+{"id": "kill-resume-024", "baseline": false, "state": "running_pending_only"}
+{"id": "kill-resume-024", "baseline": true, "state": "running_pending_only"}
+{"id": "kill-resume-024", "sealed": 57, "node_success": true, "control_evidence_valid": true}
+{"id": "kill-mid-024", "baseline": true, "state": "running_pending_only"}
+{"id": "kill-mid-024", "baseline": false, "state": "running_pending_only"}
+{"id": "kill-mid-024", "sealed": 58, "node_success": true, "control_evidence_valid": true}
+{"id": "stop-resume-022", "baseline": false, "state": "running_pending_only"}
+{"id": "stop-resume-022", "baseline": true, "state": "running_pending_only"}
+{"id": "stop-resume-022", "sealed": 59, "node_success": true, "control_evidence_valid": true}
+{"id": "kill-mid-048", "baseline": true, "state": "running_pending_only"}
+{"id": "kill-mid-048", "baseline": false, "state": "running_pending_only"}
+{"id": "kill-mid-048", "sealed": 60, "node_success": true, "control_evidence_valid": true}
+{"id": "stop-end-031", "baseline": false, "state": "running_pending_only"}
+{"id": "stop-end-031", "baseline": true, "state": "running_pending_only"}
+{"id": "stop-end-031", "sealed": 61, "node_success": true, "control_evidence_valid": true}
+{"id": "stop-mid-043", "baseline": true, "state": "running_pending_only"}
+{"id": "stop-mid-043", "baseline": false, "state": "running_pending_only"}
+{"id": "stop-mid-043", "sealed": 62, "node_success": true, "control_evidence_valid": true}
+{"id": "kill-resume-018", "baseline": false, "state": "running_pending_only"}
+{"id": "kill-resume-018", "baseline": true, "state": "running_pending_only"}
+{"id": "kill-resume-018", "sealed": 63, "node_success": true, "control_evidence_valid": true}
+Traceback (most recent call last):
+  File "/private/tmp/tide-reliability-fixed160-continuation-20261130-02/controller/resume-1796053030420603000/reliability_continue.py", line 165, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/private/tmp/tide-reliability-fixed160-continuation-20261130-02/controller/resume-1796053030420603000/reliability_continue.py", line 164, in main
+    else:execute(a.root.resolve(),a.model_dir.resolve())
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/tide-reliability-fixed160-continuation-20261130-02/controller/resume-1796053030420603000/reliability_continue.py", line 131, in execute
+    f.suite.verify_identity(root,model)
+  File "/private/tmp/tide-reliability-fixed160-continuation-20261130-02/tools/reliability_suite.py", line 35, in verify_identity
+    if {n:sha(model/n) for n in identity['model_sha256']}!=identity['model_sha256']:raise ValueError('model drift')
+          ^^^^^^^^^^^^
+  File "/private/tmp/tide-reliability-fixed160-continuation-20261130-02/tools/run.py", line 17, in sha
+    def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+                                        ^^^^^^^^^^^^^^^^^
+  File "/Users/can/.pyenv/versions/3.12.14/lib/python3.12/pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/can/.pyenv/versions/3.12.14/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/tide-command-chain-assets-20261126/encoder-epoch-99-avg-1.int8.onnx'
