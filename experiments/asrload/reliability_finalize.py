@@ -121,7 +121,8 @@ def recompute(root,review_path,output):
     from reliability_report import summarize
     root=root.resolve();output.mkdir();verification=verify_raw(root)
     review=load_review(review_path);records=load(root/'observations.json') if (root/'observations.json').exists() else []
-    schedule=load(root/'schedule.json');post_rows=[]
+    schedule=load(root/'schedule.json');post_rows=[];actual_injections=[]
+    from reliability_continuation_verify import verify_special,injected
     for index,record in enumerate(records):
         receipt=load(root/'pairs'/(record['id']+'.json'))
         if receipt['record']!=record:raise ValueError('index/observation mismatch')
@@ -131,18 +132,23 @@ def recompute(root,review_path,output):
             moved=Path(directory).resolve();extract(archive,moved)
             for name in ('input.pcm','schedule.json'):shutil.copy2(root/name,moved/name)
             shutil.copytree(root/'references',moved/'references')
-            for name,digest in load(moved/'pair-manifest.json').items():
+            special=receipt.get('verification_mode')
+            member_manifest='partial-pair-manifest.json' if special else 'pair-manifest.json'
+            for name,digest in load(moved/member_manifest).items():
                 if sha(checked_path(moved,name))!=digest:raise ValueError('raw pair member changed')
-            verify_pair(moved,record)
+            if special:verify_special(root,moved,record,receipt,sha)
+            else:verify_pair(moved,record)
             def original(name):
                 p=moved/(record['id']+'-'+name)
-                return {key:load(p/key) for key in ('signals.json','phases.json','gateway/bindings.json','gateway/rpc.json','gateway/evaluation-events.json','run.json','assessment.json')}
+                return {key:load(p/key) for key in ('signals.json','phases.json','gateway/bindings.json','gateway/rpc.json','gateway/evaluation-events.json','run.json','assessment.json') if (p/key).exists()}
             fault,control=original('fault'),original('control')
-            row=dict(id=record['id'],record=record,user_updates=[review(fault,control,v) for v in (0,6)],
-                     detection_reasons=[e.get('reason','unknown') for e in fault['gateway/evaluation-events.json']['events'] or [] if e['kind']=='replay.detected'])
+            actual_injections.append(dict(id=record['id'],fault=record['fault'],window=record['window'],injected=injected(fault.get('signals.json'),record['fault'])))
+            users=[review(fault,control if record.get('control_evidence_valid',True) else None,v) for v in (0,6)] if record['evidence_valid'] else [dict(variant=v,status='measurement_invalid',completed=False) for v in (0,6)]
+            row=dict(id=record['id'],record=record,user_updates=users,
+                     detection_reasons=[e.get('reason','unknown') for e in fault.get('gateway/evaluation-events.json',{}).get('events') or [] if e['kind']=='replay.detected'])
             row['phase_outcomes']={}
             for mode,files in (('fault',fault),('control',control)):
-                for phase in files['assessment.json']['analysis']['phases']:
+                for phase in files.get('assessment.json',{}).get('analysis',{}).get('phases',[]):
                     row['phase_outcomes'][mode+'/'+phase['name']]=dict(total=len(phase['cases']),completed=sum(c['completed'] for c in phase['cases']))
             comparison=record.get('healthy_comparison')
             if comparison:
@@ -160,13 +166,16 @@ def recompute(root,review_path,output):
             post_rows.append(row)
         with (output/'review.jsonl').open('a') as f:f.write(json.dumps(row,ensure_ascii=False,allow_nan=False)+'\n')
         save(output/'progress.json',dict(recomputed=index+1,planned=len(records)))
-    expected=summarize(schedule,records)
-    if expected!=load(root/'summary.json'):raise ValueError('original aggregate does not recompute')
+    stored=load(root/'summary.json');continuation=stored.pop('continuation_disclosure',None)
+    expected=summarize(schedule,records,confidence=continuation is None)
+    if expected!=stored:raise ValueError('original aggregate does not recompute')
+    signal_counts=Counter((r['fault'],r['window']) for r in actual_injections if r['injected'])
+    signals_complete=len(records)==400 and signal_counts=={(f,w):50 for f in ('kill','stop') for w in ('mid','boundary','end','resume')}
     groups={'all':group_summary(post_rows)}
     for fault in ('kill','stop'):
         groups[fault]=group_summary([r for r in post_rows if r['record']['fault']==fault])
         for window in ('mid','boundary','end','resume'):groups[fault+'/'+window]=group_summary([r for r in post_rows if (r['record']['fault'],r['record']['window'])==(fault,window)])
-    result=dict(complete=expected['complete'],nodes=len(records),verification=verification,groups=groups,
+    result=dict(complete=expected['complete'] and signals_complete,actual_injections_complete=signals_complete,actual_injections=actual_injections,control_evidence_missing=[r['id'] for r in records if r.get('control_evidence_valid') is False],nodes=len(records),verification=verification,groups=groups,
                 measurement_summary_sha256=sha(root/'summary.json'),review_source_sha256=sha(review_path))
     save(output/'summary.json',result);save(output/'verification.json',dict(verification,archived_pairs_recomputed=len(records),original_aggregate_recomputed=True,new_model_runs=0))
     return result
@@ -178,7 +187,7 @@ def interval_text(value,digits=3):
 
 
 def render(original,post,soak,stop,raw_path):
-    complete=original['complete'] and post['complete'] and stop.get('formal_complete',False)
+    complete=original['complete'] and post['complete'] and (stop.get('formal_complete',False) or post.get('actual_injections_complete',False))
     all_=original['groups']['all'];long_ok=soak['passed'] and soak['common_ready_to_eof_seconds']>=1800
     lines=['# Worker 故障迁移可靠性与服务质量评估', '',
       '批次：2026-11-30 启动；状态：'+('固定故障计划和离线复算完成。' if complete else '未完成，保留已执行/暂停结果。'),'',
@@ -208,6 +217,7 @@ def render(original,post,soak,stop,raw_path):
     lines+=[f"全部受影响会话的状态：`{json.dumps(u['statuses'],ensure_ascii=False)}`。来源不唯一的更新 {u['origin_ambiguous']} 场，保留区间或右删失。",'',
       f"故障→替代RPC新增有效更新：P50 {interval_text(u['fault_to_restored']['p50'])}s；P95 {interval_text(u['fault_to_restored']['p95'])}s。",'',
       f"故障前最后更新→恢复更新：P50 {interval_text(u['prefault_to_restored']['p50'])}s；P95 {interval_text(u['prefault_to_restored']['p95'])}s。匹配对照相同内容自然跨度P95 {interval_text(u['matched_natural_span']['p95'])}s。",'',
+      f"缺失对照：`{json.dumps(post.get('control_evidence_missing',[]),ensure_ascii=False)}`，不重跑替换；其恢复结果单独保留，匹配健康代价不填造。",'',
       '故障后的在途原Worker结果不自动算恢复。文字不变的final不算新增文字；收尾无新文字、失败无恢复文字、来源歧义分别保留，最终完成等待另计。成功/失败会话分开统计；长静音来自独立无故障组，不伪造静音故障样本。','',
       '## 4. 无故障及静音会不会误迁移','',
       f"连续组通过={long_ok}：共同活动 {soak['common_ready_to_eof_seconds']:.3f}s，累计 {soak['initial_rpc_session_hours']:.6f} 会话小时，每场360秒静音；观察迁移 {soak['unexpected_migrations']} 次。Fence P95/P99={soak['fence_wait_seconds']['p95']*1000:.3f}/{soak['fence_wait_seconds']['p99']*1000:.3f}ms。",'',
@@ -269,6 +279,8 @@ def write_report(repo,raw,post,job,guards):
     original=load(raw/'summary.json');stop=load(raw/'stop.json')
     soak=load(repo/'docs/experiments/results/reliability-soak-1820s-2026-11-30/summary.json')
     relative=str(raw.relative_to(repo))
+    if post.get('control_evidence_missing'):
+        original['control_evidence_missing']=post['control_evidence_missing']
     (out/'README.md').write_text(render(original,post,soak,stop,relative))
     for name in ('identity.json','conditions.json','schedule.json','summary.json','stop.json'):
         shutil.copy2(raw/name,out/name)
@@ -280,7 +292,7 @@ def write_report(repo,raw,post,job,guards):
     save(out/'provenance.json',dict(raw_directory=relative,measurement_manifest_sha256=sha(raw/'manifest.json'),
          post_tools_sha256=load(job/'job.json')['tools_sha256'],prior_archive_sha256=components,new_model_runs_in_postprocessing=0,
          interpretation='observed fixed conditions; separate long no-injection build/config; no pooling of versions or replacement of failed trials'))
-    all_=original['groups']['all'];complete=original['complete'] and post['complete'] and stop.get('formal_complete',False)
+    all_=original['groups']['all'];complete=original['complete'] and post['complete'] and (stop.get('formal_complete',False) or post.get('actual_injections_complete',False))
     line=(f"\n\n2026-11-30启动固定可靠性批次{'完成' if complete else '未完成'}：独立节点故障{all_['executed']}/{all_['planned']}，恢复{all_['node_successes']}，配对服务质量全部判据通过{all_['quality_passes']}/{all_['executed']}；原值逐对搬移复算及最终独立复算见[统一报告](experiments/results/reliability-fixed400-2026-11-30/README.md)。失败和未执行均保留，未达标不改为通过。\n")
     docs_ok=append_if_unchanged(repo/'docs/MILESTONES.md',guards['docs/MILESTONES.md'],line)
     worklog='docs/worklog/2026-11-30-failover-reliability-design.md'
@@ -304,14 +316,14 @@ def write_report(repo,raw,post,job,guards):
 def wait_and_finalize(source,repo,raw,job):
     """The already-running collector owns completion; this only follows its seal."""
     stop,_=await_seal(source)
-    if not stop.get('formal_complete',False):
+    if not (stop.get('formal_complete',False) or stop.get('reason')=='scheduled slots processed; injection count and missing comparisons require final audit' and stop.get('slots')==400):
         save(job/'status.json',dict(state='measurement_paused',reason=stop,remaining_work='inspect original failure; no automatic rerun or replacement'));return
     config=load(job/'job.json')
     for name,digest in config['tools_sha256'].items():
         if sha(job/'tools'/name)!=digest:raise ValueError('post-tool identity drift')
     # Model-free tests execute only after all formal points have ended.
     with (job/'tests.log').open('w') as log:
-        p=subprocess.run([sys.executable,'-m','unittest','test_reliability_user_updates','test_reliability_finalize'],cwd=job/'tools',stdout=log,stderr=subprocess.STDOUT)
+        p=subprocess.run([sys.executable,'-m','unittest','test_reliability_user_updates','test_reliability_finalize','test_reliability_continuation_verify'],cwd=job/'tools',stdout=log,stderr=subprocess.STDOUT)
     if p.returncode:raise ValueError('post-tool tests failed; measurements preserved')
     raw.parent.mkdir(parents=True,exist_ok=True)
     if raw.exists():raise ValueError('durable destination already exists; no overwrite')
