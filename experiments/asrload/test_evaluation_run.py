@@ -1,7 +1,7 @@
 import tempfile
 from pathlib import Path
 import unittest
-from evaluation_run import representative_plan,pilot_plans
+from evaluation_run import representative_plan,pilot_plans,evidence_failures
 from loaded_failover import full_distribution,worker_log_lines
 
 class EvaluationPreflightTests(unittest.TestCase):
@@ -17,6 +17,13 @@ class EvaluationPreflightTests(unittest.TestCase):
         self.assertFalse(rows[2]['evaluation']['baseline'])
         self.assertEqual(rows[1]['evaluation']['position_fraction'],rows[2]['evaluation']['position_fraction'])
         self.assertTrue(all(r['evaluation']['sessions']==10 for r in rows))
+    def test_evidence_failure_stops_but_ordinary_quality_failure_does_not(self):
+        row=dict(driver_exit=0,analysis=dict(passed=False,reasons=['formal/v1:partial_slo','formal/v1:pacing'],resources={'valid':True}))
+        self.assertEqual(evidence_failures(row),[])
+        row['analysis']['resources']['valid']=False
+        self.assertIn('resource_evidence_invalid',evidence_failures(row))
+        row['analysis']['resources']['valid']=True;row['analysis']['reasons']=['phase_cleanup:formal']
+        self.assertIn('phase_cleanup:formal',evidence_failures(row))
     def test_full_distribution_requires_ready_twelve_not_ten(self):
         s={'gateway':{'ActiveSessions':12},'bindings':[dict(worker=i%6,variant=i,phase='formal',ready=True,terminal=False) for i in range(12)]}
         self.assertTrue(full_distribution(s))

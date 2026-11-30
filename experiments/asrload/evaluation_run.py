@@ -57,6 +57,22 @@ def pilot_plans():
     return rows
 
 
+
+def evidence_failures(row):
+    """Safety pause reasons, distinct from ordinary recovery/SLO outcomes."""
+    reasons=[]
+    if row.get('driver_exit')!=0:reasons.append('driver_exit')
+    if row.get('analysis_error'):reasons.append('analysis_error')
+    a=row.get('analysis') or {}
+    if not a.get('resources',{}).get('valid',False):reasons.append('resource_evidence_invalid')
+    hard={'status_observation_error','rpc_capture_budget','signal_count','signal_error','not_sigkill',
+          'initial_distribution','process_topology','phases_not_all_executed','sampling_runtime_error',
+          'warmup_reference','ready_contract','model_lifecycle','native_not_idle'}
+    for reason in a.get('reasons',[]):
+        if reason in hard or reason.startswith('phase_cleanup:') or reason.endswith((':measurement_counts',':unmeasured_result')):
+            reasons.append(reason)
+    return sorted(set(reasons))
+
 def pilots(root, frozen, model):
     root.mkdir()
     # Copy the already verified binary/source identity. Do not rebuild between points.
@@ -84,8 +100,9 @@ def pilots(root, frozen, model):
             results.append(row);save(root/'summary.json',results)
             print(json.dumps({'name':name,'exit':process.returncode,'passed':row.get('analysis',{}).get('passed'),
                               'reasons':row.get('analysis',{}).get('reasons'),'analysis_error':row.get('analysis_error')}),flush=True)
-            if process.returncode or row.get('analysis_error'):
-                save(root/'stop.json',{'reason':'infrastructure or evidence failure; no replacement','name':name,
+            invalid=evidence_failures(row)
+            if invalid:
+                save(root/'stop.json',{'reason':'infrastructure or evidence failure; no replacement','evidence_failures':invalid,'name':name,
                                       'not_started':[p['name'] for p in plans[len(results):]]})
                 break
         else:save(root/'stop.json',{'reason':'fixed three-pilot schedule finished; ordinary quality failures retained'})

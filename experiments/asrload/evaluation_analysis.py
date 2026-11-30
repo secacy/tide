@@ -90,7 +90,11 @@ def stage_analysis(path):
     if sorted(v['variant'] for v in victims)!=[0,6]:raise ValueError('victim stage denominator')
     gate=load(path/'gateway/gate.json');window=plan['window'];matched=True
     if window in ('boundary','end'):
-        matched=bool(gate and not gate.get('error') and 0<gate['EndNS']-gate['BeginNS']<=50_000_000)
+        initial=run['injection_status'].get('gate')
+        matched=bool(gate and initial and gate.get('kind')==window and initial.get('kind')==window and not gate.get('error') and initial['EndNS']==0 and initial['BeginNS']==gate['BeginNS'] and 0<gate['EndNS']-gate['BeginNS']<=50_000_000)
+        if gate and 'offset' in gate:
+            expected_offset=(197+int(evaluation['position_fraction']*3))*3200 if window=='boundary' else next(r['seconds'] for r in rows if r['variant']==0)*32000
+            matched=matched and gate['offset']==expected_offset and gate['worker']==0 and any(b['rpc']==gate['rpc'] and b['worker']==0 and b['phase']=='formal' and b['variant']==0 for b in bindings)
     if window=='resume':
         proxy=load(path/'proxy.json')
         matched=bool(proxy['same_identity'] and proxy['resume_generation']>proxy['initial_generation'] and
@@ -102,3 +106,69 @@ def stage_analysis(path):
                     for m,at in zip(zero['messages'],zero['arrival_ns']))
     return dict(victims=victims,window_matched=matched,baseline=baseline,events=len(capture['events']),
                 timing_scope='Gateway durations within one epoch; parent observation brackets plus causal Gateway deltas; application callback gaps')
+
+
+def healthy_command_samples(path):
+    """Link resident healthy results to command prefixes using each clock locally."""
+    from loaded_failover import pcm_for, canonical_rpc, canonical_ws
+    from loaded_command_diagnostic import validate_history, send_key, response_key, command_prefix
+    from loaded_tail_review import linked_result
+    path=Path(path);run=load(path/'run.json');events=load(path/'gateway/rpc.json')['events']
+    rows={r['variant']:r for p in load(path/'phases.json') if p['name']=='formal' for r in p['rows']}
+    pcm=(path.parent/'input.pcm').read_bytes();samples=[];seen=set();owners={}
+    for b in load(path/'gateway/bindings.json'):
+        if b['phase']!='formal' or b['variant'] in (0,6):continue
+        worker=b['worker'];row=rows[b['variant']];identifier=b['diagnostic_id']
+        if identifier!=f'rpc-{b["rpc"]:03d}':raise ValueError('healthy diagnostic identity')
+        trace=load(path/f'worker-{worker:02d}'/(identifier+'.json'))
+        if trace['id']!=identifier:raise ValueError('healthy history identity')
+        text,commands=validate_history(trace,run['worker_pids'][worker],pcm_for(pcm,b['variant'],row['seconds']),b['base'],False)
+        for c in commands:
+            key=(worker,c['Command']);session=(worker,c['Session'])
+            if key in seen or session in owners and owners[session]!=identifier:raise ValueError('healthy command ownership')
+            seen.add(key);owners[session]=identifier
+        responses=[e['response'] for e in events if (e['worker'],e['rpc'])==(worker,b['rpc']) and e.get('response',{}).get('segment_id')]
+        measured=row['client']['ResultLatencies']['samples'];messages=row['messages']
+        if not len(responses)==len(text)==len(measured)==len(messages):raise ValueError('healthy result denominator')
+        timeline=load(path/'timeline'/(row['id']+'.json'))
+        for sample,send,message,response in zip(measured,text,messages,responses):
+            if response_key(response)!=send_key(send) or canonical_rpc(response)!=canonical_ws(message):raise ValueError('healthy result linkage')
+            if sample['kind']!='audio_partial':continue
+            link=linked_result(row,timeline,sample,b,events);prefix=command_prefix(trace['events'],send)
+            if prefix['worker_pre_send_ns']>link['latency_ns']:raise ValueError('Worker duration exceeds client latency')
+            samples.append(dict(variant=b['variant'],worker=worker,seq=sample['seq'],arrival_ns=link['arrival_ns'],
+                                latency_ns=link['latency_ns'],**{k:prefix[k] for k in ('queue_ns','execution_ns','worker_pre_send_ns','worker_other_ns','worker_send_ns')}))
+    if {s['variant'] for s in samples}!=set(range(10))-{0,6}:raise ValueError('healthy variant denominator')
+    return samples
+
+
+def matched_healthy(root, fault_name, control_name):
+    from analyze import quantiles
+    root=Path(root);fault=root/fault_name;control=root/control_name
+    a,b=load(fault/'run.json'),load(control/'run.json')
+    def contract(run):
+        p=run['plan'];e=p['evaluation']
+        return (p['workers'],p['enabled'],p['window'],p['fault'],p['observe_commands'],p['observe_pacing'],
+                e['sessions'],e['position_fraction'],run['profile'])
+    if a['plan']['evaluation']['baseline'] or not b['plan']['evaluation']['baseline'] or contract(a)!=contract(b):raise ValueError('unmatched comparison contract')
+    stages=stage_analysis(fault);caught=[v.get('caught_seconds_interval') for v in stages['victims']]
+    duration=max(v[1] for v in caught) if all(v is not None for v in caught) else None
+    targets={v['target_worker'] for v in stages['victims'] if 'target_worker' in v}
+    signals=[s for s in load(fault/'signals.json') if s['name'] in ('KILL','STOP')]
+    if len(signals)!=1:raise ValueError('comparison fault identity')
+    marker=signals[0]['end_ns'];control_marker=b['evaluation_marker_ns']
+    result={}
+    fields=('latency_ns','queue_ns','execution_ns','worker_pre_send_ns')
+    for label,path,at in (('fault',fault,marker),('control',control,control_marker)):
+        samples=healthy_command_samples(path);groups={}
+        for name,workers in (('target_existing',targets),('other_workers',set(range(6))-targets-{0})):
+            group=[s for s in samples if s['worker'] in workers]
+            windows={}
+            for window,seconds in (('first_5_seconds',5.),('recovery_upper_bound',duration)):
+                selected=[s for s in group if at<=s['arrival_ns']<=at+seconds*1e9] if seconds is not None else []
+                windows[window]=dict(status='measured' if seconds is not None else 'recovery_not_completed',samples=len(selected),variants=sorted({s['variant'] for s in selected}),
+                                     distributions_ns={k:quantiles([s[k] for s in selected]) for k in fields})
+            groups[name]=windows
+        result[label]=dict(healthy_partials=len(samples),groups=groups)
+    return dict(fault=fault_name,control=control_name,target_workers=sorted(targets),recovery_window_seconds=duration,
+                comparison=result,scope='one matched diagnostic pair; wall queue/execution prefixes may overlap across results, not CPU totals or optimization effect')

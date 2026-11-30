@@ -1,0 +1,342 @@
+{
+  "fault": "pilot-resume-stop",
+  "control": "pilot-resume-control",
+  "target_workers": [
+    4,
+    5
+  ],
+  "recovery_window_seconds": 3.9965555,
+  "comparison": {
+    "fault": {
+      "healthy_partials": 678,
+      "groups": {
+        "target_existing": {
+          "first_5_seconds": {
+            "samples": 18,
+            "variants": [
+              4,
+              5
+            ],
+            "distributions_ns": {
+              "latency_ns": {
+                "count": 18,
+                "p50": 13283833,
+                "p95": 17068375,
+                "p99": 17068375,
+                "max": 17068375
+              },
+              "queue_ns": {
+                "count": 18,
+                "p50": 2625,
+                "p95": 6266791,
+                "p99": 6266791,
+                "max": 6266791
+              },
+              "execution_ns": {
+                "count": 18,
+                "p50": 12447251,
+                "p95": 14570959,
+                "p99": 14570959,
+                "max": 14570959
+              },
+              "worker_pre_send_ns": {
+                "count": 18,
+                "p50": 12921708,
+                "p95": 16719375,
+                "p99": 16719375,
+                "max": 16719375
+              }
+            }
+          },
+          "recovery_upper_bound": {
+            "samples": 14,
+            "variants": [
+              4,
+              5
+            ],
+            "distributions_ns": {
+              "latency_ns": {
+                "count": 14,
+                "p50": 13009041,
+                "p95": 17068375,
+                "p99": 17068375,
+                "max": 17068375
+              },
+              "queue_ns": {
+                "count": 14,
+                "p50": 2501,
+                "p95": 6266791,
+                "p99": 6266791,
+                "max": 6266791
+              },
+              "execution_ns": {
+                "count": 14,
+                "p50": 12416751,
+                "p95": 14570959,
+                "p99": 14570959,
+                "max": 14570959
+              },
+              "worker_pre_send_ns": {
+                "count": 14,
+                "p50": 12674333,
+                "p95": 16719375,
+                "p99": 16719375,
+                "max": 16719375
+              }
+            }
+          }
+        },
+        "other_workers": {
+          "first_5_seconds": {
+            "samples": 42,
+            "variants": [
+              1,
+              2,
+              3,
+              7,
+              8,
+              9
+            ],
+            "distributions_ns": {
+              "latency_ns": {
+                "count": 42,
+                "p50": 17601625,
+                "p95": 30793083,
+                "p99": 31508834,
+                "max": 31508834
+              },
+              "queue_ns": {
+                "count": 42,
+                "p50": 5916,
+                "p95": 15890209,
+                "p99": 16375166,
+                "max": 16375166
+              },
+              "execution_ns": {
+                "count": 42,
+                "p50": 13050874,
+                "p95": 17028542,
+                "p99": 18846709,
+                "max": 18846709
+              },
+              "worker_pre_send_ns": {
+                "count": 42,
+                "p50": 16716208,
+                "p95": 30373084,
+                "p99": 31088333,
+                "max": 31088333
+              }
+            }
+          },
+          "recovery_upper_bound": {
+            "samples": 32,
+            "variants": [
+              1,
+              2,
+              3,
+              7,
+              8,
+              9
+            ],
+            "distributions_ns": {
+              "latency_ns": {
+                "count": 32,
+                "p50": 17601625,
+                "p95": 30968875,
+                "p99": 31508834,
+                "max": 31508834
+              },
+              "queue_ns": {
+                "count": 32,
+                "p50": 5916,
+                "p95": 16272416,
+                "p99": 16375166,
+                "max": 16375166
+              },
+              "execution_ns": {
+                "count": 32,
+                "p50": 13298916,
+                "p95": 17123751,
+                "p99": 18846709,
+                "max": 18846709
+              },
+              "worker_pre_send_ns": {
+                "count": 32,
+                "p50": 16716208,
+                "p95": 30513375,
+                "p99": 31088333,
+                "max": 31088333
+              }
+            }
+          }
+        }
+      }
+    },
+    "control": {
+      "healthy_partials": 678,
+      "groups": {
+        "target_existing": {
+          "first_5_seconds": {
+            "samples": 18,
+            "variants": [
+              4,
+              5
+            ],
+            "distributions_ns": {
+              "latency_ns": {
+                "count": 18,
+                "p50": 12731708,
+                "p95": 46833709,
+                "p99": 46833709,
+                "max": 46833709
+              },
+              "queue_ns": {
+                "count": 18,
+                "p50": 2083,
+                "p95": 13666,
+                "p99": 13666,
+                "max": 13666
+              },
+              "execution_ns": {
+                "count": 18,
+                "p50": 12318916,
+                "p95": 43812708,
+                "p99": 43812708,
+                "max": 43812708
+              },
+              "worker_pre_send_ns": {
+                "count": 18,
+                "p50": 12350042,
+                "p95": 43841459,
+                "p99": 43841459,
+                "max": 43841459
+              }
+            }
+          },
+          "recovery_upper_bound": {
+            "samples": 14,
+            "variants": [
+              4,
+              5
+            ],
+            "distributions_ns": {
+              "latency_ns": {
+                "count": 14,
+                "p50": 12641208,
+                "p95": 35176584,
+                "p99": 35176584,
+                "max": 35176584
+              },
+              "queue_ns": {
+                "count": 14,
+                "p50": 2042,
+                "p95": 13666,
+                "p99": 13666,
+                "max": 13666
+              },
+              "execution_ns": {
+                "count": 14,
+                "p50": 12123458,
+                "p95": 34635626,
+                "p99": 34635626,
+                "max": 34635626
+              },
+              "worker_pre_send_ns": {
+                "count": 14,
+                "p50": 12155125,
+                "p95": 34670250,
+                "p99": 34670250,
+                "max": 34670250
+              }
+            }
+          }
+        },
+        "other_workers": {
+          "first_5_seconds": {
+            "samples": 42,
+            "variants": [
+              1,
+              2,
+              3,
+              7,
+              8,
+              9
+            ],
+            "distributions_ns": {
+              "latency_ns": {
+                "count": 42,
+                "p50": 14529792,
+                "p95": 37086416,
+                "p99": 94245959,
+                "max": 94245959
+              },
+              "queue_ns": {
+                "count": 42,
+                "p50": 3375,
+                "p95": 12080043,
+                "p99": 21375501,
+                "max": 21375501
+              },
+              "execution_ns": {
+                "count": 42,
+                "p50": 12302793,
+                "p95": 20010125,
+                "p99": 65544333,
+                "max": 65544333
+              },
+              "worker_pre_send_ns": {
+                "count": 42,
+                "p50": 12985291,
+                "p95": 29112834,
+                "p99": 86960500,
+                "max": 86960500
+              }
+            }
+          },
+          "recovery_upper_bound": {
+            "samples": 32,
+            "variants": [
+              1,
+              2,
+              3,
+              7,
+              8,
+              9
+            ],
+            "distributions_ns": {
+              "latency_ns": {
+                "count": 32,
+                "p50": 14754917,
+                "p95": 37086416,
+                "p99": 41496917,
+                "max": 41496917
+              },
+              "queue_ns": {
+                "count": 32,
+                "p50": 2458,
+                "p95": 12080043,
+                "p99": 12122875,
+                "max": 12122875
+              },
+              "execution_ns": {
+                "count": 32,
+                "p50": 12139583,
+                "p95": 20010125,
+                "p99": 29037209,
+                "max": 29037209
+              },
+              "worker_pre_send_ns": {
+                "count": 32,
+                "p50": 12575042,
+                "p95": 23496542,
+                "p99": 29112834,
+                "max": 29112834
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "scope": "one matched diagnostic pair; wall queue/execution prefixes may overlap across results, not CPU totals or optimization effect"
+}

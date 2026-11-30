@@ -1,0 +1,47 @@
+[
+  {
+    "name": "pilot-mid-kill",
+    "workers": 6,
+    "enabled": true,
+    "window": "mid",
+    "fault": "kill",
+    "observe_commands": true,
+    "observe_pacing": true,
+    "evaluation": {
+      "trial_id": "pilot-mid-kill",
+      "sessions": 10,
+      "position_fraction": 0.4,
+      "baseline": false
+    }
+  },
+  {
+    "name": "pilot-resume-control",
+    "workers": 6,
+    "enabled": true,
+    "window": "resume",
+    "fault": "stop",
+    "observe_commands": true,
+    "observe_pacing": true,
+    "evaluation": {
+      "trial_id": "pilot-resume-control",
+      "sessions": 10,
+      "position_fraction": 0.6,
+      "baseline": true
+    }
+  },
+  {
+    "name": "pilot-resume-stop",
+    "workers": 6,
+    "enabled": true,
+    "window": "resume",
+    "fault": "stop",
+    "observe_commands": true,
+    "observe_pacing": true,
+    "evaluation": {
+      "trial_id": "pilot-resume-stop",
+      "sessions": 10,
+      "position_fraction": 0.6,
+      "baseline": false
+    }
+  }
+]

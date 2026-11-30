@@ -64,6 +64,7 @@ func (p loadedPlan) evaluationDelay() time.Duration {
 }
 
 type evaluationEvent struct {
+	Reason   string `json:"reason,omitempty"`
 	Kind     string `json:"kind"`
 	AtNS     int64  `json:"at_ns"`
 	StreamID uint64 `json:"stream_id"`
@@ -92,7 +93,7 @@ func (o *evaluationTrace) observe(e streamtrace.Event) {
 		o.data.Dropped++
 		return
 	}
-	o.data.Events = append(o.data.Events, evaluationEvent{e.Kind, e.At.Sub(o.epoch).Nanoseconds(), e.StreamID, e.Attempt, e.WorkerID, e.RPC, e.Offset})
+	o.data.Events = append(o.data.Events, evaluationEvent{e.Reason, e.Kind, e.At.Sub(o.epoch).Nanoseconds(), e.StreamID, e.Attempt, e.WorkerID, e.RPC, e.Offset})
 }
 func (o *evaluationTrace) snapshot() *evaluationObservation {
 	if o == nil {

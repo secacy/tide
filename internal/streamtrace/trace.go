@@ -14,6 +14,7 @@ type Event struct {
 	Attempt    uint64 // Worker attempt within this diagnostic stream.
 	RPC        uint64 // Physical RPC ordinal supplied by an opt-in transport observer.
 	WorkerID   string // Configured backend identity; no user credentials.
+	Reason     string // Fixed diagnostic cause, never raw backend error text.
 	Kind       string
 	At         time.Time
 	StartedAt  time.Time

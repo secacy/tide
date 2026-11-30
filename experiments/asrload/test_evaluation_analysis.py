@@ -56,3 +56,14 @@ class EvaluationStageTests(unittest.TestCase):
             proxy['resume_gate_end_ns']=155;(p/'proxy.json').write_text(json.dumps(proxy));self.assertFalse(stage_analysis(p)['window_matched'])
 
 if __name__=='__main__':unittest.main()
+
+class MatchedContractTests(unittest.TestCase):
+    def test_mismatched_control_is_rejected_before_reading_samples(self):
+        from evaluation_analysis import matched_healthy
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            for name,baseline,fraction in (('fault',False,.4),('control',True,.5)):
+                p=root/name;p.mkdir()
+                run=dict(profile='p',plan=dict(workers=6,enabled=True,window='mid',fault='kill',observe_commands=True,observe_pacing=True,evaluation=dict(sessions=10,position_fraction=fraction,baseline=baseline)))
+                (p/'run.json').write_text(json.dumps(run))
+            with self.assertRaisesRegex(ValueError,'unmatched comparison contract'):matched_healthy(root,'fault','control')

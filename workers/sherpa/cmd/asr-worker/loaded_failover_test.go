@@ -67,6 +67,9 @@ type loadedBinding struct {
 	Terminal     bool   `json:"terminal"`
 }
 type loadedGate struct {
+	Offset         uint64 `json:"offset,omitempty"`
+	Worker         int    `json:"worker"`
+	RPC            int    `json:"rpc"`
 	Kind           string `json:"kind"`
 	BeginNS, EndNS int64
 	Error          string `json:"error,omitempty"`
@@ -127,7 +130,7 @@ func (o *loadedObserver) before(ctx context.Context, w, r int, kind string, offs
 		o.mu.Unlock()
 		return
 	}
-	o.gate = &loadedGate{Kind: o.window, BeginNS: time.Since(o.log.epoch).Nanoseconds()}
+	o.gate = &loadedGate{Kind: o.window, BeginNS: time.Since(o.log.epoch).Nanoseconds(), Offset: offset, Worker: w, RPC: r}
 	o.gateRelease = make(chan struct{})
 	release := o.gateRelease
 	o.mu.Unlock()
@@ -848,7 +851,11 @@ func TestRealLoadedFailover(t *testing.T) {
 		}
 		sampleCtx, stopSamples := context.WithCancel(ctx)
 		sampleDone := make(chan error, 1)
-		go func() { sampleDone <- sampleLoaded(sampleCtx, out, epoch, targets, &sourceMu, &faulted, ids, cancel) }()
+		sampler := sampleLoaded
+		if plan.Evaluation != nil {
+			sampler = sampleEvaluationLoaded
+		}
+		go func() { sampleDone <- sampler(sampleCtx, out, epoch, targets, &sourceMu, &faulted, ids, cancel) }()
 		finishSampling = func() error { stopSamples(); return <-sampleDone }
 	}
 

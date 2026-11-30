@@ -295,7 +295,20 @@ func (s *failoverStream) run() {
 			return true
 		}
 		if current != nil {
-			streamtrace.Emit(current.ctx, streamtrace.Event{Kind: "replay.detected", WorkerID: current.lease.Worker().ID, Failed: true})
+			reason := "rpc_failure"
+			if errors.Is(err, errFenceTimeout) {
+				reason = "execution_fence_timeout"
+				if !ready {
+					reason = "ready_timeout"
+				} else if closing && !readEOF {
+					reason = "terminal_timeout"
+				}
+			} else if errors.Is(err, ErrWorkerSendTimeout) {
+				reason = "send_timeout"
+			} else if status.Code(err) == codes.ResourceExhausted {
+				reason = "busy"
+			}
+			streamtrace.Emit(current.ctx, streamtrace.Event{Kind: "replay.detected", Reason: reason, WorkerID: current.lease.Worker().ID, Failed: true})
 		}
 		if migrationDeadline.IsZero() {
 			migrationDeadline = time.Now().Add(s.runtime.cfg.MigrationTimeout)
