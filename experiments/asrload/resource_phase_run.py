@@ -29,12 +29,14 @@ def phase_summary(path):
                 operations_over_250ms=slow,new_faults=0,scope='independent no-fault diagnostic; per-operation durations share one monotonic clock; parallel phases are not summed')
 
 
-def run(root,model,references):
+def run(root,model,references,window='mid',position=.4):
+    if window not in ('mid','boundary','end','resume') or not 0<position<1:
+        raise ValueError('invalid diagnostic window/position')
     root.mkdir();freeze(root,model)
     tools=root/'tools';tools.mkdir()
     for p in Path(__file__).parent.glob('*.py'):shutil.copy2(p,tools/p.name)
     shutil.copytree(references,root/'references');save(root/'reference-origin.json',dict(path=str(references),sha256={p.name:sha(p) for p in references.iterdir() if p.is_file()}))
-    plan=dict(name='phase-normal',workers=6,enabled=True,window='mid',fault='stop',observe_commands=True,observe_pacing=True,resource_mode='phase-diagnostic',evaluation=dict(trial_id='phase-normal',sessions=10,position_fraction=.4,baseline=True))
+    plan=dict(name='phase-normal',workers=6,enabled=True,window=window,fault='stop',observe_commands=True,observe_pacing=True,resource_mode='phase-diagnostic',evaluation=dict(trial_id='phase-normal',sessions=10,position_fraction=position,baseline=True))
     save(root/'plan.json',plan)
     env=os.environ|{'TIDE_LOADED_PCM':str(root/'input.pcm'),'TIDE_SHERPA_MODEL_DIR':str(model),'TIDE_SHERPA_WORKER_BIN':str(root/'bin/worker'),'TIDE_LOADED_PLAN':str(root/'plan.json'),'TIDE_LOADED_OUTPUT':str(root/'phase-normal')}
     try:
@@ -58,5 +60,6 @@ def run(root,model,references):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--model-dir',type=Path,required=True);p.add_argument('--references',type=Path,required=True)
-    a=p.parse_args();run(a.output.resolve(),a.model_dir.resolve(),a.references.resolve())
+    p.add_argument('--window',choices=('mid','boundary','end','resume'),default='mid');p.add_argument('--position',type=float,default=.4)
+    a=p.parse_args();run(a.output.resolve(),a.model_dir.resolve(),a.references.resolve(),a.window,a.position)
 if __name__=='__main__':main()

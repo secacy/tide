@@ -215,3 +215,8 @@ smoke-03复用smoke-02冻结构建，10/10完整、1,156次Fence的P95=10.640ms�
 ## 160次续跑：轮间开销审计及新暂停
 
 已实际续跑至55次封存（54恢复、38组全服务质量通过）。第56组stop-resume-020-control因469.837ms资源采样超过250ms门槛自动停止，原生任务已退出，未替换无效对照。轮间开销中位20.584s/组，总计191.531s/组；即使移走全部轮间开销也仅理论约11%，当前不为提速引入同机并行或变更测量版本。[审计与暂停事实](../experiments/results/reliability-overhead-audit-2026-11-30/README.md)保留逐组依据、原停止原因和原值目录，具体采集慢操作仍待定位。
+
+
+## Resume窗口独立采集诊断及待续跑
+
+55次封存后的469.837ms慢采样未能由旧数据唯一定位。独立无故障同resume位置诊断295次采样全部有效，最长38.107ms，业务判据通过、原生进程回收，搬移复算通过；[诊断归档](../experiments/results/resource-phase-resume-diagnostic-2026-11-30/README.md)。未复现不等于修复。暂停批次已完整保存至artifacts/worker-failover-reliability/fixed160-paused-2026-11-30，逐manifest核对。续跑仍使用原模型/二进制/160次计划和原门槛，只执行未尝试点；无效stop-resume-020-control不替换，与既有无效kill-end-029-control分别披露。207项工具检查通过，后续若再采集失效仍暂停，不以诊断批次替代正式样本。
