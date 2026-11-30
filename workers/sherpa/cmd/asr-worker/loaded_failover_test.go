@@ -855,6 +855,9 @@ func TestRealLoadedFailover(t *testing.T) {
 		if plan.Evaluation != nil {
 			sampler = sampleEvaluationLoaded
 		}
+		if plan.ResourceMode == "phase-diagnostic" {
+			sampler = samplePhaseDiagnostic
+		}
 		go func() { sampleDone <- sampler(sampleCtx, out, epoch, targets, &sourceMu, &faulted, ids, cancel) }()
 		finishSampling = func() error { stopSamples(); return <-sampleDone }
 	}

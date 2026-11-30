@@ -1,0 +1,3415 @@
+{
+  "driver_exit": 0,
+  "assessment": {
+    "plan": {
+      "evaluation": {
+        "trial_id": "phase-normal",
+        "position_fraction": 0.4,
+        "sessions": 10,
+        "baseline": true
+      },
+      "name": "phase-normal",
+      "workers": 6,
+      "enabled": true,
+      "window": "mid",
+      "fault": "stop",
+      "observe_commands": true,
+      "observe_pacing": true,
+      "resource_mode": "phase-diagnostic"
+    },
+    "passed": false,
+    "reasons": [
+      "formal/v3:pacing",
+      "formal/v3:partial_slo",
+      "formal/v4:partial_slo"
+    ],
+    "phases": [
+      {
+        "name": "formal",
+        "cases": [
+          {
+            "variant": 0,
+            "seconds": 50,
+            "completed": true,
+            "error": null,
+            "updates": 75,
+            "finals": 3,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 71,
+                "p50": 0.02437225,
+                "p95": 0.026619042,
+                "p99": 0.032534958,
+                "max": 0.032534958
+              },
+              "segment_final": {
+                "count": 2,
+                "p50": 0.045466834,
+                "p95": 0.045805042,
+                "p99": 0.045805042,
+                "max": 0.045805042
+              },
+              "input_end_partial": {
+                "count": 1,
+                "p50": 0.033685542,
+                "p95": 0.033685542,
+                "p99": 0.033685542,
+                "max": 0.033685542
+              },
+              "input_end_final": {
+                "count": 1,
+                "p50": 0.04780275,
+                "p95": 0.04780275,
+                "p99": 0.04780275,
+                "max": 0.04780275
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 28,
+                "p50": 0.024806167,
+                "p95": 0.031568208,
+                "p99": 0.032534958,
+                "max": 0.032534958
+              },
+              "1": {
+                "count": 28,
+                "p50": 0.024122792,
+                "p95": 0.026577083,
+                "p99": 0.026584208,
+                "max": 0.026584208
+              },
+              "2": {
+                "count": 15,
+                "p50": 0.024170583,
+                "p95": 0.025707958,
+                "p99": 0.025707958,
+                "max": 0.025707958
+              }
+            },
+            "fault_windows": {
+              "before": {
+                "count": 9,
+                "p50": 0.024918833,
+                "p95": 0.032534958,
+                "p99": 0.032534958,
+                "max": 0.032534958
+              },
+              "after_0_5": {
+                "count": 6,
+                "p50": 0.025503958,
+                "p95": 0.026938333,
+                "p99": 0.026938333,
+                "max": 0.026938333
+              },
+              "after_5_15": {
+                "count": 13,
+                "p50": 0.024122792,
+                "p95": 0.026302917,
+                "p99": 0.026302917,
+                "max": 0.026302917
+              },
+              "recovery": {
+                "count": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "max": null
+              }
+            },
+            "max_audio_write_lag_seconds": 0.007077541,
+            "end_to_completed_seconds": 0.047807167,
+            "reasons": []
+          },
+          {
+            "variant": 1,
+            "seconds": 70,
+            "completed": true,
+            "error": null,
+            "updates": 103,
+            "finals": 4,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 95,
+                "p50": 0.023346625,
+                "p95": 0.030610375,
+                "p99": 0.046926292,
+                "max": 0.046926292
+              },
+              "segment_partial": {
+                "count": 3,
+                "p50": 0.033794834,
+                "p95": 0.039116416,
+                "p99": 0.039116416,
+                "max": 0.039116416
+              },
+              "segment_final": {
+                "count": 3,
+                "p50": 0.044711334,
+                "p95": 0.050027375,
+                "p99": 0.050027375,
+                "max": 0.050027375
+              },
+              "input_end_partial": {
+                "count": 1,
+                "p50": 0.040424083,
+                "p95": 0.040424083,
+                "p99": 0.040424083,
+                "max": 0.040424083
+              },
+              "input_end_final": {
+                "count": 1,
+                "p50": 0.040428041,
+                "p95": 0.040428041,
+                "p99": 0.040428041,
+                "max": 0.040428041
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 27,
+                "p50": 0.023320792,
+                "p95": 0.029492583,
+                "p99": 0.033619416,
+                "max": 0.033619416
+              },
+              "1": {
+                "count": 27,
+                "p50": 0.022954916,
+                "p95": 0.024994041,
+                "p99": 0.026577166,
+                "max": 0.026577166
+              },
+              "2": {
+                "count": 27,
+                "p50": 0.02371525,
+                "p95": 0.030497792,
+                "p99": 0.046926292,
+                "max": 0.046926292
+              },
+              "3": {
+                "count": 14,
+                "p50": 0.027505959,
+                "p95": 0.031858583,
+                "p99": 0.031858583,
+                "max": 0.031858583
+              }
+            },
+            "fault_windows": {
+              "before": {
+                "count": 8,
+                "p50": 0.022567542,
+                "p95": 0.033619416,
+                "p99": 0.033619416,
+                "max": 0.033619416
+              },
+              "after_0_5": {
+                "count": 6,
+                "p50": 0.02303,
+                "p95": 0.024039416,
+                "p99": 0.024039416,
+                "max": 0.024039416
+              },
+              "after_5_15": {
+                "count": 13,
+                "p50": 0.023177583,
+                "p95": 0.02862775,
+                "p99": 0.02862775,
+                "max": 0.02862775
+              },
+              "recovery": {
+                "count": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "max": null
+              }
+            },
+            "max_audio_write_lag_seconds": 0.006073375,
+            "end_to_completed_seconds": 0.040429041,
+            "reasons": []
+          },
+          {
+            "variant": 2,
+            "seconds": 70,
+            "completed": true,
+            "error": null,
+            "updates": 95,
+            "finals": 4,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 88,
+                "p50": 0.012612458,
+                "p95": 0.014156375,
+                "p99": 0.023054417,
+                "max": 0.023054417
+              },
+              "segment_partial": {
+                "count": 3,
+                "p50": 0.044683959,
+                "p95": 0.046265125,
+                "p99": 0.046265125,
+                "max": 0.046265125
+              },
+              "segment_final": {
+                "count": 3,
+                "p50": 0.044690209,
+                "p95": 0.046306833,
+                "p99": 0.046306833,
+                "max": 0.046306833
+              },
+              "input_end_final": {
+                "count": 1,
+                "p50": 0.033487125,
+                "p95": 0.033487125,
+                "p99": 0.033487125,
+                "max": 0.033487125
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 25,
+                "p50": 0.012531084,
+                "p95": 0.014090667,
+                "p99": 0.016247209,
+                "max": 0.016247209
+              },
+              "1": {
+                "count": 25,
+                "p50": 0.012446334,
+                "p95": 0.013819209,
+                "p99": 0.023054417,
+                "max": 0.023054417
+              },
+              "2": {
+                "count": 25,
+                "p50": 0.012678916,
+                "p95": 0.014046459,
+                "p99": 0.014156375,
+                "max": 0.014156375
+              },
+              "3": {
+                "count": 13,
+                "p50": 0.013251875,
+                "p95": 0.015131709,
+                "p99": 0.015131709,
+                "max": 0.015131709
+              }
+            },
+            "fault_windows": {
+              "before": {
+                "count": 10,
+                "p50": 0.012400291,
+                "p95": 0.016247209,
+                "p99": 0.016247209,
+                "max": 0.016247209
+              },
+              "after_0_5": {
+                "count": 6,
+                "p50": 0.011828625,
+                "p95": 0.01402375,
+                "p99": 0.01402375,
+                "max": 0.01402375
+              },
+              "after_5_15": {
+                "count": 9,
+                "p50": 0.012740375,
+                "p95": 0.014090667,
+                "p99": 0.014090667,
+                "max": 0.014090667
+              },
+              "recovery": {
+                "count": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "max": null
+              }
+            },
+            "max_audio_write_lag_seconds": 0.007469417,
+            "end_to_completed_seconds": 0.033488666,
+            "reasons": []
+          },
+          {
+            "variant": 3,
+            "seconds": 70,
+            "completed": true,
+            "error": null,
+            "updates": 96,
+            "finals": 4,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 92,
+                "p50": 0.016988125,
+                "p95": 0.020572625,
+                "p99": 0.145135209,
+                "max": 0.145135209
+              },
+              "segment_final": {
+                "count": 3,
+                "p50": 0.036934375,
+                "p95": 0.0372425,
+                "p99": 0.0372425,
+                "max": 0.0372425
+              },
+              "input_end_final": {
+                "count": 1,
+                "p50": 0.028769959,
+                "p95": 0.028769959,
+                "p99": 0.028769959,
+                "max": 0.028769959
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 26,
+                "p50": 0.016272542,
+                "p95": 0.020572625,
+                "p99": 0.145135209,
+                "max": 0.145135209
+              },
+              "1": {
+                "count": 26,
+                "p50": 0.017032458,
+                "p95": 0.018063042,
+                "p99": 0.033835458,
+                "max": 0.033835458
+              },
+              "2": {
+                "count": 26,
+                "p50": 0.01761275,
+                "p95": 0.019193208,
+                "p99": 0.023263458,
+                "max": 0.023263458
+              },
+              "3": {
+                "count": 14,
+                "p50": 0.016988125,
+                "p95": 0.023074083,
+                "p99": 0.023074083,
+                "max": 0.023074083
+              }
+            },
+            "fault_windows": {
+              "before": {
+                "count": 8,
+                "p50": 0.015964792,
+                "p95": 0.145135209,
+                "p99": 0.145135209,
+                "max": 0.145135209
+              },
+              "after_0_5": {
+                "count": 7,
+                "p50": 0.016257375,
+                "p95": 0.017079084,
+                "p99": 0.017079084,
+                "max": 0.017079084
+              },
+              "after_5_15": {
+                "count": 11,
+                "p50": 0.016387916,
+                "p95": 0.017875708,
+                "p99": 0.017875708,
+                "max": 0.017875708
+              },
+              "recovery": {
+                "count": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "max": null
+              }
+            },
+            "max_audio_write_lag_seconds": 0.051528208,
+            "end_to_completed_seconds": 0.028773167,
+            "reasons": [
+              "partial_slo",
+              "pacing"
+            ]
+          },
+          {
+            "variant": 4,
+            "seconds": 70,
+            "completed": true,
+            "error": null,
+            "updates": 90,
+            "finals": 4,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 86,
+                "p50": 0.012244375,
+                "p95": 0.014832833,
+                "p99": 0.142628958,
+                "max": 0.142628958
+              },
+              "segment_final": {
+                "count": 3,
+                "p50": 0.033901125,
+                "p95": 0.034763209,
+                "p99": 0.034763209,
+                "max": 0.034763209
+              },
+              "input_end_final": {
+                "count": 1,
+                "p50": 0.023662083,
+                "p95": 0.023662083,
+                "p99": 0.023662083,
+                "max": 0.023662083
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 25,
+                "p50": 0.012342042,
+                "p95": 0.056373125,
+                "p99": 0.142628958,
+                "max": 0.142628958
+              },
+              "1": {
+                "count": 25,
+                "p50": 0.011830208,
+                "p95": 0.013279959,
+                "p99": 0.013377625,
+                "max": 0.013377625
+              },
+              "2": {
+                "count": 25,
+                "p50": 0.012292584,
+                "p95": 0.0133,
+                "p99": 0.014832833,
+                "max": 0.014832833
+              },
+              "3": {
+                "count": 11,
+                "p50": 0.012463584,
+                "p95": 0.01489175,
+                "p99": 0.01489175,
+                "max": 0.01489175
+              }
+            },
+            "fault_windows": {
+              "before": {
+                "count": 8,
+                "p50": 0.012048792,
+                "p95": 0.142628958,
+                "p99": 0.142628958,
+                "max": 0.142628958
+              },
+              "after_0_5": {
+                "count": 7,
+                "p50": 0.012369167,
+                "p95": 0.014522625,
+                "p99": 0.014522625,
+                "max": 0.014522625
+              },
+              "after_5_15": {
+                "count": 10,
+                "p50": 0.012216209,
+                "p95": 0.056373125,
+                "p99": 0.056373125,
+                "max": 0.056373125
+              },
+              "recovery": {
+                "count": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "max": null
+              }
+            },
+            "max_audio_write_lag_seconds": 0.003596708,
+            "end_to_completed_seconds": 0.023666541,
+            "reasons": [
+              "partial_slo"
+            ]
+          },
+          {
+            "variant": 5,
+            "seconds": 70,
+            "completed": true,
+            "error": null,
+            "updates": 95,
+            "finals": 4,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 87,
+                "p50": 0.013241792,
+                "p95": 0.015143625,
+                "p99": 0.037830542,
+                "max": 0.037830542
+              },
+              "segment_partial": {
+                "count": 3,
+                "p50": 0.0231275,
+                "p95": 0.023970708,
+                "p99": 0.023970708,
+                "max": 0.023970708
+              },
+              "segment_final": {
+                "count": 3,
+                "p50": 0.0343065,
+                "p95": 0.034442,
+                "p99": 0.034442,
+                "max": 0.034442
+              },
+              "input_end_partial": {
+                "count": 1,
+                "p50": 0.02380575,
+                "p95": 0.02380575,
+                "p99": 0.02380575,
+                "max": 0.02380575
+              },
+              "input_end_final": {
+                "count": 1,
+                "p50": 0.023813917,
+                "p95": 0.023813917,
+                "p99": 0.023813917,
+                "max": 0.023813917
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 25,
+                "p50": 0.013072,
+                "p95": 0.014639917,
+                "p99": 0.037830542,
+                "max": 0.037830542
+              },
+              "1": {
+                "count": 25,
+                "p50": 0.013324875,
+                "p95": 0.01482475,
+                "p99": 0.0163915,
+                "max": 0.0163915
+              },
+              "2": {
+                "count": 25,
+                "p50": 0.01341375,
+                "p95": 0.015143625,
+                "p99": 0.015417,
+                "max": 0.015417
+              },
+              "3": {
+                "count": 12,
+                "p50": 0.013217583,
+                "p95": 0.01872125,
+                "p99": 0.01872125,
+                "max": 0.01872125
+              }
+            },
+            "fault_windows": {
+              "before": {
+                "count": 7,
+                "p50": 0.013072,
+                "p95": 0.014532834,
+                "p99": 0.014532834,
+                "max": 0.014532834
+              },
+              "after_0_5": {
+                "count": 6,
+                "p50": 0.013241792,
+                "p95": 0.014639917,
+                "p99": 0.014639917,
+                "max": 0.014639917
+              },
+              "after_5_15": {
+                "count": 12,
+                "p50": 0.013341792,
+                "p95": 0.037830542,
+                "p99": 0.037830542,
+                "max": 0.037830542
+              },
+              "recovery": {
+                "count": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "max": null
+              }
+            },
+            "max_audio_write_lag_seconds": 0.016511125,
+            "end_to_completed_seconds": 0.023852792,
+            "reasons": []
+          },
+          {
+            "variant": 6,
+            "seconds": 50,
+            "completed": true,
+            "error": null,
+            "updates": 68,
+            "finals": 3,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 61,
+                "p50": 0.013565708,
+                "p95": 0.014935041,
+                "p99": 0.025354959,
+                "max": 0.025354959
+              },
+              "segment_partial": {
+                "count": 2,
+                "p50": 0.022954542,
+                "p95": 0.024739333,
+                "p99": 0.024739333,
+                "max": 0.024739333
+              },
+              "segment_final": {
+                "count": 2,
+                "p50": 0.03319725,
+                "p95": 0.035485042,
+                "p99": 0.035485042,
+                "max": 0.035485042
+              },
+              "input_end_partial": {
+                "count": 2,
+                "p50": 0.0134675,
+                "p95": 0.02470025,
+                "p99": 0.02470025,
+                "max": 0.02470025
+              },
+              "input_end_final": {
+                "count": 1,
+                "p50": 0.024714708,
+                "p95": 0.024714708,
+                "p99": 0.024714708,
+                "max": 0.024714708
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 25,
+                "p50": 0.013565708,
+                "p95": 0.014935041,
+                "p99": 0.020703125,
+                "max": 0.020703125
+              },
+              "1": {
+                "count": 25,
+                "p50": 0.013445667,
+                "p95": 0.0147685,
+                "p99": 0.01915175,
+                "max": 0.01915175
+              },
+              "2": {
+                "count": 11,
+                "p50": 0.013779292,
+                "p95": 0.025354959,
+                "p99": 0.025354959,
+                "max": 0.025354959
+              }
+            },
+            "fault_windows": {
+              "before": {
+                "count": 5,
+                "p50": 0.013850708,
+                "p95": 0.020703125,
+                "p99": 0.020703125,
+                "max": 0.020703125
+              },
+              "after_0_5": {
+                "count": 8,
+                "p50": 0.013293167,
+                "p95": 0.014935041,
+                "p99": 0.014935041,
+                "max": 0.014935041
+              },
+              "after_5_15": {
+                "count": 12,
+                "p50": 0.013307709,
+                "p95": 0.014552166,
+                "p99": 0.014552166,
+                "max": 0.014552166
+              },
+              "recovery": {
+                "count": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "max": null
+              }
+            },
+            "max_audio_write_lag_seconds": 0.00460475,
+            "end_to_completed_seconds": 0.024791333,
+            "reasons": []
+          },
+          {
+            "variant": 7,
+            "seconds": 70,
+            "completed": true,
+            "error": null,
+            "updates": 91,
+            "finals": 4,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 83,
+                "p50": 0.013159667,
+                "p95": 0.019537458,
+                "p99": 0.044410792,
+                "max": 0.044410792
+              },
+              "segment_partial": {
+                "count": 3,
+                "p50": 0.023536042,
+                "p95": 0.024323458,
+                "p99": 0.024323458,
+                "max": 0.024323458
+              },
+              "segment_final": {
+                "count": 3,
+                "p50": 0.034113875,
+                "p95": 0.035486583,
+                "p99": 0.035486583,
+                "max": 0.035486583
+              },
+              "input_end_partial": {
+                "count": 1,
+                "p50": 0.029600625,
+                "p95": 0.029600625,
+                "p99": 0.029600625,
+                "max": 0.029600625
+              },
+              "input_end_final": {
+                "count": 1,
+                "p50": 0.029654584,
+                "p95": 0.029654584,
+                "p99": 0.029654584,
+                "max": 0.029654584
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 24,
+                "p50": 0.0128185,
+                "p95": 0.016486916,
+                "p99": 0.027481458,
+                "max": 0.027481458
+              },
+              "1": {
+                "count": 24,
+                "p50": 0.012962292,
+                "p95": 0.014957958,
+                "p99": 0.018061083,
+                "max": 0.018061083
+              },
+              "2": {
+                "count": 24,
+                "p50": 0.014727458,
+                "p95": 0.034074458,
+                "p99": 0.044410792,
+                "max": 0.044410792
+              },
+              "3": {
+                "count": 11,
+                "p50": 0.016963625,
+                "p95": 0.019630875,
+                "p99": 0.019630875,
+                "max": 0.019630875
+              }
+            },
+            "fault_windows": {
+              "before": {
+                "count": 4,
+                "p50": 0.012340041,
+                "p95": 0.016486916,
+                "p99": 0.016486916,
+                "max": 0.016486916
+              },
+              "after_0_5": {
+                "count": 8,
+                "p50": 0.012674334,
+                "p95": 0.013611542,
+                "p99": 0.013611542,
+                "max": 0.013611542
+              },
+              "after_5_15": {
+                "count": 12,
+                "p50": 0.01290525,
+                "p95": 0.027481458,
+                "p99": 0.027481458,
+                "max": 0.027481458
+              },
+              "recovery": {
+                "count": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "max": null
+              }
+            },
+            "max_audio_write_lag_seconds": 0.006807542,
+            "end_to_completed_seconds": 0.02968,
+            "reasons": []
+          },
+          {
+            "variant": 8,
+            "seconds": 70,
+            "completed": true,
+            "error": null,
+            "updates": 80,
+            "finals": 4,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 72,
+                "p50": 0.020101833,
+                "p95": 0.023520084,
+                "p99": 0.04244125,
+                "max": 0.04244125
+              },
+              "segment_partial": {
+                "count": 3,
+                "p50": 0.023057875,
+                "p95": 0.023895541,
+                "p99": 0.023895541,
+                "max": 0.023895541
+              },
+              "segment_final": {
+                "count": 3,
+                "p50": 0.033940166,
+                "p95": 0.03490275,
+                "p99": 0.03490275,
+                "max": 0.03490275
+              },
+              "input_end_partial": {
+                "count": 1,
+                "p50": 0.025166,
+                "p95": 0.025166,
+                "p99": 0.025166,
+                "max": 0.025166
+              },
+              "input_end_final": {
+                "count": 1,
+                "p50": 0.025171542,
+                "p95": 0.025171542,
+                "p99": 0.025171542,
+                "max": 0.025171542
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 21,
+                "p50": 0.020137708,
+                "p95": 0.030415709,
+                "p99": 0.04244125,
+                "max": 0.04244125
+              },
+              "1": {
+                "count": 21,
+                "p50": 0.0193625,
+                "p95": 0.020665667,
+                "p99": 0.020847708,
+                "max": 0.020847708
+              },
+              "2": {
+                "count": 21,
+                "p50": 0.02066325,
+                "p95": 0.022786625,
+                "p99": 0.023520084,
+                "max": 0.023520084
+              },
+              "3": {
+                "count": 9,
+                "p50": 0.021330166,
+                "p95": 0.030383958,
+                "p99": 0.030383958,
+                "max": 0.030383958
+              }
+            },
+            "fault_windows": {
+              "before": {
+                "count": 4,
+                "p50": 0.020137708,
+                "p95": 0.022091333,
+                "p99": 0.022091333,
+                "max": 0.022091333
+              },
+              "after_0_5": {
+                "count": 4,
+                "p50": 0.019962833,
+                "p95": 0.020175458,
+                "p99": 0.020175458,
+                "max": 0.020175458
+              },
+              "after_5_15": {
+                "count": 13,
+                "p50": 0.019459541,
+                "p95": 0.04244125,
+                "p99": 0.04244125,
+                "max": 0.04244125
+              },
+              "recovery": {
+                "count": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "max": null
+              }
+            },
+            "max_audio_write_lag_seconds": 0.004197417,
+            "end_to_completed_seconds": 0.02521375,
+            "reasons": []
+          },
+          {
+            "variant": 9,
+            "seconds": 70,
+            "completed": true,
+            "error": null,
+            "updates": 82,
+            "finals": 4,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 75,
+                "p50": 0.01247425,
+                "p95": 0.016210916,
+                "p99": 0.038393417,
+                "max": 0.038393417
+              },
+              "segment_partial": {
+                "count": 3,
+                "p50": 0.023869917,
+                "p95": 0.02425675,
+                "p99": 0.02425675,
+                "max": 0.02425675
+              },
+              "segment_final": {
+                "count": 3,
+                "p50": 0.034902292,
+                "p95": 0.035591791,
+                "p99": 0.035591791,
+                "max": 0.035591791
+              },
+              "input_end_final": {
+                "count": 1,
+                "p50": 0.02275475,
+                "p95": 0.02275475,
+                "p99": 0.02275475,
+                "max": 0.02275475
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 22,
+                "p50": 0.012255792,
+                "p95": 0.015286041,
+                "p99": 0.033362666,
+                "max": 0.033362666
+              },
+              "1": {
+                "count": 22,
+                "p50": 0.012427583,
+                "p95": 0.014149459,
+                "p99": 0.014322209,
+                "max": 0.014322209
+              },
+              "2": {
+                "count": 22,
+                "p50": 0.01267425,
+                "p95": 0.016210916,
+                "p99": 0.038393417,
+                "max": 0.038393417
+              },
+              "3": {
+                "count": 9,
+                "p50": 0.012536875,
+                "p95": 0.020204542,
+                "p99": 0.020204542,
+                "max": 0.020204542
+              }
+            },
+            "fault_windows": {
+              "before": {
+                "count": 4,
+                "p50": 0.011979917,
+                "p95": 0.01247425,
+                "p99": 0.01247425,
+                "max": 0.01247425
+              },
+              "after_0_5": {
+                "count": 5,
+                "p50": 0.01417675,
+                "p95": 0.015286041,
+                "p99": 0.015286041,
+                "max": 0.015286041
+              },
+              "after_5_15": {
+                "count": 13,
+                "p50": 0.012187958,
+                "p95": 0.033362666,
+                "p99": 0.033362666,
+                "max": 0.033362666
+              },
+              "recovery": {
+                "count": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "max": null
+              }
+            },
+            "max_audio_write_lag_seconds": 0.01586,
+            "end_to_completed_seconds": 0.022762708,
+            "reasons": []
+          }
+        ],
+        "final": {
+          "evaluation": {
+            "events": [
+              {
+                "kind": "replay.selected",
+                "at_ns": 105882708,
+                "stream_id": 1,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 105923916,
+                "stream_id": 1,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 1,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 107736291,
+                "stream_id": 1,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 156090833,
+                "stream_id": 2,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 156102416,
+                "stream_id": 2,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 1,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 157285458,
+                "stream_id": 2,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 205585666,
+                "stream_id": 3,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 205596625,
+                "stream_id": 3,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 1,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 206908541,
+                "stream_id": 3,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 262099166,
+                "stream_id": 4,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 262117208,
+                "stream_id": 4,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 1,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 263450833,
+                "stream_id": 4,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 305799333,
+                "stream_id": 5,
+                "attempt": 1,
+                "worker_id": "4",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 305814000,
+                "stream_id": 5,
+                "attempt": 1,
+                "worker_id": "4",
+                "rpc": 1,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 307470125,
+                "stream_id": 5,
+                "attempt": 1,
+                "worker_id": "4",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 355560583,
+                "stream_id": 6,
+                "attempt": 1,
+                "worker_id": "5",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 355572500,
+                "stream_id": 6,
+                "attempt": 1,
+                "worker_id": "5",
+                "rpc": 1,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 356614833,
+                "stream_id": 6,
+                "attempt": 1,
+                "worker_id": "5",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 405462708,
+                "stream_id": 7,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 405468875,
+                "stream_id": 7,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 2,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 405878041,
+                "stream_id": 7,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 455339541,
+                "stream_id": 8,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 455346083,
+                "stream_id": 8,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 2,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 455853083,
+                "stream_id": 8,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 508907958,
+                "stream_id": 9,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 508913791,
+                "stream_id": 9,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 2,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 509371750,
+                "stream_id": 9,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 556110000,
+                "stream_id": 10,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 556123666,
+                "stream_id": 10,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 2,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 557287416,
+                "stream_id": 10,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 0,
+                "offset": 0
+              }
+            ],
+            "dropped": 0
+          },
+          "gateway": {
+            "ActiveSessions": 0,
+            "MaxSessions": 10,
+            "Stopping": false
+          },
+          "failover": {
+            "Started": 0,
+            "Attempts": 0,
+            "CaughtUp": 0,
+            "StaleEvents": 0,
+            "ReplayBytes": 0,
+            "ActiveMigrations": 0
+          },
+          "leases": 12,
+          "bindings": [
+            {
+              "diagnostic_id": "rpc-001",
+              "worker": 0,
+              "rpc": 1,
+              "phase": "formal",
+              "variant": 0,
+              "ready": true,
+              "sent": 1600000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-002",
+              "worker": 0,
+              "rpc": 2,
+              "phase": "formal",
+              "variant": 6,
+              "ready": true,
+              "sent": 1600000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-001",
+              "worker": 1,
+              "rpc": 1,
+              "phase": "formal",
+              "variant": 1,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-002",
+              "worker": 1,
+              "rpc": 2,
+              "phase": "formal",
+              "variant": 7,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-001",
+              "worker": 2,
+              "rpc": 1,
+              "phase": "formal",
+              "variant": 2,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-002",
+              "worker": 2,
+              "rpc": 2,
+              "phase": "formal",
+              "variant": 8,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-001",
+              "worker": 3,
+              "rpc": 1,
+              "phase": "formal",
+              "variant": 3,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-002",
+              "worker": 3,
+              "rpc": 2,
+              "phase": "formal",
+              "variant": 9,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-001",
+              "worker": 4,
+              "rpc": 1,
+              "phase": "formal",
+              "variant": 4,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-001",
+              "worker": 5,
+              "rpc": 1,
+              "phase": "formal",
+              "variant": 5,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      {
+        "name": "probe",
+        "cases": [
+          {
+            "variant": 0,
+            "seconds": 20,
+            "completed": true,
+            "error": null,
+            "updates": 29,
+            "finals": 1,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 28,
+                "p50": 1.371693709,
+                "p95": 2.6455665,
+                "p99": 2.681375,
+                "max": 2.681375
+              },
+              "segment_final": {
+                "count": 1,
+                "p50": 2.718705791,
+                "p95": 2.718705791,
+                "p99": 2.718705791,
+                "max": 2.718705791
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 28,
+                "p50": 1.371693709,
+                "p95": 2.6455665,
+                "p99": 2.681375,
+                "max": 2.681375
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.0,
+            "end_to_completed_seconds": 2.718835458,
+            "reasons": []
+          },
+          {
+            "variant": 1,
+            "seconds": 20,
+            "completed": true,
+            "error": null,
+            "updates": 29,
+            "finals": 1,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 27,
+                "p50": 1.690311917,
+                "p95": 2.716956542,
+                "p99": 2.729503541,
+                "max": 2.729503541
+              },
+              "segment_partial": {
+                "count": 1,
+                "p50": 2.8160200829999997,
+                "p95": 2.8160200829999997,
+                "p99": 2.8160200829999997,
+                "max": 2.8160200829999997
+              },
+              "segment_final": {
+                "count": 1,
+                "p50": 2.826321167,
+                "p95": 2.826321167,
+                "p99": 2.826321167,
+                "max": 2.826321167
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 27,
+                "p50": 1.690311917,
+                "p95": 2.716956542,
+                "p99": 2.729503541,
+                "max": 2.729503541
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.0,
+            "end_to_completed_seconds": 2.826675625,
+            "reasons": []
+          },
+          {
+            "variant": 2,
+            "seconds": 20,
+            "completed": true,
+            "error": null,
+            "updates": 27,
+            "finals": 1,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 25,
+                "p50": 0.574773667,
+                "p95": 1.266554291,
+                "p99": 1.525156416,
+                "max": 1.525156416
+              },
+              "segment_partial": {
+                "count": 1,
+                "p50": 1.6053235,
+                "p95": 1.6053235,
+                "p99": 1.6053235,
+                "max": 1.6053235
+              },
+              "segment_final": {
+                "count": 1,
+                "p50": 1.605331666,
+                "p95": 1.605331666,
+                "p99": 1.605331666,
+                "max": 1.605331666
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 25,
+                "p50": 0.574773667,
+                "p95": 1.266554291,
+                "p99": 1.525156416,
+                "max": 1.525156416
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.0,
+            "end_to_completed_seconds": 1.605540334,
+            "reasons": []
+          },
+          {
+            "variant": 3,
+            "seconds": 20,
+            "completed": true,
+            "error": null,
+            "updates": 27,
+            "finals": 1,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 26,
+                "p50": 1.505328292,
+                "p95": 2.683409458,
+                "p99": 2.812625458,
+                "max": 2.812625458
+              },
+              "segment_final": {
+                "count": 1,
+                "p50": 2.95947225,
+                "p95": 2.95947225,
+                "p99": 2.95947225,
+                "max": 2.95947225
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 26,
+                "p50": 1.505328292,
+                "p95": 2.683409458,
+                "p99": 2.812625458,
+                "max": 2.812625458
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.0,
+            "end_to_completed_seconds": 2.971856417,
+            "reasons": []
+          },
+          {
+            "variant": 4,
+            "seconds": 20,
+            "completed": true,
+            "error": null,
+            "updates": 26,
+            "finals": 1,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 25,
+                "p50": 1.865524083,
+                "p95": 2.8203018330000003,
+                "p99": 2.891695459,
+                "max": 2.891695459
+              },
+              "segment_final": {
+                "count": 1,
+                "p50": 2.970595167,
+                "p95": 2.970595167,
+                "p99": 2.970595167,
+                "max": 2.970595167
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 25,
+                "p50": 1.865524083,
+                "p95": 2.8203018330000003,
+                "p99": 2.891695459,
+                "max": 2.891695459
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.0,
+            "end_to_completed_seconds": 2.9706706670000003,
+            "reasons": []
+          },
+          {
+            "variant": 5,
+            "seconds": 20,
+            "completed": true,
+            "error": null,
+            "updates": 27,
+            "finals": 1,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 25,
+                "p50": 1.845037166,
+                "p95": 2.528993958,
+                "p99": 2.672927792,
+                "max": 2.672927792
+              },
+              "segment_partial": {
+                "count": 1,
+                "p50": 2.757713833,
+                "p95": 2.757713833,
+                "p99": 2.757713833,
+                "max": 2.757713833
+              },
+              "segment_final": {
+                "count": 1,
+                "p50": 2.774982333,
+                "p95": 2.774982333,
+                "p99": 2.774982333,
+                "max": 2.774982333
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 25,
+                "p50": 1.845037166,
+                "p95": 2.528993958,
+                "p99": 2.672927792,
+                "max": 2.672927792
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.0,
+            "end_to_completed_seconds": 2.799844625,
+            "reasons": []
+          },
+          {
+            "variant": 6,
+            "seconds": 20,
+            "completed": true,
+            "error": null,
+            "updates": 27,
+            "finals": 1,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 25,
+                "p50": 1.069271708,
+                "p95": 1.888600416,
+                "p99": 1.9541582910000002,
+                "max": 1.9541582910000002
+              },
+              "segment_partial": {
+                "count": 1,
+                "p50": 1.965927416,
+                "p95": 1.965927416,
+                "p99": 1.965927416,
+                "max": 1.965927416
+              },
+              "segment_final": {
+                "count": 1,
+                "p50": 1.981513291,
+                "p95": 1.981513291,
+                "p99": 1.981513291,
+                "max": 1.981513291
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 25,
+                "p50": 1.069271708,
+                "p95": 1.888600416,
+                "p99": 1.9541582910000002,
+                "max": 1.9541582910000002
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.0,
+            "end_to_completed_seconds": 1.981689042,
+            "reasons": []
+          },
+          {
+            "variant": 7,
+            "seconds": 20,
+            "completed": true,
+            "error": null,
+            "updates": 26,
+            "finals": 1,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 24,
+                "p50": 1.382060625,
+                "p95": 2.488203292,
+                "p99": 2.518661959,
+                "max": 2.518661959
+              },
+              "segment_partial": {
+                "count": 1,
+                "p50": 2.643311625,
+                "p95": 2.643311625,
+                "p99": 2.643311625,
+                "max": 2.643311625
+              },
+              "segment_final": {
+                "count": 1,
+                "p50": 2.69888425,
+                "p95": 2.69888425,
+                "p99": 2.69888425,
+                "max": 2.69888425
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 24,
+                "p50": 1.382060625,
+                "p95": 2.488203292,
+                "p99": 2.518661959,
+                "max": 2.518661959
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.0,
+            "end_to_completed_seconds": 2.717731875,
+            "reasons": []
+          },
+          {
+            "variant": 8,
+            "seconds": 20,
+            "completed": true,
+            "error": null,
+            "updates": 23,
+            "finals": 1,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 21,
+                "p50": 2.117876042,
+                "p95": 2.772783125,
+                "p99": 2.812296042,
+                "max": 2.812296042
+              },
+              "segment_partial": {
+                "count": 1,
+                "p50": 2.8646655,
+                "p95": 2.8646655,
+                "p99": 2.8646655,
+                "max": 2.8646655
+              },
+              "segment_final": {
+                "count": 1,
+                "p50": 2.888727958,
+                "p95": 2.888727958,
+                "p99": 2.888727958,
+                "max": 2.888727958
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 21,
+                "p50": 2.117876042,
+                "p95": 2.772783125,
+                "p99": 2.812296042,
+                "max": 2.812296042
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.0,
+            "end_to_completed_seconds": 2.900665042,
+            "reasons": []
+          },
+          {
+            "variant": 9,
+            "seconds": 20,
+            "completed": true,
+            "error": null,
+            "updates": 24,
+            "finals": 1,
+            "response_seconds": {
+              "audio_partial": {
+                "count": 22,
+                "p50": 2.043692416,
+                "p95": 2.778239084,
+                "p99": 2.832153167,
+                "max": 2.832153167
+              },
+              "segment_partial": {
+                "count": 1,
+                "p50": 2.879745667,
+                "p95": 2.879745667,
+                "p99": 2.879745667,
+                "max": 2.879745667
+              },
+              "segment_final": {
+                "count": 1,
+                "p50": 2.891280792,
+                "p95": 2.891280792,
+                "p99": 2.891280792,
+                "max": 2.891280792
+              }
+            },
+            "audio_windows": {
+              "0": {
+                "count": 22,
+                "p50": 2.043692416,
+                "p95": 2.778239084,
+                "p99": 2.832153167,
+                "max": 2.832153167
+              }
+            },
+            "fault_windows": {},
+            "max_audio_write_lag_seconds": 0.0,
+            "end_to_completed_seconds": 2.891374375,
+            "reasons": []
+          }
+        ],
+        "final": {
+          "evaluation": {
+            "events": [
+              {
+                "kind": "replay.selected",
+                "at_ns": 105882708,
+                "stream_id": 1,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 105923916,
+                "stream_id": 1,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 1,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 107736291,
+                "stream_id": 1,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 156090833,
+                "stream_id": 2,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 156102416,
+                "stream_id": 2,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 1,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 157285458,
+                "stream_id": 2,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 205585666,
+                "stream_id": 3,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 205596625,
+                "stream_id": 3,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 1,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 206908541,
+                "stream_id": 3,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 262099166,
+                "stream_id": 4,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 262117208,
+                "stream_id": 4,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 1,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 263450833,
+                "stream_id": 4,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 305799333,
+                "stream_id": 5,
+                "attempt": 1,
+                "worker_id": "4",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 305814000,
+                "stream_id": 5,
+                "attempt": 1,
+                "worker_id": "4",
+                "rpc": 1,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 307470125,
+                "stream_id": 5,
+                "attempt": 1,
+                "worker_id": "4",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 355560583,
+                "stream_id": 6,
+                "attempt": 1,
+                "worker_id": "5",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 355572500,
+                "stream_id": 6,
+                "attempt": 1,
+                "worker_id": "5",
+                "rpc": 1,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 356614833,
+                "stream_id": 6,
+                "attempt": 1,
+                "worker_id": "5",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 405462708,
+                "stream_id": 7,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 405468875,
+                "stream_id": 7,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 2,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 405878041,
+                "stream_id": 7,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 455339541,
+                "stream_id": 8,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 455346083,
+                "stream_id": 8,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 2,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 455853083,
+                "stream_id": 8,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 508907958,
+                "stream_id": 9,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 508913791,
+                "stream_id": 9,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 2,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 509371750,
+                "stream_id": 9,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 556110000,
+                "stream_id": 10,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 556123666,
+                "stream_id": 10,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 2,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 557287416,
+                "stream_id": 10,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 70682675583,
+                "stream_id": 11,
+                "attempt": 1,
+                "worker_id": "4",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 70682676000,
+                "stream_id": 13,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 70682681750,
+                "stream_id": 11,
+                "attempt": 1,
+                "worker_id": "4",
+                "rpc": 2,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 70682706250,
+                "stream_id": 13,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 3,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 70682722875,
+                "stream_id": 14,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 70682728083,
+                "stream_id": 14,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 3,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 70682729333,
+                "stream_id": 12,
+                "attempt": 1,
+                "worker_id": "5",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 70682743833,
+                "stream_id": 12,
+                "attempt": 1,
+                "worker_id": "5",
+                "rpc": 2,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 70682778708,
+                "stream_id": 15,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 70682782166,
+                "stream_id": 15,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 3,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 70682978541,
+                "stream_id": 17,
+                "attempt": 1,
+                "worker_id": "4",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 70682991375,
+                "stream_id": 17,
+                "attempt": 1,
+                "worker_id": "4",
+                "rpc": 3,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 70682998791,
+                "stream_id": 16,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 70683004916,
+                "stream_id": 16,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 3,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 70683051375,
+                "stream_id": 18,
+                "attempt": 1,
+                "worker_id": "5",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 70683054041,
+                "stream_id": 18,
+                "attempt": 1,
+                "worker_id": "5",
+                "rpc": 3,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 70683237458,
+                "stream_id": 19,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 70683245500,
+                "stream_id": 19,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 4,
+                "offset": 0
+              },
+              {
+                "kind": "replay.selected",
+                "at_ns": 70683345458,
+                "stream_id": 20,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.rpc_bound",
+                "at_ns": 70683351333,
+                "stream_id": 20,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 4,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 70683460166,
+                "stream_id": 14,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 70683478291,
+                "stream_id": 11,
+                "attempt": 1,
+                "worker_id": "4",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 70683582375,
+                "stream_id": 18,
+                "attempt": 1,
+                "worker_id": "5",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 70683592333,
+                "stream_id": 17,
+                "attempt": 1,
+                "worker_id": "4",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 70683598708,
+                "stream_id": 12,
+                "attempt": 1,
+                "worker_id": "5",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 70683662708,
+                "stream_id": 16,
+                "attempt": 1,
+                "worker_id": "3",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 70684220291,
+                "stream_id": 20,
+                "attempt": 1,
+                "worker_id": "1",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 70684254708,
+                "stream_id": 15,
+                "attempt": 1,
+                "worker_id": "2",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 70711441500,
+                "stream_id": 13,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 0,
+                "offset": 0
+              },
+              {
+                "kind": "replay.ready",
+                "at_ns": 70712160416,
+                "stream_id": 19,
+                "attempt": 1,
+                "worker_id": "0",
+                "rpc": 0,
+                "offset": 0
+              }
+            ],
+            "dropped": 0
+          },
+          "gateway": {
+            "ActiveSessions": 0,
+            "MaxSessions": 10,
+            "Stopping": false
+          },
+          "failover": {
+            "Started": 0,
+            "Attempts": 0,
+            "CaughtUp": 0,
+            "StaleEvents": 0,
+            "ReplayBytes": 0,
+            "ActiveMigrations": 0
+          },
+          "leases": 12,
+          "bindings": [
+            {
+              "diagnostic_id": "rpc-001",
+              "worker": 0,
+              "rpc": 1,
+              "phase": "formal",
+              "variant": 0,
+              "ready": true,
+              "sent": 1600000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-002",
+              "worker": 0,
+              "rpc": 2,
+              "phase": "formal",
+              "variant": 6,
+              "ready": true,
+              "sent": 1600000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-003",
+              "worker": 0,
+              "rpc": 3,
+              "phase": "probe",
+              "variant": 4,
+              "ready": true,
+              "sent": 640000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-004",
+              "worker": 0,
+              "rpc": 4,
+              "phase": "probe",
+              "variant": 3,
+              "ready": true,
+              "sent": 640000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-001",
+              "worker": 1,
+              "rpc": 1,
+              "phase": "formal",
+              "variant": 1,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-002",
+              "worker": 1,
+              "rpc": 2,
+              "phase": "formal",
+              "variant": 7,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-003",
+              "worker": 1,
+              "rpc": 3,
+              "phase": "probe",
+              "variant": 0,
+              "ready": true,
+              "sent": 640000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-004",
+              "worker": 1,
+              "rpc": 4,
+              "phase": "probe",
+              "variant": 7,
+              "ready": true,
+              "sent": 640000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-001",
+              "worker": 2,
+              "rpc": 1,
+              "phase": "formal",
+              "variant": 2,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-002",
+              "worker": 2,
+              "rpc": 2,
+              "phase": "formal",
+              "variant": 8,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-003",
+              "worker": 2,
+              "rpc": 3,
+              "phase": "probe",
+              "variant": 6,
+              "ready": true,
+              "sent": 640000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-001",
+              "worker": 3,
+              "rpc": 1,
+              "phase": "formal",
+              "variant": 3,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-002",
+              "worker": 3,
+              "rpc": 2,
+              "phase": "formal",
+              "variant": 9,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-003",
+              "worker": 3,
+              "rpc": 3,
+              "phase": "probe",
+              "variant": 2,
+              "ready": true,
+              "sent": 640000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-001",
+              "worker": 4,
+              "rpc": 1,
+              "phase": "formal",
+              "variant": 4,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-002",
+              "worker": 4,
+              "rpc": 2,
+              "phase": "probe",
+              "variant": 9,
+              "ready": true,
+              "sent": 640000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-003",
+              "worker": 4,
+              "rpc": 3,
+              "phase": "probe",
+              "variant": 8,
+              "ready": true,
+              "sent": 640000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-001",
+              "worker": 5,
+              "rpc": 1,
+              "phase": "formal",
+              "variant": 5,
+              "ready": true,
+              "sent": 2240000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-002",
+              "worker": 5,
+              "rpc": 2,
+              "phase": "probe",
+              "variant": 1,
+              "ready": true,
+              "sent": 640000,
+              "base": 0,
+              "terminal": true
+            },
+            {
+              "diagnostic_id": "rpc-003",
+              "worker": 5,
+              "rpc": 3,
+              "phase": "probe",
+              "variant": 5,
+              "ready": true,
+              "sent": 640000,
+              "base": 0,
+              "terminal": true
+            }
+          ],
+          "dropped": 0
+        }
+      }
+    ],
+    "rpcs": [
+      {
+        "worker": 0,
+        "rpc": 1,
+        "phase": "formal",
+        "variant": 0,
+        "base": 0,
+        "audio_bytes": 1600000,
+        "updates": 75,
+        "fence_seconds": {
+          "count": 97,
+          "p50": 0.000178333,
+          "p95": 0.0133915,
+          "p99": 0.024520667,
+          "max": 0.024520667
+        }
+      },
+      {
+        "worker": 0,
+        "rpc": 2,
+        "phase": "formal",
+        "variant": 6,
+        "base": 0,
+        "audio_bytes": 1600000,
+        "updates": 68,
+        "fence_seconds": {
+          "count": 96,
+          "p50": 0.000201375,
+          "p95": 0.000756625,
+          "p99": 0.030607417,
+          "max": 0.030607417
+        }
+      },
+      {
+        "worker": 0,
+        "rpc": 3,
+        "phase": "probe",
+        "variant": 4,
+        "base": 0,
+        "audio_bytes": 640000,
+        "updates": 26,
+        "fence_seconds": {
+          "count": 4,
+          "p50": 0.239723208,
+          "p95": 0.817759709,
+          "p99": 0.817759709,
+          "max": 0.817759709
+        }
+      },
+      {
+        "worker": 0,
+        "rpc": 4,
+        "phase": "probe",
+        "variant": 3,
+        "base": 0,
+        "audio_bytes": 640000,
+        "updates": 27,
+        "fence_seconds": {
+          "count": 4,
+          "p50": 0.495927083,
+          "p95": 0.661767625,
+          "p99": 0.661767625,
+          "max": 0.661767625
+        }
+      },
+      {
+        "worker": 1,
+        "rpc": 1,
+        "phase": "formal",
+        "variant": 1,
+        "base": 0,
+        "audio_bytes": 2240000,
+        "updates": 103,
+        "fence_seconds": {
+          "count": 134,
+          "p50": 0.000182625,
+          "p95": 0.013659792,
+          "p99": 0.016457917,
+          "max": 0.017300333
+        }
+      },
+      {
+        "worker": 1,
+        "rpc": 2,
+        "phase": "formal",
+        "variant": 7,
+        "base": 0,
+        "audio_bytes": 2240000,
+        "updates": 91,
+        "fence_seconds": {
+          "count": 133,
+          "p50": 0.000212584,
+          "p95": 0.011139,
+          "p99": 0.017284917,
+          "max": 0.026945084
+        }
+      },
+      {
+        "worker": 1,
+        "rpc": 3,
+        "phase": "probe",
+        "variant": 0,
+        "base": 0,
+        "audio_bytes": 640000,
+        "updates": 29,
+        "fence_seconds": {
+          "count": 4,
+          "p50": 0.403643375,
+          "p95": 0.521237917,
+          "p99": 0.521237917,
+          "max": 0.521237917
+        }
+      },
+      {
+        "worker": 1,
+        "rpc": 4,
+        "phase": "probe",
+        "variant": 7,
+        "base": 0,
+        "audio_bytes": 640000,
+        "updates": 26,
+        "fence_seconds": {
+          "count": 4,
+          "p50": 0.280154417,
+          "p95": 0.600367459,
+          "p99": 0.600367459,
+          "max": 0.600367459
+        }
+      },
+      {
+        "worker": 2,
+        "rpc": 1,
+        "phase": "formal",
+        "variant": 2,
+        "base": 0,
+        "audio_bytes": 2240000,
+        "updates": 95,
+        "fence_seconds": {
+          "count": 135,
+          "p50": 0.000212292,
+          "p95": 0.000684292,
+          "p99": 0.011921375,
+          "max": 0.012180042
+        }
+      },
+      {
+        "worker": 2,
+        "rpc": 2,
+        "phase": "formal",
+        "variant": 8,
+        "base": 0,
+        "audio_bytes": 2240000,
+        "updates": 80,
+        "fence_seconds": {
+          "count": 133,
+          "p50": 0.000176708,
+          "p95": 0.009971917,
+          "p99": 0.011103875,
+          "max": 0.019839834
+        }
+      },
+      {
+        "worker": 2,
+        "rpc": 3,
+        "phase": "probe",
+        "variant": 6,
+        "base": 0,
+        "audio_bytes": 640000,
+        "updates": 27,
+        "fence_seconds": {
+          "count": 4,
+          "p50": 0.142918167,
+          "p95": 0.473609125,
+          "p99": 0.473609125,
+          "max": 0.473609125
+        }
+      },
+      {
+        "worker": 3,
+        "rpc": 1,
+        "phase": "formal",
+        "variant": 3,
+        "base": 0,
+        "audio_bytes": 2240000,
+        "updates": 96,
+        "fence_seconds": {
+          "count": 133,
+          "p50": 0.0001875,
+          "p95": 0.0078145,
+          "p99": 0.015355208,
+          "max": 0.095930583
+        }
+      },
+      {
+        "worker": 3,
+        "rpc": 2,
+        "phase": "formal",
+        "variant": 9,
+        "base": 0,
+        "audio_bytes": 2240000,
+        "updates": 82,
+        "fence_seconds": {
+          "count": 135,
+          "p50": 0.00017025,
+          "p95": 0.000431417,
+          "p99": 0.01132525,
+          "max": 0.02363275
+        }
+      },
+      {
+        "worker": 3,
+        "rpc": 3,
+        "phase": "probe",
+        "variant": 2,
+        "base": 0,
+        "audio_bytes": 640000,
+        "updates": 27,
+        "fence_seconds": {
+          "count": 3,
+          "p50": 0.447000209,
+          "p95": 0.552027625,
+          "p99": 0.552027625,
+          "max": 0.552027625
+        }
+      },
+      {
+        "worker": 4,
+        "rpc": 1,
+        "phase": "formal",
+        "variant": 4,
+        "base": 0,
+        "audio_bytes": 2240000,
+        "updates": 90,
+        "fence_seconds": {
+          "count": 135,
+          "p50": 0.000193292,
+          "p95": 0.000439292,
+          "p99": 0.000776041,
+          "max": 0.044012
+        }
+      },
+      {
+        "worker": 4,
+        "rpc": 2,
+        "phase": "probe",
+        "variant": 9,
+        "base": 0,
+        "audio_bytes": 640000,
+        "updates": 24,
+        "fence_seconds": {
+          "count": 4,
+          "p50": 0.36528875,
+          "p95": 0.788591417,
+          "p99": 0.788591417,
+          "max": 0.788591417
+        }
+      },
+      {
+        "worker": 4,
+        "rpc": 3,
+        "phase": "probe",
+        "variant": 8,
+        "base": 0,
+        "audio_bytes": 640000,
+        "updates": 23,
+        "fence_seconds": {
+          "count": 4,
+          "p50": 0.365914583,
+          "p95": 0.630524917,
+          "p99": 0.630524917,
+          "max": 0.630524917
+        }
+      },
+      {
+        "worker": 5,
+        "rpc": 1,
+        "phase": "formal",
+        "variant": 5,
+        "base": 0,
+        "audio_bytes": 2240000,
+        "updates": 95,
+        "fence_seconds": {
+          "count": 133,
+          "p50": 0.000213292,
+          "p95": 0.000420583,
+          "p99": 0.0125285,
+          "max": 0.012896792
+        }
+      },
+      {
+        "worker": 5,
+        "rpc": 2,
+        "phase": "probe",
+        "variant": 1,
+        "base": 0,
+        "audio_bytes": 640000,
+        "updates": 29,
+        "fence_seconds": {
+          "count": 4,
+          "p50": 0.357142042,
+          "p95": 0.6293735,
+          "p99": 0.6293735,
+          "max": 0.6293735
+        }
+      },
+      {
+        "worker": 5,
+        "rpc": 3,
+        "phase": "probe",
+        "variant": 5,
+        "base": 0,
+        "audio_bytes": 640000,
+        "updates": 27,
+        "fence_seconds": {
+          "count": 4,
+          "p50": 0.3254945,
+          "p95": 0.818713125,
+          "p99": 0.818713125,
+          "max": 0.818713125
+        }
+      }
+    ],
+    "fence_seconds": {
+      "count": 1303,
+      "p50": 0.000198292,
+      "p95": 0.012309375,
+      "p99": 0.495927083,
+      "max": 0.818713125
+    },
+    "detected_seconds_interval": null,
+    "all_caught_up_seconds_interval": null,
+    "migrations": [],
+    "resources": {
+      "valid": true,
+      "rows": 296,
+      "max_gap_seconds": 0.305575084,
+      "max_span_seconds": 0.122135042,
+      "clock_drift_seconds": 0.002202375,
+      "worker_observed_sum_rss_peak_mib": 2488.84375,
+      "processes": {
+        "driver": {
+          "rss_peak_mib": 139.015625,
+          "cpu_core_equivalents": 0.09584225494610742,
+          "window_seconds": 73.7504455
+        },
+        "gateway": {
+          "rss_peak_mib": 59.875,
+          "cpu_core_equivalents": 0.04761397678607921,
+          "window_seconds": 73.7504455
+        },
+        "worker-00": {
+          "rss_peak_mib": 266.890625,
+          "cpu_core_equivalents": 0.2859182186228285,
+          "window_seconds": 73.7504455
+        },
+        "worker-01": {
+          "rss_peak_mib": 404.15625,
+          "cpu_core_equivalents": 0.369770634131288,
+          "window_seconds": 73.7504455
+        },
+        "worker-02": {
+          "rss_peak_mib": 462.75,
+          "cpu_core_equivalents": 0.3202957872301938,
+          "window_seconds": 73.7504455
+        },
+        "worker-03": {
+          "rss_peak_mib": 470.453125,
+          "cpu_core_equivalents": 0.3141614242859048,
+          "window_seconds": 73.7504455
+        },
+        "worker-04": {
+          "rss_peak_mib": 412.8125,
+          "cpu_core_equivalents": 0.22870566931016031,
+          "window_seconds": 73.7504455
+        },
+        "worker-05": {
+          "rss_peak_mib": 491.734375,
+          "cpu_core_equivalents": 0.23875267302622602,
+          "window_seconds": 73.7504455
+        }
+      }
+    }
+  },
+  "operations": {
+    "samples": 296,
+    "sample_span_seconds": {
+      "count": 296,
+      "p50": 0.007841875,
+      "p95": 0.013724125,
+      "p99": 0.027494083,
+      "max": 0.122135042
+    },
+    "coordination_seconds": {
+      "count": 296,
+      "p50": 7.708e-06,
+      "p95": 5.2458e-05,
+      "p99": 0.000105208,
+      "max": 0.001677583
+    },
+    "phases_seconds": {
+      "driver/http_headers": {
+        "count": 296,
+        "p50": 0.002770958,
+        "p95": 0.005694125,
+        "p99": 0.013565291,
+        "max": 0.110805166
+      },
+      "driver/http_body_read": {
+        "count": 296,
+        "p50": 0.000103667,
+        "p95": 0.000705417,
+        "p99": 0.001316833,
+        "max": 0.001525291
+      },
+      "driver/http_body_close": {
+        "count": 296,
+        "p50": 1.042e-06,
+        "p95": 7.084e-06,
+        "p99": 1.4291e-05,
+        "max": 0.000210625
+      },
+      "driver/file_open": {
+        "count": 296,
+        "p50": 9.0541e-05,
+        "p95": 0.000283834,
+        "p99": 0.000768917,
+        "max": 0.013071833
+      },
+      "driver/file_write": {
+        "count": 296,
+        "p50": 3.15e-05,
+        "p95": 0.000261542,
+        "p99": 0.002189916,
+        "max": 0.015643958
+      },
+      "driver/file_close": {
+        "count": 296,
+        "p50": 1.9708e-05,
+        "p95": 3.7916e-05,
+        "p99": 9e-05,
+        "max": 0.002882708
+      },
+      "gateway/http_headers": {
+        "count": 296,
+        "p50": 0.001343542,
+        "p95": 0.002533,
+        "p99": 0.010867709,
+        "max": 0.02443125
+      },
+      "gateway/http_body_read": {
+        "count": 296,
+        "p50": 0.000278834,
+        "p95": 0.000585458,
+        "p99": 0.001696917,
+        "max": 0.002527583
+      },
+      "gateway/http_body_close": {
+        "count": 296,
+        "p50": 7.125e-06,
+        "p95": 3.625e-05,
+        "p99": 0.000127208,
+        "max": 0.001737375
+      },
+      "gateway/file_open": {
+        "count": 296,
+        "p50": 0.000211959,
+        "p95": 0.0004855,
+        "p99": 0.001169416,
+        "max": 0.013438958
+      },
+      "gateway/file_write": {
+        "count": 296,
+        "p50": 8.0167e-05,
+        "p95": 0.000376166,
+        "p99": 0.002629542,
+        "max": 0.016221667
+      },
+      "gateway/file_close": {
+        "count": 296,
+        "p50": 5.2625e-05,
+        "p95": 0.000123834,
+        "p99": 0.000371625,
+        "max": 0.000783458
+      },
+      "worker-00/http_headers": {
+        "count": 296,
+        "p50": 0.001468958,
+        "p95": 0.002430042,
+        "p99": 0.008111917,
+        "max": 0.016733334
+      },
+      "worker-00/http_body_read": {
+        "count": 296,
+        "p50": 0.000297334,
+        "p95": 0.000584458,
+        "p99": 0.001824417,
+        "max": 0.00472475
+      },
+      "worker-00/http_body_close": {
+        "count": 296,
+        "p50": 1.75e-06,
+        "p95": 3.5833e-05,
+        "p99": 6.6458e-05,
+        "max": 0.0002815
+      },
+      "worker-00/file_open": {
+        "count": 296,
+        "p50": 0.000234833,
+        "p95": 0.0006535,
+        "p99": 0.002150708,
+        "max": 0.013605333
+      },
+      "worker-00/file_write": {
+        "count": 296,
+        "p50": 6.825e-05,
+        "p95": 0.000805584,
+        "p99": 0.001990166,
+        "max": 0.01603575
+      },
+      "worker-00/file_close": {
+        "count": 296,
+        "p50": 2.9792e-05,
+        "p95": 9.625e-05,
+        "p99": 0.000223583,
+        "max": 0.000654667
+      },
+      "worker-01/http_headers": {
+        "count": 296,
+        "p50": 0.00144925,
+        "p95": 0.004448917,
+        "p99": 0.011859209,
+        "max": 0.032159458
+      },
+      "worker-01/http_body_read": {
+        "count": 296,
+        "p50": 0.000301334,
+        "p95": 0.00059325,
+        "p99": 0.001817875,
+        "max": 0.004789083
+      },
+      "worker-01/http_body_close": {
+        "count": 296,
+        "p50": 1.709e-06,
+        "p95": 2.1916e-05,
+        "p99": 6.925e-05,
+        "max": 0.000124542
+      },
+      "worker-01/file_open": {
+        "count": 296,
+        "p50": 0.000227167,
+        "p95": 0.00060125,
+        "p99": 0.00167625,
+        "max": 0.00252275
+      },
+      "worker-01/file_write": {
+        "count": 296,
+        "p50": 6.7459e-05,
+        "p95": 0.000722125,
+        "p99": 0.00390925,
+        "max": 0.011548708
+      },
+      "worker-01/file_close": {
+        "count": 296,
+        "p50": 3.2542e-05,
+        "p95": 0.0001065,
+        "p99": 0.000640083,
+        "max": 0.012626417
+      },
+      "worker-02/http_headers": {
+        "count": 296,
+        "p50": 0.001456,
+        "p95": 0.003086875,
+        "p99": 0.015375083,
+        "max": 0.019678625
+      },
+      "worker-02/http_body_read": {
+        "count": 296,
+        "p50": 0.00032075,
+        "p95": 0.000710208,
+        "p99": 0.002520666,
+        "max": 0.004233625
+      },
+      "worker-02/http_body_close": {
+        "count": 296,
+        "p50": 1.833e-06,
+        "p95": 2.6833e-05,
+        "p99": 5.3875e-05,
+        "max": 0.000173416
+      },
+      "worker-02/file_open": {
+        "count": 296,
+        "p50": 0.000220875,
+        "p95": 0.00074875,
+        "p99": 0.00450025,
+        "max": 0.013534
+      },
+      "worker-02/file_write": {
+        "count": 296,
+        "p50": 6.5042e-05,
+        "p95": 0.0006785,
+        "p99": 0.003701875,
+        "max": 0.015923209
+      },
+      "worker-02/file_close": {
+        "count": 296,
+        "p50": 2.9959e-05,
+        "p95": 0.000132167,
+        "p99": 0.000584125,
+        "max": 0.003230542
+      },
+      "worker-03/http_headers": {
+        "count": 296,
+        "p50": 0.001480083,
+        "p95": 0.003589791,
+        "p99": 0.014981667,
+        "max": 0.034483459
+      },
+      "worker-03/http_body_read": {
+        "count": 296,
+        "p50": 0.000300583,
+        "p95": 0.000588709,
+        "p99": 0.001380584,
+        "max": 0.016563458
+      },
+      "worker-03/http_body_close": {
+        "count": 296,
+        "p50": 1.792e-06,
+        "p95": 2.2458e-05,
+        "p99": 3.8667e-05,
+        "max": 9.45e-05
+      },
+      "worker-03/file_open": {
+        "count": 296,
+        "p50": 0.000222375,
+        "p95": 0.000531625,
+        "p99": 0.001425416,
+        "max": 0.060995875
+      },
+      "worker-03/file_write": {
+        "count": 296,
+        "p50": 6.475e-05,
+        "p95": 0.001001333,
+        "p99": 0.002254917,
+        "max": 0.003802542
+      },
+      "worker-03/file_close": {
+        "count": 296,
+        "p50": 3.075e-05,
+        "p95": 0.000103667,
+        "p99": 0.000248125,
+        "max": 0.012609833
+      },
+      "worker-04/http_headers": {
+        "count": 296,
+        "p50": 0.001449584,
+        "p95": 0.004364,
+        "p99": 0.014550917,
+        "max": 0.02261025
+      },
+      "worker-04/http_body_read": {
+        "count": 296,
+        "p50": 0.000316834,
+        "p95": 0.000585709,
+        "p99": 0.001191083,
+        "max": 0.001463792
+      },
+      "worker-04/http_body_close": {
+        "count": 296,
+        "p50": 1.708e-06,
+        "p95": 2.7042e-05,
+        "p99": 7.3542e-05,
+        "max": 0.000228542
+      },
+      "worker-04/file_open": {
+        "count": 296,
+        "p50": 0.0002385,
+        "p95": 0.000676291,
+        "p99": 0.00249075,
+        "max": 0.005583792
+      },
+      "worker-04/file_write": {
+        "count": 296,
+        "p50": 7.2167e-05,
+        "p95": 0.000693666,
+        "p99": 0.002137583,
+        "max": 0.011546417
+      },
+      "worker-04/file_close": {
+        "count": 296,
+        "p50": 3.0583e-05,
+        "p95": 9.4959e-05,
+        "p99": 0.000279417,
+        "max": 0.012363167
+      },
+      "worker-05/http_headers": {
+        "count": 296,
+        "p50": 0.001470417,
+        "p95": 0.002806458,
+        "p99": 0.008036958,
+        "max": 0.016248791
+      },
+      "worker-05/http_body_read": {
+        "count": 296,
+        "p50": 0.000290291,
+        "p95": 0.000645875,
+        "p99": 0.002416333,
+        "max": 0.00271825
+      },
+      "worker-05/http_body_close": {
+        "count": 296,
+        "p50": 1.708e-06,
+        "p95": 2.3917e-05,
+        "p99": 9.4916e-05,
+        "max": 0.000127541
+      },
+      "worker-05/file_open": {
+        "count": 296,
+        "p50": 0.000215083,
+        "p95": 0.000698416,
+        "p99": 0.001360166,
+        "max": 0.001614833
+      },
+      "worker-05/file_write": {
+        "count": 296,
+        "p50": 6.6917e-05,
+        "p95": 0.000715166,
+        "p99": 0.002567542,
+        "max": 0.011477417
+      },
+      "worker-05/file_close": {
+        "count": 296,
+        "p50": 2.825e-05,
+        "p95": 0.000105833,
+        "p99": 0.000358917,
+        "max": 0.000711625
+      },
+      "rss/rss_query": {
+        "count": 296,
+        "p50": 0.007766458,
+        "p95": 0.012386917,
+        "p99": 0.02665125,
+        "max": 0.118089292
+      }
+    },
+    "operations_over_250ms": [],
+    "new_faults": 0,
+    "scope": "independent no-fault diagnostic; per-operation durations share one monotonic clock; parallel phases are not summed"
+  }
+}

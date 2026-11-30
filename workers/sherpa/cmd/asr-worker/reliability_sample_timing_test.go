@@ -38,6 +38,7 @@ type resourceTiming struct {
 	BeginNS        int64          `json:"begin_ns"`
 	EndNS          int64          `json:"end_ns"`
 	CoordinationNS int64          `json:"coordination_ns"`
+	RSSBytes       []int64        `json:"rss_bytes"`
 	Tasks          []resourceTask `json:"tasks"`
 }
 
@@ -141,7 +142,9 @@ func timedResourceSample(ctx context.Context, dir string, epoch time.Time, targe
 			_ = phase(t, "file_close", file.Close)
 		})
 	}
-	launch(len(keys), "rss", func(t *resourceTask) { _ = phase(t, "rss_query", func() error { _, e := ops.rss(pids); return e }) })
+	launch(len(keys), "rss", func(t *resourceTask) {
+		_ = phase(t, "rss_query", func() error { var e error; result.RSSBytes, e = ops.rss(pids); return e })
+	})
 	wg.Wait()
 	if ops.afterTasks != nil {
 		ops.afterTasks()

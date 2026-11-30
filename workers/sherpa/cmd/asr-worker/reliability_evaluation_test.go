@@ -31,6 +31,9 @@ func (p loadedPlan) evaluationSessions() int {
 func (p loadedPlan) evaluationBaseline() bool { return p.Evaluation != nil && p.Evaluation.Baseline }
 func (p loadedPlan) validateEvaluation() error {
 	e := p.Evaluation
+	if p.ResourceMode == "phase-diagnostic" && (e == nil || !e.Baseline) {
+		return fmt.Errorf("phase diagnostic requires explicit no-fault evaluation")
+	}
 	if e == nil {
 		return nil
 	}

@@ -150,3 +150,18 @@ func TestResourceTimingRejectsUnsafeTargetsBeforeStartingWork(t *testing.T) {
 		}
 	}
 }
+
+func TestPhaseDiagnosticCannotSelectFaultInjection(t *testing.T) {
+	p := loadedPlan{Workers: 6, Enabled: true, Window: "mid", Fault: "stop", ObserveCommands: true, ObservePacing: true, ResourceMode: "phase-diagnostic", Evaluation: &evaluationSettings{TrialID: "diagnostic", Fraction: .4, Sessions: 10, Baseline: true}}
+	if err := p.validateEvaluation(); err != nil {
+		t.Fatal(err)
+	}
+	p.Evaluation.Baseline = false
+	if p.validateEvaluation() == nil {
+		t.Fatal("diagnostic enabled real fault")
+	}
+	p.Evaluation = nil
+	if p.validateEvaluation() == nil {
+		t.Fatal("diagnostic accepted legacy plan")
+	}
+}
