@@ -283,6 +283,12 @@ func (r *v2ClientRun) acceptRead(event v2ReadEvent) error {
 		return err
 	}
 	generation := r.current.generation
+	if msg.typ == wsprotocol.MessageTypeFailed {
+		if msg.failed.Generation != generation || r.state.completed {
+			return errV2ClientProtocol
+		}
+		return &V2SessionError{Code: msg.failed.Code}
+	}
 	if r.phase == v2Cancelling {
 		switch msg.typ {
 		case wsprotocol.MessageTypeCancelled:

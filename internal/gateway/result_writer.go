@@ -25,12 +25,13 @@ type resultWriteConn interface {
 
 // resultWriterConfig 在构造后保持不变。
 type resultWriterConfig struct {
-	session         *resumableSession // 已运行的逻辑会话，通过命令访问其状态。
-	generation      uint64            // 本次连接的固定代次，必须非零。
-	conn            resultWriteConn   // 本次连接的固定句柄。
-	writeTimeout    time.Duration     // 单次 Write 期限，必须为正。
-	controlCtx      context.Context   // 逻辑会话生命周期，用于成功报告。
-	cancelRequested <-chan struct{}   // 可选；停止普通输出，确认由附着的同一writer继续发送。
+	session          *resumableSession // 已运行的逻辑会话，通过命令访问其状态。
+	generation       uint64            // 本次连接的固定代次，必须非零。
+	conn             resultWriteConn   // 本次连接的固定句柄。
+	writeTimeout     time.Duration     // 单次 Write 期限，必须为正。
+	controlCtx       context.Context   // 逻辑会话生命周期，用于成功报告。
+	failureRequested <-chan struct{}   // Stops ordinary output for a terminal failed notification.
+	cancelRequested  <-chan struct{}   // 可选；停止普通输出，确认由附着的同一writer继续发送。
 }
 
 // resultWriter 只运行一次；自身不启动 goroutine、不拥有连接关闭权。
@@ -219,6 +220,7 @@ func (w *resultWriter) runLoop(ctx context.Context, lastInput *inputAcceptance) 
 		case <-ctx.Done():
 		case <-w.config.session.controlDone:
 		case <-w.config.cancelRequested:
+		case <-w.config.failureRequested:
 		}
 	}
 }
@@ -310,6 +312,8 @@ func (w *resultWriter) stopCause(ctx context.Context) error {
 		return cause
 	}
 	select {
+	case <-w.config.failureRequested:
+		return errResumeClosed
 	case <-w.config.cancelRequested:
 		return ErrSessionCanceled
 	default:

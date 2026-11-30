@@ -211,6 +211,7 @@ type v2ServerMessage struct {
 	result     wsprotocol.SequencedResultMessage
 	completed  wsprotocol.CompletedMessage
 	cancelled  wsprotocol.CancelledMessage
+	failed     wsprotocol.FailedMessage
 	entryError wsprotocol.V2ErrorMessage
 }
 
@@ -236,6 +237,8 @@ func decodeV2Message(data []byte) (v2ServerMessage, error) {
 		target = &message.completed
 	case wsprotocol.MessageTypeCancelled:
 		target = &message.cancelled
+	case wsprotocol.MessageTypeFailed:
+		target = &message.failed
 	case wsprotocol.MessageTypeError:
 		target = &message.entryError
 	default:
@@ -245,6 +248,9 @@ func decodeV2Message(data []byte) (v2ServerMessage, error) {
 		return v2ServerMessage{}, errV2ClientProtocol
 	}
 	if message.typ == wsprotocol.MessageTypeError && message.entryError.Code == "" {
+		return v2ServerMessage{}, errV2ClientProtocol
+	}
+	if message.typ == wsprotocol.MessageTypeFailed && (message.failed.Code == "" || message.failed.Generation == 0) {
 		return v2ServerMessage{}, errV2ClientProtocol
 	}
 	return message, nil

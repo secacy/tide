@@ -259,6 +259,7 @@ func TestFailoverFailurePathsOverWebSocketTCP(t *testing.T) {
 					t.Fatal("second replacement did not run", b.calls.Load(), c.calls.Load())
 				}
 			} else {
+				failureSeen := false
 				for {
 					_, raw, err := victim.Read(ctx)
 					if err != nil {
@@ -276,9 +277,27 @@ func TestFailoverFailurePathsOverWebSocketTCP(t *testing.T) {
 					if err := json.Unmarshal(raw, &tag); err != nil {
 						t.Fatal(err)
 					}
+					if tag.Type == "failed" {
+						if failureSeen {
+							t.Fatal("duplicate terminal failure")
+						}
+						var message wsprotocol.FailedMessage
+						if err := json.Unmarshal(raw, &message); err != nil {
+							t.Fatal(err)
+						}
+						want := map[string]wsprotocol.V2FailureCode{"no_capacity_deadline": wsprotocol.V2FailureMigrationExpired, "replay_budget": wsprotocol.V2FailureReplayBudget, "revision_mismatch": wsprotocol.V2FailureReplayMismatch}[mode]
+						if message.Generation != 1 || message.Code != want {
+							t.Fatalf("failure: %+v", message)
+						}
+						failureSeen = true
+						continue
+					}
 					if tag.Type != "audio_ack" {
 						t.Fatalf("failed victim leaked output/completion: %s", raw)
 					}
+				}
+				if !failureSeen {
+					t.Fatal("missing classified failure notification")
 				}
 				failureFinish(t, ctx, healthy)
 			}

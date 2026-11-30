@@ -75,7 +75,7 @@ func (s *resumableSession) runCoordinator(
 	now func() time.Time,
 	worker *sessionWorker,
 	connections *sessionConnections,
-) error {
+) (terminalError error) {
 	if ctx == nil {
 		panic("gateway: nil session control context")
 	}
@@ -235,6 +235,9 @@ func (s *resumableSession) runCoordinator(
 	}
 
 	defer func() {
+		if code := sessionFailureCode(terminalError); code != "" {
+			s.finishFailure(ctx, connections, code)
+		}
 		stopWakeTimer()
 		s.resume.close()
 
