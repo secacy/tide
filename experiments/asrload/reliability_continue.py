@@ -114,6 +114,7 @@ def prepare(source,root,model):
 def execute(root,model):
     f=frozen(root);ctl=load(Path(__file__).resolve().parent/'identity.json')
     if f.run.sha(Path(__file__))!=ctl['controller_sha256']:raise ValueError('controller drift')
+    if ctl.get('rescope_sha256') and f.run.sha(root/'rescope.json')!=ctl['rescope_sha256']:raise ValueError('rescope authorization drift')
     if (root/'stop.json').exists():raise ValueError('already stopped; preserve and create reviewed continuation')
     f.suite.verify_identity(root,model)
     schedule=load(root/'schedule.json');records=load(root/'observations.json');done={r['id'] for r in records}
@@ -123,7 +124,8 @@ def execute(root,model):
         for index,trial in enumerate(schedule['trials']):
             if trial['id'] in done:continue
             available=pending(schedule,load(root/'attempts.json'))
-            for baseline in ((False,True) if index%2==0 else (True,False)):
+            order_index=schedule.get('source_order',{}).get(trial['id'],index)
+            for baseline in ((False,True) if order_index%2==0 else (True,False)):
                 name=f.suite.point_plan(trial,baseline)['name']
                 if name not in available:continue
                 f.suite.verify_identity(root,model)

@@ -36,6 +36,31 @@ def checked_path(root,name):
     return path
 
 
+def schedule_target(root,schedule):
+    """Accept the original 400, or the explicitly authorized deterministic 160."""
+    strata={(f,w) for f in ('kill','stop') for w in ('mid','boundary','end','resume')}
+    rescope=root/'rescope.json'
+    if not rescope.exists():
+        total,each=400,50
+    else:
+        note=load(rescope)
+        if (note.get('authorized_total'),note.get('per_stratum'))!=(160,20):raise ValueError('unapproved rescope')
+        original=load(checked_path(root,note['original_schedule']))
+        if fingerprint(original)!=note['original_schedule_sha256']:raise ValueError('original schedule drift')
+        if len(original['trials'])!=400 or Counter((t['fault'],t['window']) for t in original['trials'])!={k:50 for k in strata}:
+            raise ValueError('original 400 strata changed')
+        counts=Counter();expected=[];order={}
+        for i,t in enumerate(original['trials']):
+            key=(t['fault'],t['window'])
+            if counts[key]<20:expected.append(t);order[t['id']]=i;counts[key]+=1
+        if schedule!=dict(original,trials=expected,source_order=order) or fingerprint(schedule)!=note['new_schedule_sha256']:
+            raise ValueError('rescope is not the outcome-independent original-order subset')
+        total,each=160,20
+    if len(schedule['trials'])!=total or Counter((r['fault'],r['window']) for r in schedule['trials'])!={k:each for k in strata}:
+        raise ValueError('fixed balanced strata changed')
+    return total,each
+
+
 def verify_raw(root):
     """Check frozen identity and every recorded measurement-file digest."""
     root=root.resolve();identity=load(root/'identity.json')
@@ -47,7 +72,7 @@ def verify_raw(root):
     if sha(root/'input.pcm')!=identity['input_sha256']:raise ValueError('input changed')
     schedule=load(root/'schedule.json')
     if fingerprint(schedule)!=load(root/'conditions.json')['plan_sha256']:raise ValueError('schedule changed')
-    if len(schedule['trials'])!=400 or Counter((r['fault'],r['window']) for r in schedule['trials'])!={(f,w):50 for f in ('kill','stop') for w in ('mid','boundary','end','resume')}:raise ValueError('fixed 400 strata changed')
+    schedule_target(root,schedule)
     ledger=load(root/'attempts.json') if (root/'attempts.json').exists() else []
     if len({r['name'] for r in ledger})!=len(ledger):raise ValueError('repeated attempted point')
     if (root/'stop.json').exists() and load(root/'stop.json').get('formal_complete',False):
@@ -170,7 +195,8 @@ def recompute(root,review_path,output):
     expected=summarize(schedule,records,confidence=continuation is None)
     if expected!=stored:raise ValueError('original aggregate does not recompute')
     signal_counts=Counter((r['fault'],r['window']) for r in actual_injections if r['injected'])
-    signals_complete=len(records)==400 and signal_counts=={(f,w):50 for f in ('kill','stop') for w in ('mid','boundary','end','resume')}
+    total,each=schedule_target(root,schedule)
+    signals_complete=len(records)==total and signal_counts=={(f,w):each for f in ('kill','stop') for w in ('mid','boundary','end','resume')}
     groups={'all':group_summary(post_rows)}
     for fault in ('kill','stop'):
         groups[fault]=group_summary([r for r in post_rows if r['record']['fault']==fault])
@@ -233,7 +259,7 @@ def render(original,post,soak,stop,raw_path):
             lines.append(f"|{name}|{metric}|{qfmt(a)}|{qfmt(b)}|{a['count']}/{b['count']}|")
     lines+=['','表中跨结果汇总只描述当前负载，不把这些相关结果当独立故障。逐节点配对局部P95/P99差、恢复窗口、缺失对照、排期和SLO失败均保留。对照自身的长尾也会产生负差，不能据此称迁移降低延迟。若任一服务质量失败，本轮不能宣称SLO稳定达标。','',
       '## 6. 失败是否明确、资源能否释放','',
-      '可控真实WS/TCP已覆盖：无容量期限、追赶目标再次故障、音频预算耗尽及重放不一致。公开failed消息由唯一writer有界发送，客户端按固定错误码终止；验证健康会话继续、结果前缀和实际名额复用。真实12/12代表场中一次KILL影响两场，均明确migration_exhausted、没有替代RPC；十场健康与十场probe完成。该代表场不计入400次。', '',
+      '可控真实WS/TCP已覆盖：无容量期限、追赶目标再次故障、音频预算耗尽及重放不一致。公开failed消息由唯一writer有界发送，客户端按固定错误码终止；验证健康会话继续、结果前缀和实际名额复用。真实12/12代表场中一次KILL影响两场，均明确migration_exhausted、没有替代RPC；十场健康与十场probe完成。该代表场不计入固定故障批次。', '',
       f"正式场及后续实际复用probe：`{json.dumps(post['groups']['all']['phase_outcomes'],ensure_ascii=False)}`。",'',
       f"固定批次无效测量 {all_['invalid']}，窗口未命中 {all_['window_mismatches']}。失败分类：`{json.dumps(all_['failure_codes'],ensure_ascii=False)}`。原生/逻辑清理由每点固定验收，不用无限重建掩盖清理失败。",'',
       '## 原值与复算','',f'完整本地证据：`{raw_path}`。大体积原值与程序独立保存，Git提交索引、摘要、工具和报告。', '',
@@ -274,7 +300,9 @@ def prior_evidence(repo):
 
 
 def write_report(repo,raw,post,job,guards):
-    out=repo/'docs/experiments/results/reliability-fixed400-2026-11-30';out.mkdir()
+    total,_=schedule_target(raw,load(raw/'schedule.json'))
+    report_name=f'reliability-fixed{total}-2026-11-30'
+    out=repo/'docs/experiments/results'/report_name;out.mkdir()
     components=prior_evidence(repo)
     original=load(raw/'summary.json');stop=load(raw/'stop.json')
     soak=load(repo/'docs/experiments/results/reliability-soak-1820s-2026-11-30/summary.json')
@@ -282,6 +310,10 @@ def write_report(repo,raw,post,job,guards):
     if post.get('control_evidence_missing'):
         original['control_evidence_missing']=post['control_evidence_missing']
     (out/'README.md').write_text(render(original,post,soak,stop,relative))
+    if (raw/'rescope.json').exists():
+        shutil.copy2(raw/'rescope.json',out/'rescope.json')
+        with (out/'README.md').open('a') as file:
+            file.write('\n用户授权将400次调整为160次（8组各20次）；按原随机顺序每组取前20次，全部已尝试样本均保留，包括失败和缺失对照。每组20次的P95/P99仅为探索性样本分位数，不能作为稳定尾延迟保证。原计划及变更摘要保存在原值目录的history与rescope.json。\n')
     for name in ('identity.json','conditions.json','schedule.json','summary.json','stop.json'):
         shutil.copy2(raw/name,out/name)
     for name in ('summary.json','verification.json'):shutil.copy2(raw/'post-output'/name,out/('post-'+name))
@@ -293,7 +325,7 @@ def write_report(repo,raw,post,job,guards):
          post_tools_sha256=load(job/'job.json')['tools_sha256'],prior_archive_sha256=components,new_model_runs_in_postprocessing=0,
          interpretation='observed fixed conditions; separate long no-injection build/config; no pooling of versions or replacement of failed trials'))
     all_=original['groups']['all'];complete=original['complete'] and post['complete'] and (stop.get('formal_complete',False) or post.get('actual_injections_complete',False))
-    line=(f"\n\n2026-11-30启动固定可靠性批次{'完成' if complete else '未完成'}：独立节点故障{all_['executed']}/{all_['planned']}，恢复{all_['node_successes']}，配对服务质量全部判据通过{all_['quality_passes']}/{all_['executed']}；原值逐对搬移复算及最终独立复算见[统一报告](experiments/results/reliability-fixed400-2026-11-30/README.md)。失败和未执行均保留，未达标不改为通过。\n")
+    line=(f"\n\n2026-11-30启动固定可靠性批次{'完成' if complete else '未完成'}：独立节点故障{all_['executed']}/{all_['planned']}，恢复{all_['node_successes']}，配对服务质量全部判据通过{all_['quality_passes']}/{all_['executed']}；原值逐对搬移复算及最终独立复算见[统一报告](experiments/results/{report_name}/README.md)。失败和未执行均保留，未达标不改为通过。\n")
     docs_ok=append_if_unchanged(repo/'docs/MILESTONES.md',guards['docs/MILESTONES.md'],line)
     worklog='docs/worklog/2026-11-30-failover-reliability-design.md'
     logline=line.replace('(experiments/results/','(../experiments/results/')
@@ -309,14 +341,15 @@ def write_report(repo,raw,post,job,guards):
     names=subprocess.check_output(['git','diff','--cached','--name-only'],cwd=repo,text=True).splitlines()
     if any(n not in paths[1:] and not n.startswith(paths[0]+'/') for n in names):raise ValueError('unexpected staged file; do not commit')
     subprocess.run(['git','diff','--cached','--check'],cwd=repo,check=True)
-    subprocess.run(['git','commit','-m','docs(asr): report fixed fault reliability assessment'],cwd=repo,check=True)
+    subprocess.run(['git','commit','-m','docs: report fixed fault reliability assessment'],cwd=repo,check=True)
     return dict(report_ready=True,git_committed=True,commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip())
 
 
 def wait_and_finalize(source,repo,raw,job):
     """The already-running collector owns completion; this only follows its seal."""
     stop,_=await_seal(source)
-    if not (stop.get('formal_complete',False) or stop.get('reason')=='scheduled slots processed; injection count and missing comparisons require final audit' and stop.get('slots')==400):
+    total,_=schedule_target(source,load(source/'schedule.json'))
+    if not (stop.get('formal_complete',False) or stop.get('reason')=='scheduled slots processed; injection count and missing comparisons require final audit' and stop.get('slots')==total):
         save(job/'status.json',dict(state='measurement_paused',reason=stop,remaining_work='inspect original failure; no automatic rerun or replacement'));return
     config=load(job/'job.json')
     for name,digest in config['tools_sha256'].items():
