@@ -1,0 +1,78 @@
+{
+  "sealed_nodes": 67,
+  "node_successes": 66,
+  "quality_passes": 48,
+  "failed_attempt": "kill-end-034-fault",
+  "fault_signal_events": [],
+  "trigger_ns": 0,
+  "sampling_error": "resource timing invalid",
+  "worst_sample": {
+    "elapsed_ns": 35505923875,
+    "wall_ns": 1796055523344080000,
+    "span_ns": 323165208,
+    "gateway": {
+      "ActiveSessions": 0,
+      "MaxSessions": 0,
+      "Stopping": false
+    },
+    "scrapes": [
+      {
+        "target": "driver",
+        "at_ns": 35508924208,
+        "file": "0142-driver.prom"
+      },
+      {
+        "target": "gateway",
+        "at_ns": 35509085291,
+        "file": "0142-gateway.prom"
+      },
+      {
+        "target": "worker-00",
+        "at_ns": 35509169500,
+        "file": "0142-worker-00.prom"
+      },
+      {
+        "target": "worker-01",
+        "at_ns": 35508821625,
+        "file": "0142-worker-01.prom"
+      },
+      {
+        "target": "worker-02",
+        "at_ns": 35509794708,
+        "file": "0142-worker-02.prom"
+      },
+      {
+        "target": "worker-03",
+        "at_ns": 35509557041,
+        "file": "0142-worker-03.prom"
+      },
+      {
+        "target": "worker-04",
+        "at_ns": 35510170250,
+        "file": "0142-worker-04.prom"
+      },
+      {
+        "target": "worker-05",
+        "at_ns": 35510201375,
+        "file": "0142-worker-05.prom"
+      }
+    ],
+    "os_worker_rss_bytes": [
+      430080000,
+      364101632,
+      300318720,
+      320126976,
+      50757632,
+      55279616
+    ]
+  },
+  "resource_samples": 143,
+  "driver_exit": 1,
+  "secondary_fixture_error": "KILL did not exit: unconditional kill-exit verification even when sampler aborts before injection",
+  "actual_injection_count_for_this_attempt": 0,
+  "attempt_repeated": false,
+  "remaining_live_native_processes_observed": 0,
+  "raw_directory": "/private/tmp/tide-reliability-fixed160-continuation-20261130-03",
+  "source_manifest_sha256": "f12c57d60c17a0e755c3b3b6b39afa22376d7ccc5816f32eb5980809c3ea1250",
+  "decision_pending": "retain failed attempt and choose either explicit reserve trial or disclose actual injection shortfall"
+}

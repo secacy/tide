@@ -225,3 +225,8 @@ smoke-03复用smoke-02冻结构建，10/10完整、1,156次Fence的P95=10.640ms�
 ## 第63组后模型资产缺失交接
 
 第63组已封存（62次节点恢复、44组全服务质量通过），下次启动前原临时模型目录文件缺失，控制器按异常保留现场退出，无新增attempt。四份模型从原锁定上游提交恢复至项目artifacts持久目录，SHA-256全部相同；删除原因未唯一定位。原manifest逐项通过，异常审计绑定stop/manifest及已结束、封存记录；208项工具检查通过。[交接审计](../experiments/results/reliability-model-asset-handoff-2026-11-30/README.md)。后续新目录使用原冻结采集程序、160次计划及原判据，仅续未尝试点，保留两份失效对照与EOF失败。
+
+
+## 第68个计划点注入前采集失效：统计口径待确认
+
+已封存67次（66恢复、48组服务质量全部通过）。kill-end-034-fault在注入前资源采样323.165ms超250ms后退出，signals为空、trigger=0，不计独立故障。夹具随后无条件等待KILL退出产生次生错误；并非已证明Worker无法被KILL。原生任务均已回收，完整原值复制至artifacts/worker-failover-reliability/fixed160-preinjection-paused-2026-11-30并逐manifest核对。[现场审计](../experiments/results/reliability-preinjection-pause-2026-11-30/README.md)。不重跑这一尝试；已请求开发者选择保留失败后增加独立预登记备用ID，或不补测并披露原计划最多159次实际注入。确认前不改变样本口径；慢采样历史根因仍未证明已解决。
