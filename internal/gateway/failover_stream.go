@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"github.com/secacy/tide-artisan/internal/streamtrace"
 	"io"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/secacy/tide-artisan/internal/workerpool"
@@ -13,6 +15,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
+
+var replayDiagnosticSequence atomic.Uint64
 
 type replayCommand struct {
 	kind     string
@@ -130,6 +134,9 @@ func newFailoverStream(ctx context.Context, r *failoverRuntime, timeout time.Dur
 	lease, err := r.pool.TryAcquire()
 	if err != nil {
 		return nil, err
+	}
+	if streamtrace.Enabled(ctx) {
+		ctx = streamtrace.WithIdentity(ctx, replayDiagnosticSequence.Add(1), 0)
 	}
 	s := &failoverStream{ctx: ctx, runtime: r, commands: make(chan replayCommand), output: make(chan *asrv1.StreamingRecognizeResponse), done: make(chan struct{}), sendTimeout: timeout, initial: lease}
 	go s.run()
@@ -254,8 +261,9 @@ func (s *failoverStream) run() {
 	}()
 	start := func(lease *workerpool.WorkerLease) {
 		number++
-		actx, acancel := context.WithCancelCause(ctx)
+		actx, acancel := context.WithCancelCause(streamtrace.WithIdentity(ctx, 0, number))
 		current = &replayAttempt{id: number, base: h.start, lease: lease, ctx: actx, cancel: acancel, jobs: make(chan attemptJob, 1), done: make(chan struct{})}
+		streamtrace.Emit(actx, streamtrace.Event{Kind: "replay.selected", WorkerID: lease.Worker().ID, Offset: h.start})
 		attempts = append(attempts, current)
 		cursor = h.start
 		acked = cursor
@@ -285,6 +293,9 @@ func (s *failoverStream) run() {
 		if pending != nil {
 			deferredFailure = err
 			return true
+		}
+		if current != nil {
+			streamtrace.Emit(current.ctx, streamtrace.Event{Kind: "replay.detected", WorkerID: current.lease.Worker().ID, Failed: true})
 		}
 		if migrationDeadline.IsZero() {
 			migrationDeadline = time.Now().Add(s.runtime.cfg.MigrationTimeout)
@@ -523,6 +534,7 @@ func (s *failoverStream) run() {
 						s.terminal = errReplayProtocol
 						return
 					}
+					streamtrace.Emit(current.ctx, streamtrace.Event{Kind: "replay.ready", WorkerID: current.lease.Worker().ID, Offset: current.base})
 					ready = true
 					readyDeadline = time.Time{}
 					lastFence = time.Time{}
@@ -550,6 +562,7 @@ func (s *failoverStream) run() {
 						if h.caughtUp(acked) {
 							migrating = false
 							migrationDeadline = time.Time{}
+							streamtrace.Emit(current.ctx, streamtrace.Event{Kind: "replay.caught_up", WorkerID: current.lease.Worker().ID, Offset: acked})
 							s.runtime.stats.caughtUp.Add(1)
 							s.runtime.event("caught_up")
 							if token {

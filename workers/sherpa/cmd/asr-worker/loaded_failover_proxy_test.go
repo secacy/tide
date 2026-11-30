@@ -16,6 +16,9 @@ import (
 )
 
 type loadedProxyData struct {
+	ResumeGateBeginNS int64          `json:"resume_gate_begin_ns"`
+	ResumeGateEndNS   int64          `json:"resume_gate_end_ns"`
+	ResumeGateError   string         `json:"resume_gate_error,omitempty"`
 	ReleaseBeginNS    int64          `json:"release_begin_ns"`
 	ReleaseEndNS      int64          `json:"release_end_ns"`
 	ReleaseError      bool           `json:"release_error"`
@@ -36,22 +39,26 @@ type loadedProxyData struct {
 	SameIdentity      bool           `json:"same_identity"`
 }
 type loadedProxy struct {
-	epoch      time.Time
-	controlled bool
-	permit     chan struct{}
-	permitOnce sync.Once
-	mu         sync.Mutex
-	data       loadedProxyData
-	until      time.Time
-	identity   string
-	server     *httptest.Server
-	cancel     context.CancelFunc
-	wg         sync.WaitGroup
+	evaluationResume bool // Immutable before the first client connects.
+	cutOffset        uint64
+	resumeRelease    chan struct{}
+	resumeOnce       sync.Once
+	epoch            time.Time
+	controlled       bool
+	permit           chan struct{}
+	permitOnce       sync.Once
+	mu               sync.Mutex
+	data             loadedProxyData
+	until            time.Time
+	identity         string
+	server           *httptest.Server
+	cancel           context.CancelFunc
+	wg               sync.WaitGroup
 }
 
 func newLoadedProxy(parent context.Context, target string, epoch time.Time, trigger chan<- struct{}) *loadedProxy {
 	ctx, cancel := context.WithCancel(parent)
-	p := &loadedProxy{cancel: cancel, epoch: epoch}
+	p := &loadedProxy{cancel: cancel, epoch: epoch, cutOffset: 256000}
 	p.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p.wg.Add(1)
 		defer p.wg.Done()
@@ -121,6 +128,9 @@ func newLoadedProxy(parent context.Context, target string, epoch time.Time, trig
 						AppliedSeq      uint64 `json:"appliedSeq,string"`
 					}
 					if json.Unmarshal(data, &h) == nil && h.Type == "resume" {
+						if p.evaluationResume {
+							p.evaluationResumeGate(c, trigger)
+						}
 						p.mu.Lock()
 						proof.resume = h.SessionID != "" && h.SessionID == p.identity
 						p.data.AppliedSeq = h.AppliedSeq
@@ -156,14 +166,20 @@ func newLoadedProxy(parent context.Context, target string, epoch time.Time, trig
 						return err
 					}
 					p.mu.Lock()
-					cut := a.Offset == 256000 && p.data.CutNS == 0
+					cut := a.Offset == p.cutOffset && p.data.CutNS == 0
 					if cut {
 						p.data.CutNS = time.Since(epoch).Nanoseconds()
 						p.eventLocked("cut", epoch)
 						p.until = time.Now().Add(5 * time.Second)
+						if p.evaluationResume {
+							p.until = time.Now()
+						}
 					}
 					p.mu.Unlock()
 					if cut {
+						if p.evaluationResume {
+							return io.ErrUnexpectedEOF
+						}
 						select {
 						case trigger <- struct{}{}:
 						case <-c.Done():

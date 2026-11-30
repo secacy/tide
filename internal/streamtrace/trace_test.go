@@ -40,3 +40,21 @@ func TestContextIsolationAndTimestamp(t *testing.T) {
 		}
 	}), Event{At: at})
 }
+
+func TestOptInIdentityInheritanceAndIsolation(t *testing.T) {
+	plain := context.Background()
+	if WithIdentity(plain, 1, 1) != plain || Enabled(plain) {
+		t.Fatal("disabled identity allocated trace state")
+	}
+	var seen []Event
+	root := WithObserver(plain, func(e Event) { seen = append(seen, e) })
+	first := WithIdentity(root, 10, 1)
+	second := WithIdentity(first, 0, 2)
+	other := WithIdentity(root, 11, 1)
+	Emit(first, Event{Kind: "selected"})
+	Emit(second, Event{Kind: "rpc", RPC: 3, WorkerID: "B"})
+	Emit(other, Event{Kind: "ready"})
+	if seen[0].StreamID != 10 || seen[0].Attempt != 1 || seen[1].StreamID != 10 || seen[1].Attempt != 2 || seen[1].RPC != 3 || seen[2].StreamID != 11 {
+		t.Fatal(seen)
+	}
+}

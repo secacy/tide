@@ -6,6 +6,8 @@
 
 项目定位：面向长时临床对话的实时语音流式处理系统。当前聚焦 Go ASR 网关，AIGC 病历生成不在本轮实现范围内。
 
+2026-11-30 可靠性goal进展：[真实12/12满额失败代表场](experiments/results/reliability-full-capacity-2026-11-30/README.md)完成，一次KILL使两场在默认期限后明确migration_exhausted，无替代RPC；其余10场及10场同池probe完整、资源/存活名额复用通过。68条可选阶段事件与22个RPC匹配，零丢失；冻结源码/模型/程序摘要核对、移位归档复算通过。此档不计入400次。新配置支持随机位置与匹配无故障标记、实际resume握手门控，根/原生race及原生vet通过；工具当前170项检查通过。成功迁移采集的固定三档pilot为下一执行项，30分钟与正式400次仍未执行，goal保持active。
+
 2026-11-30 完整可靠性goal进行中：`7d0d394`补齐[运行中失败通知及客户端分类](worklog/2026-11-30-runtime-failure-notification.md)，唯一writer有界发送、当前generation校验、真实WS/TCP分类和零自动恢复已验收，根完整串行race、Sherpa默认race及根vet通过。[历史八点离线补算](experiments/results/failover-historical-timing-2026-11-30/README.md)区分STOP检测3.035～3.332s与其后至双场追赶0.399～1.300s，并补应用更新间隔；162项分析检查通过。未新增模型故障，未执行30分钟/400次/真实12满额；goal保持active，[逐项缺口](worklog/2026-11-30-failover-reliability-design.md#active-goal当前证据核对)明确保留，下一项为新评估夹具/阶段事件及正式运行。
 
 2026-11-30 可靠性评估进展：[失败路径WS/TCP验证](worklog/2026-11-30-failover-failure-path-validation.md)已覆盖满额截止、追赶目标再次故障、预算和修订不一致，全部迁移相关定向race通过；原池名额复用及健康场完成已验证。可控2/2不冒充真实12/12，尚无新模型实验。发现运行中失败缺少公开原因，目前只能观察连接断开；唯一writer错误通知仍待实现，故完整错误验收未完成。先补此缺口，再推进长时/随机夹具与正式统计，不增加成功样本替代失败。

@@ -22,7 +22,7 @@ def plans():
 
 def load(p):return json.loads(p.read_text())
 def lines(p):return [json.loads(s) for s in p.read_text().splitlines() if s]
-def worker_log_lines(path,command_mode=False):
+def worker_log_lines(path,command_mode=False,allow_killed=False):
     if not command_mode:return lines(path)
     rows=[];envelope=[]
     for line in path.read_text().splitlines():
@@ -30,6 +30,7 @@ def worker_log_lines(path,command_mode=False):
         if line.startswith('{'):rows.append(json.loads(line))
         elif line=='=== RUN   TestLoadedCommandWorkerChild' or line=='PASS' or re.fullmatch(r'--- PASS: TestLoadedCommandWorkerChild \([0-9.]+s\)',line):envelope.append(line)
         else:raise ValueError('unknown diagnostic Worker log line')
+    if allow_killed and envelope==['=== RUN   TestLoadedCommandWorkerChild']:return rows
     if len(envelope)!=3 or envelope[0]!='=== RUN   TestLoadedCommandWorkerChild' or envelope[-1]!='PASS' or not envelope[1].startswith('--- PASS:'):raise ValueError('incomplete diagnostic Worker envelope')
     return rows
 
@@ -118,14 +119,14 @@ def analyze_row(row,reference,healthy,realtime,signal,caught):
     return {'variant':row['variant'],'seconds':row['seconds'],'completed':completed,'error':row.get('error'),'updates':len(msgs),'finals':sum(m['isFinal'] for m in msgs),'response_seconds':q,'audio_windows':w,'fault_windows':ww,'max_audio_write_lag_seconds':c['Timings']['MaxAudioWriteLag']/1e9,'end_to_completed_seconds':row['end_to_completed_seconds'],'reasons':reasons}
 
 def analyze_case(path):
-    path=Path(path);run=load(path/'run.json');plan=run['plan'];fault=bool(plan['fault']);enabled=plan['enabled'];phases=load(path/'phases.json');states=load(path/'states.json');signals=signal_rows(load(path/'signals.json'));log=load(path/'gateway/rpc.json');events=log['events'];bindings=load(path/'gateway/bindings.json');reasons=[];signal=None
+    path=Path(path);run=load(path/'run.json');plan=run['plan'];evaluation=plan.get('evaluation') or {};baseline=bool(evaluation.get('baseline'));sessions=evaluation.get('sessions',10);fault=bool(plan['fault']) and not baseline;expected_capacity_failure=bool(evaluation) and sessions==12 and fault;enabled=plan['enabled'];phases=load(path/'phases.json');states=load(path/'states.json');signals=signal_rows(load(path/'signals.json'));log=load(path/'gateway/rpc.json');events=log['events'];bindings=load(path/'gateway/bindings.json');reasons=[];signal=None
     if any(r.get('error') for r in states):reasons.append('status_observation_error')
     if log['dropped'] or log.get('limit')!=65536 or log.get('max_bytes')!=64<<20:reasons.append('rpc_capture_budget')
     injections=[s for s in signals if s['name'] in ('KILL','STOP')]
     if len(injections)!=int(fault):reasons.append('signal_count')
     if injections:signal=injections[0]
     if any(s.get('error') or s['fallback'] for s in signals):reasons.append('signal_error')
-    if fault and not distribution(run['injection_status']):reasons.append('initial_distribution')
+    if fault and not (full_distribution(run['injection_status']) if sessions==12 else distribution(run['injection_status'])):reasons.append('initial_distribution')
     if fault and plan['fault']=='kill' and not load(path/'source-exit.json')['sigkill']:reasons.append('not_sigkill')
     if fault and plan['fault']=='stop':
         if [s['name'] for s in signals]!=['STOP','CONT'] or not 15<=((signals[-1]['begin_ns']-signal['end_ns'])/1e9)<=15.1:reasons.append('stop_duration')
@@ -138,7 +139,9 @@ def analyze_case(path):
     detected=threshold_interval(states,'Started',1,signal) if signal and enabled else None
     caught=threshold_interval(states,'CaughtUp',2,signal) if signal and enabled else None
     if signal and enabled:
-        if detected is None or caught is None:reasons.append('missing_cohort_recovery')
+        if expected_capacity_failure:
+            if detected is None or caught is not None:reasons.append('full_pool_failure_not_observed')
+        elif detected is None or caught is None:reasons.append('missing_cohort_recovery')
         elif caught[1]-detected[0]>10:reasons.append('migration_budget_not_proven')
     phase_results=[]
     for ph in phases:
@@ -146,22 +149,25 @@ def analyze_case(path):
         for row in ph['rows']:
             if plan['window']=='resume' and name=='formal' and row['variant']==0:row['network_recovery']=True
             healthy=name!='formal' or row['variant'] not in (0,6)
-            required=healthy or enabled
-            result=analyze_row(row,load(path.parent/f'references/v{row["variant"]:02d}-s{row["seconds"]}.json'),required and (healthy or not fault),realtime,signal if name=='formal' else None,caught)
+            required=healthy or (enabled and not expected_capacity_failure)
+            analysis_signal=signal if signal else ({'begin_ns':run['evaluation_marker_ns'],'end_ns':run['evaluation_marker_ns']} if baseline else None)
+            result=analyze_row(row,load(path.parent/f'references/v{row["variant"]:02d}-s{row["seconds"]}.json'),required and (healthy or not fault),realtime,analysis_signal if name=='formal' else None,caught)
             if required and not result['completed']:result['reasons'].append('required_completion')
+            if expected_capacity_failure and name=='formal' and not healthy:
+                if result['completed'] or row.get('failure_code')!='migration_exhausted':result['reasons'].append('missing_public_capacity_failure')
             resume=row['client']['ResumedConnections'];attempts=row['client']['ResumeAttempts']
             if name=='formal' and plan['window']=='resume' and row['variant']==0:
                 if resume!=1:result['reasons'].append('resume_not_one')
             elif resume or attempts:result['reasons'].append('unexpected_client_resume')
             own.append(result)
-        if sorted(r['variant'] for r in own)!=list(range(10)):reasons.append('phase_denominator:'+name)
+        if sorted(r['variant'] for r in own)!=list(range(10 if name=='probe' and evaluation and fault else sessions)):reasons.append('phase_denominator:'+name)
         for r in own:reasons += [f'{name}/v{r["variant"]}:{e}' for e in r['reasons']]
         final=ph['final'];fo=final['failover'];expected=10 if plan['workers']==5 or fault and (enabled or name=='probe') else 12
         if final['gateway']['ActiveSessions'] or fo['ReplayBytes'] or fo['ActiveMigrations'] or final['leases']!=expected:reasons.append('phase_cleanup:'+name)
-        if (fo['Started'],fo['CaughtUp'])!=((2,2) if fault and enabled else (0,0)):reasons.append('migration_count:'+name)
+        if (fo['Started'],fo['CaughtUp'])!=((2,0) if expected_capacity_failure else ((2,2) if fault and enabled else (0,0))):reasons.append('migration_count:'+name)
         phase_results.append({'name':name,'cases':own,'final':final})
-    needed={'normal-long','probe'} if not fault else {'formal','probe'}
-    if not fault and plan['workers']==6:needed.add('normal-mixed')
+    needed={'formal','probe'} if evaluation else ({'normal-long','probe'} if not fault else {'formal','probe'})
+    if not fault and plan['workers']==6 and not evaluation:needed.add('normal-mixed')
     if {p['name'] for p in phases}!=needed:reasons.append('phases_not_all_executed')
     if run['stop_reason']:reasons.append('runtime_gate:'+run['stop_reason'])
     if run['sampling_error']!='<nil>':reasons.append('sampling_runtime_error')
@@ -208,8 +214,8 @@ def analyze_case(path):
         fence_values+=waits;rpc_summary.append({'worker':key[0],'rpc':key[1],'phase':phase,'variant':v,'base':base,'audio_bytes':cursor-base,'updates':len(results),'fence_seconds':quantiles(waits)})
     for (phase,v),calls in rpc_by_case.items():
         victim=fault and phase=='formal' and v in (0,6)
-        if len(calls)!=(2 if victim and enabled else 1):reasons.append('rpc_per_case')
-        if victim and enabled:
+        if len(calls)!=(2 if victim and enabled and not expected_capacity_failure else 1):reasons.append('rpc_per_case')
+        if victim and enabled and not expected_capacity_failure:
             initial=[(b,es) for b,es in calls if b['worker']==0];targets=[(b,es) for b,es in calls if b['worker']!=0]
             if len(initial)!=1 or len(targets)!=1:reasons.append('replacement_topology');continue
             b,es=targets[0];base=b['base'];old=[e['response'] for e in initial[0][1] if e.get('response',{}).get('segment_id') and int(e['response']['segment_id'])>base//640000];new=[e['response'] for e in es if e.get('response',{}).get('segment_id')]
@@ -217,17 +223,17 @@ def analyze_case(path):
             if v==0 and base!={'mid':0,'boundary':0,'second':640000,'end':1280000,'resume':0}[plan['window']]:reasons.append('checkpoint_not_expected')
             frontier=max((r.get('input_anchor',{}).get('end_offset',0) for r in old),default=base);row=rowmap[(phase,v)];target_results={canonical_rpc(r) for r in new};eligible=[at for m,at in zip(row['messages'],row['arrival_ns']) if m['text'] and canonical_ws(m) in target_results and int(m['inputAnchor']['endOffset'])>frontier]
             migrations.append({'variant':v,'target_worker':b['worker'],'base':base,'old_result_frontier':frontier,'new_text_seconds_interval':[(min(eligible)-signal['end_ns'])/1e9,(min(eligible)-signal['begin_ns'])/1e9] if eligible else None,'completed_observed_by_seconds_upper':(row['finished_ns']-signal['begin_ns'])/1e9})
-    if fault and enabled and sorted(m['variant'] for m in migrations)!=[0,6]:reasons.append('migration_victim_denominator')
+    if fault and enabled and not expected_capacity_failure and sorted(m['variant'] for m in migrations)!=[0,6]:reasons.append('migration_victim_denominator')
     if plan['window']=='resume':
         proxy=load(path/'proxy.json')
-        if not proxy['same_identity'] or not proxy['ready_ns'] or (plan.get('overlap')!='controlled' and proxy['ready_ns']-proxy['cut_ns']<5e9):reasons.append('resume_identity_or_duration')
+        if not proxy['same_identity'] or not proxy['ready_ns'] or (not evaluation and plan.get('overlap')!='controlled' and proxy['ready_ns']-proxy['cut_ns']<5e9):reasons.append('resume_identity_or_duration')
     warm=load(path/'warmup.json')
-    if len(warm)!=10:reasons.append('warmup_denominator')
+    if len(warm)!=sessions:reasons.append('warmup_denominator')
     for i,r in enumerate(warm):
         ref=load(path.parent/f'references/v{i:02d}-s20.json')
         if r['terminal']!='EOF' or [canonical_ref(x) for x in r['results']]!=[canonical_ref(x) for x in ref['results']]:reasons.append('warmup_reference')
     for i in range(plan['workers']):
-        logs=worker_log_lines(path/f'worker-{i:02d}/server.log',plan.get('observe_commands',False));closed=not(i==0 and plan['fault']=='kill')
+        logs=worker_log_lines(path/f'worker-{i:02d}/server.log',plan.get('observe_commands',False),allow_killed=bool(i==0 and fault and plan['fault']=='kill'));closed=not(i==0 and plan['fault']=='kill' and fault)
         if sum(r.get('msg')=='model_created' for r in logs)!=1 or sum(r.get('msg')=='model_closed' for r in logs)!=int(closed):reasons.append('model_lifecycle')
         if closed:
             m=metrics(path/f'worker-{i:02d}/final-idle.prom')
@@ -296,5 +302,17 @@ def main():
             if sum(f.stat().st_size for f in root.rglob('*') if f.is_file() and 'bin' not in f.parts)>8<<30:raise RuntimeError('archive output guard')
         else:save(root/'stop.json',{'reason':'fixed plan completed'})
     finally:manifest(root)
+
+
+
+def full_distribution(s):
+    if s['gateway']['ActiveSessions']!=12:return False
+    seen=set();counts=[0]*6
+    for b in s['bindings'] or []:
+        if b['phase']!='formal' or b['terminal'] or not b['ready']:continue
+        v=b['variant'];w=b['worker']
+        if v not in range(12) or w not in range(6) or v in seen or w!=v%6:return False
+        seen.add(v);counts[w]+=1
+    return len(seen)==12 and counts==[2]*6
 
 if __name__=='__main__':main()
