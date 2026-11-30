@@ -1,5 +1,15 @@
 # 真实 ASR 多流实时筛查
 
+2026-11-30新增迁移可靠性评估的**计划/汇总入口**，设计与实施进度见[评估方案](../../docs/worklog/2026-11-30-failover-reliability-design.md)。它尚不启动模型或注入故障；不要将400次计划理解为已执行。
+
+```sh
+python3 experiments/asrload/failover_reliability.py plan > /tmp/failover-plan.json
+python3 experiments/asrload/failover_reliability.py summarize \
+  --plan /tmp/failover-plan.json --observations /path/to/observations.json
+```
+
+观测文件包含 `plan_sha256`（完整计划规范JSON的SHA256，由工具`fingerprint`生成）及`trials`。每项包含唯一`id`、`outcome`（success/failure/invalid）、失败/无效`reason`、显式布尔`healthy_pass/pacing_pass/window_matched`，以及`timings`中的五项秒数：`detection_seconds/target_ready_seconds/catchup_seconds/first_new_result_seconds/result_gap_seconds`。每项时间为`{"status":"measured","seconds":0.5}`，或带reason且无seconds的`missing/failed/not_applicable`状态。阶段计时含义与静音规则以方案为准；不允许将区间估计伪装成精确标量。执行器适配和阶段分解仍待实现。
+
 比较按场加载 A、多 Worker 常驻 B、单模型共享 C。使用生产 Worker 独立进程、程序化配置本地容量的生产 Gateway，以及真实 TCP/WebSocket；Gateway 和客户端同在驱动进程，成本单列。参数与取舍见 [M4 设计](../../docs/worklog/2026-11-23-multistream-load-design.md)。
 
 ```sh
