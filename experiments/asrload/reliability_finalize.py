@@ -235,16 +235,26 @@ def interval_text(value,digits=3):
     return f'{value[0]:.{digits}f}～{value[1]:.{digits}f}'
 
 
+def outcome_coverage(group):
+    """Observed success bounds, keeping invalid outcomes unresolved, not failed."""
+    total=group['executed'];unknown=group['invalid'];valid=total-unknown
+    if not 0<=group['node_successes']<=valid:raise ValueError('invalid outcome denominator')
+    return dict(confirmed_injections=total,valid_nodes=valid,unresolved_nodes=unknown,
+        node_observed_bounds=[group['node_successes']/total,(group['node_successes']+unknown)/total] if total else None,
+        session_observed_bounds=[group['session_successes']/(2*total),(group['session_successes']+2*unknown)/(2*total)] if total else None)
+
+
 def render(original,post,soak,stop,raw_path):
     complete=original['complete'] and post['complete'] and (stop.get('formal_complete',False) or post.get('actual_injections_complete',False))
     attempt_counts=original['groups']['all']
     original=post.get('actual_summary',original)
-    all_=original['groups']['all'];long_ok=soak['passed'] and soak['common_ready_to_eof_seconds']>=1800
+    all_=original['groups']['all'];coverage=outcome_coverage(all_);long_ok=soak['passed'] and soak['common_ready_to_eof_seconds']>=1800
     lines=['# Worker 故障迁移可靠性与服务质量评估', '',
       '批次：2026-11-30 启动；状态：'+('固定故障计划和离线复算完成。' if complete else '未完成，保留已执行/暂停结果。'),'',
       '范围：单台主机、六个真实 ASR 模型进程（每模型两个流名额、两个线程）、10 路实时输入；固定源角色，每次新拓扑。按20秒独立段恢复；Gateway 自身故障不在本轮范围。识别一致性是相对固定模型参考，不是医学识别准确率。','',
       '## 1. 故障恢复是否可靠', '',
-      f"已执行并复算 {all_['executed']}/{all_['planned']} 个独立节点故障；节点恢复 {all_['node_successes']}，会话恢复 {all_['session_successes']}/{all_['sessions']}。节点 Wilson 95% 区间：{interval_text(all_['node_wilson95'])}。会话按独立节点簇计算的保守区间：{interval_text(all_.get('session_confidence95'))}；不将同次故障的两场视为独立试验。",'',
+      f"已确认并复算 {all_['executed']}/{all_['planned']} 个独立节点故障；有效测量 {coverage['valid_nodes']}，结果未决 {coverage['unresolved_nodes']}。有效测量中的节点恢复 {all_['node_successes']}/{coverage['valid_nodes']}，会话恢复 {all_['session_successes']}/{all_['sessions']}。仅对有效测量计算的条件节点 Wilson 95% 区间：{interval_text(all_['node_wilson95'])}；条件会话独立节点簇区间：{interval_text(all_.get('session_confidence95'))}。采集失效不保证随机缺失，不能将这些条件区间外推为全部注入或生产可靠性。",'',
+      f"全部已确认注入的观测成功比例界：节点 {interval_text(coverage['node_observed_bounds'])}，会话 {interval_text(coverage['session_observed_bounds'])}。下界仅计已证实成功，上界允许测量未决者全部成功；这是有限样本的缺失结果界，不是统计置信区间。已证实恢复失败仍在分母，不将同次故障的两场视为独立试验。",'',
       '|故障/窗口|执行/计划|节点恢复|双场追赶P50区间(s)|P95区间(s)|',
       '|---|---:|---:|---:|---:|']
     for key,g in original['groups'].items():

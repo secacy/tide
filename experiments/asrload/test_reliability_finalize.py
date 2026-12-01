@@ -8,6 +8,13 @@ from run import sha,save
 from failover_reliability import plan,fingerprint
 
 class FinalAssessmentSafetyTests(unittest.TestCase):
+    def test_invalid_measurements_stay_unresolved_in_observed_bounds(self):
+        from reliability_finalize import outcome_coverage
+        result=outcome_coverage(dict(executed=10,invalid=2,node_successes=7,session_successes=15))
+        self.assertEqual(result['valid_nodes'],8)
+        self.assertEqual(result['node_observed_bounds'],[.7,.9])
+        self.assertEqual(result['session_observed_bounds'],[.75,.95])
+        with self.assertRaises(ValueError):outcome_coverage(dict(executed=10,invalid=2,node_successes=9,session_successes=18))
     def test_user_document_change_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'log.md';p.write_text('original');expected=sha(p);p.write_text('user edit')

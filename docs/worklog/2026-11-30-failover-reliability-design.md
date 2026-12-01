@@ -258,3 +258,8 @@ smoke-03复用smoke-02冻结构建，10/10完整、1,156次Fence的P95=10.640ms�
 ## STOP后采集取消及清理异常保留
 
 已封存111个计划点。stop-mid-045-fault在STOP后约0.2s采样290.510ms触发原250ms门槛；CONT未落盘，夹具报告executor/idle退出失败，最终任务均已回收，完整Worker envelope缺失。此点为已注入、证据无效及清理异常，不计恢复成功，不重跑。[审计](../experiments/results/reliability-stop-cancel-sampling-pause-2026-12-01/README.md)。当前主机内存压缩/交换及其他应用负载只是事后快照，不能证明历史原因。保留原门槛继续未尝试点；不宣称采集抖动已修复，不自动加备用。
+
+
+## 最后两点及最终统计口径核对
+
+独立任务已封存159/161点，kill-mid-018-fault已发KILL后因371.953ms资源采样超过250ms暂停，原生任务退出；不重复此点，随后执行既有备用kill-end-reserve-001。[暂停审计](../experiments/results/reliability-final-sampling-pause-2026-12-01/README.md)。用户退出点注入仍未知，实际注入目标不能按计划点数推定完成。后处理补充有效测量条件CI及全部已确认注入的未决结果观测界，明确失效未必随机、界不是CI；214项工具检查通过，未改变正式测量程序和门槛。

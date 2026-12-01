@@ -1,0 +1,59 @@
+{
+  "source": "/private/tmp/tide-reliability-fixed160-interrupted-20261201-04",
+  "source_manifest_sha256": "83c0d17522892f38f4202b67d87e5db8e9c0979f87de24d1cc8989e609a16e7d",
+  "sealed_plan_points": 159,
+  "failed_point": "kill-mid-018-fault",
+  "injection": "KILL verified",
+  "resource": {
+    "valid": false,
+    "rows": 135,
+    "max_gap_seconds": 0.264864042,
+    "max_span_seconds": 0.371952542,
+    "clock_drift_seconds": 0.00010575,
+    "worker_observed_sum_rss_peak_mib": 3110.890625,
+    "processes": {
+      "driver": {
+        "rss_peak_mib": 117.59375,
+        "cpu_core_equivalents": 0.08904704198714464,
+        "window_seconds": 33.50045025
+      },
+      "gateway": {
+        "rss_peak_mib": 55.75,
+        "cpu_core_equivalents": 0.048065950994195965,
+        "window_seconds": 33.50045025
+      },
+      "worker-00": {
+        "rss_peak_mib": 499.5,
+        "cpu_core_equivalents": 0.29757977835799476,
+        "window_seconds": 15.251046375
+      },
+      "worker-01": {
+        "rss_peak_mib": 491.46875,
+        "cpu_core_equivalents": 0.29319340267672966,
+        "window_seconds": 33.50045025
+      },
+      "worker-02": {
+        "rss_peak_mib": 472.390625,
+        "cpu_core_equivalents": 0.283856214738487,
+        "window_seconds": 33.50045025
+      },
+      "worker-03": {
+        "rss_peak_mib": 580.328125,
+        "cpu_core_equivalents": 0.28262482830361363,
+        "window_seconds": 33.50045025
+      },
+      "worker-04": {
+        "rss_peak_mib": 557.59375,
+        "cpu_core_equivalents": 0.29943633369524636,
+        "window_seconds": 33.50045025
+      },
+      "worker-05": {
+        "rss_peak_mib": 512.40625,
+        "cpu_core_equivalents": 0.30719718461097395,
+        "window_seconds": 33.50045025
+      }
+    }
+  },
+  "native_processes_remaining": 0,
+  "repeat": false
+}
