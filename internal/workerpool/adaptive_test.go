@@ -287,3 +287,40 @@ func TestAdaptiveCatchUpPenaltyAndFullScanDeterminism(t *testing.T) {
 	}
 	l3.Release()
 }
+
+func TestTryAcquireSlowTargetRejectsSourceBelowAbsThreshold(t *testing.T) {
+	_, cfg := mustCapacityPool(t, 2, 2, 2)
+	now := time.Unix(5000, 0)
+	p, err := NewAdaptivePool(cfg, AdaptiveConfig{
+		Strategy:       StrategyP2CEWMA,
+		AbsThresholdMs: 120,
+		Seed:           7,
+		Now:            func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w0, w1, w2 := cfg[0].Worker.ID, cfg[1].Worker.ID, cfg[2].Worker.ID
+	p.ObserveDecodeTiming(w0, now, 5, 475_000, 95_000) // 95ms < 120ms，虽满足 15 <= 95*0.6 但未达慢门槛
+	p.ObserveDecodeTiming(w1, now, 5, 75_000, 15_000)
+	p.ObserveDecodeTiming(w2, now, 5, 75_000, 15_000)
+
+	if lease, err := p.TryAcquireSlowTarget(w0, 0.6); !errors.Is(err, ErrNoSlowTarget) {
+		if lease != nil {
+			lease.Release()
+		}
+		t.Fatalf("expected ErrNoSlowTarget when source EWMA < AbsThresholdMs, got lease=%v err=%v", lease, err)
+	}
+
+	// 源节点真正进入慢区间（>= 120ms）后应允许迁往健康目标。
+	now = now.Add(5 * time.Second)
+	p.ObserveDecodeTiming(w0, now, 5, 900_000, 180_000)
+	lease, err := p.TryAcquireSlowTarget(w0, 0.6)
+	if err != nil {
+		t.Fatalf("expected slow target once source EWMA >= AbsThresholdMs, got err=%v", err)
+	}
+	if lease.Worker().ID == w0 {
+		t.Fatalf("slow target must differ from source %s", w0)
+	}
+	lease.Release()
+}

@@ -529,6 +529,12 @@ func (p *FailoverPool) TryAcquireSlowTarget(sourceWorkerID string, minGainRatio 
 		p.emitTransitions(transitions)
 		return nil, ErrNoSlowTarget
 	}
+	// 源节点必须实际跨过绝对慢阈值，防止健康区间内的轻微波动误触发软水位前置慢迁移。
+	if srcEWMA < p.cfg.AbsThresholdMs {
+		b.mu.Unlock()
+		p.emitTransitions(transitions)
+		return nil, ErrNoSlowTarget
+	}
 
 	maxTargetEWMA := srcEWMA * minGainRatio
 	prior, _ := p.healthyMedianLocked()

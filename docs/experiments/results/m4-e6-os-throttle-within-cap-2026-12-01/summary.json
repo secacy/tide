@@ -1,0 +1,325 @@
+{
+  "host_topology": {
+    "ncpu": 12,
+    "perf_cores": 8,
+    "efficiency_cores": 4
+  },
+  "burners_count": 24,
+  "cluster": {
+    "workers": 6,
+    "slots_per_worker": 2,
+    "replay_profile": "e42f3f6040bc245a9fbc695c83c5cec0b9e7958d7c5c7270f595de8fb5e6ef6c",
+    "soft_watermark_bytes": 24000,
+    "hard_fuse_bytes": 35200
+  },
+  "baseline_a_swrr": {
+    "arm": "baseline_a_swrr",
+    "strategy": "swrr",
+    "slow_migration_enabled": false,
+    "os_throttle_method": "taskpolicy -b + 24 background E-core CPU burners",
+    "throttled_worker": "127.0.0.1:63571",
+    "throttled_pid": 89522,
+    "throttled_at_s": 3.507,
+    "sessions_total": 22,
+    "sessions_completed": 18,
+    "sessions_fused": 4,
+    "phase1_long_partial": {
+      "count": 609,
+      "p50_ms": 15.068709,
+      "p95_ms": 19.339333,
+      "p99_ms": 837.727459,
+      "max_ms": 2801.254834
+    },
+    "phase1_long_per_session_p95_sorted_ms": [
+      16.66,
+      17.43,
+      17.53,
+      17.58,
+      18.35,
+      18.95,
+      20.65,
+      21.17,
+      2499.09,
+      2801.25
+    ],
+    "phase2_wave_partial": {
+      "count": 452,
+      "p50_ms": 22.044708,
+      "p95_ms": 40.345833,
+      "p99_ms": 1645.3244169999998,
+      "max_ms": 2217.805334
+    },
+    "phase2_wave_per_session_p95_sorted_ms": [
+      24.58,
+      24.61,
+      28.73,
+      29.16,
+      31.32,
+      32.06,
+      32.12,
+      33.55,
+      38.65,
+      41.53,
+      2044.76,
+      2217.81
+    ],
+    "phase2_wave_admissions_delta": {
+      "127.0.0.1:63571": 2,
+      "127.0.0.1:63573": 2,
+      "127.0.0.1:63575": 2,
+      "127.0.0.1:63577": 2,
+      "127.0.0.1:63579": 2,
+      "127.0.0.1:63581": 2
+    },
+    "phase2_wave_slow_admissions": 2,
+    "phase2_wave_slow_admission_ratio": 0.1667,
+    "overall_partial": {
+      "count": 1061,
+      "p50_ms": 16.859665999999997,
+      "p95_ms": 31.316790999999995,
+      "p99_ms": 1427.53975,
+      "max_ms": 2801.254834
+    },
+    "workers_peak_ewma_ms": {
+      "127.0.0.1:63571": 615.45,
+      "127.0.0.1:63573": 24.62,
+      "127.0.0.1:63575": 26.58,
+      "127.0.0.1:63577": 21.76,
+      "127.0.0.1:63579": 24.36,
+      "127.0.0.1:63581": 25.93
+    },
+    "workers_avg_pcpu_during_throttle": {
+      "127.0.0.1:63571": 6.4,
+      "127.0.0.1:63573": 29.9,
+      "127.0.0.1:63575": 30.8,
+      "127.0.0.1:63577": 27.9,
+      "127.0.0.1:63579": 20.6,
+      "127.0.0.1:63581": 19.6
+    },
+    "health_events": [],
+    "slow_migration_events": [
+      {
+        "at": "2026-12-01T14:51:49.044629000Z",
+        "kind": "backlog_hard_fuse",
+        "session_id": 7,
+        "reason": "audio_backlog_exceeded",
+        "from_worker": "127.0.0.1:63571",
+        "to_worker": ""
+      },
+      {
+        "at": "2026-12-01T14:51:49.087393000Z",
+        "kind": "backlog_hard_fuse",
+        "session_id": 1,
+        "reason": "audio_backlog_exceeded",
+        "from_worker": "127.0.0.1:63571",
+        "to_worker": ""
+      },
+      {
+        "at": "2026-12-01T14:52:25.766279000Z",
+        "kind": "backlog_hard_fuse",
+        "session_id": 18,
+        "reason": "audio_backlog_exceeded",
+        "from_worker": "127.0.0.1:63571",
+        "to_worker": ""
+      },
+      {
+        "at": "2026-12-01T14:52:32.814736000Z",
+        "kind": "backlog_hard_fuse",
+        "session_id": 22,
+        "reason": "audio_backlog_exceeded",
+        "from_worker": "127.0.0.1:63571",
+        "to_worker": ""
+      }
+    ],
+    "failover_post_formal": {
+      "started": 0,
+      "attempts": 0,
+      "caught_up": 0,
+      "stale_events": 0,
+      "replay_bytes": 0,
+      "active_migrations": 0,
+      "slow_migrations_active": 0
+    },
+    "i1_long": {
+      "invariant": "I1",
+      "passed": true,
+      "checked_sessions": 8,
+      "errors": []
+    },
+    "i1_wave": {
+      "invariant": "I1",
+      "passed": true,
+      "checked_sessions": 10,
+      "errors": []
+    },
+    "i2": {
+      "invariant": "I2",
+      "passed": true,
+      "probe_count": 6,
+      "errors": []
+    },
+    "i4": {
+      "invariant": "I4",
+      "passed": true,
+      "slow_migrations_started": 0,
+      "peak_concurrent_slow": 0,
+      "cooldown_violations": 0,
+      "errors": []
+    }
+  },
+  "target_c_p2c_slow": {
+    "arm": "target_c_p2c_slow",
+    "strategy": "p2c_ewma",
+    "slow_migration_enabled": true,
+    "os_throttle_method": "taskpolicy -b + 24 background E-core CPU burners",
+    "throttled_worker": "127.0.0.1:63571",
+    "throttled_pid": 89522,
+    "throttled_at_s": 3.507,
+    "sessions_total": 22,
+    "sessions_completed": 22,
+    "sessions_fused": 0,
+    "phase1_long_partial": {
+      "count": 730,
+      "p50_ms": 15.392790999999999,
+      "p95_ms": 16.754791,
+      "p99_ms": 86.525458,
+      "max_ms": 796.343833
+    },
+    "phase1_long_per_session_p95_sorted_ms": [
+      16.51,
+      16.55,
+      16.56,
+      16.66,
+      16.72,
+      16.73,
+      16.74,
+      17.02,
+      86.53,
+      218.78
+    ],
+    "phase2_wave_partial": {
+      "count": 528,
+      "p50_ms": 22.064584,
+      "p95_ms": 33.555917,
+      "p99_ms": 39.433875,
+      "max_ms": 49.707458
+    },
+    "phase2_wave_per_session_p95_sorted_ms": [
+      23.95,
+      24.63,
+      25.17,
+      25.24,
+      25.82,
+      26.24,
+      31.15,
+      32.4,
+      33.24,
+      37.32,
+      38.23,
+      39.31
+    ],
+    "phase2_wave_admissions_delta": {
+      "127.0.0.1:63571": 0,
+      "127.0.0.1:63573": 2,
+      "127.0.0.1:63575": 2,
+      "127.0.0.1:63577": 2,
+      "127.0.0.1:63579": 3,
+      "127.0.0.1:63581": 3
+    },
+    "phase2_wave_slow_admissions": 0,
+    "phase2_wave_slow_admission_ratio": 0.0,
+    "overall_partial": {
+      "count": 1258,
+      "p50_ms": 16.302291,
+      "p95_ms": 26.703208999999998,
+      "p99_ms": 39.56725,
+      "max_ms": 796.343833
+    },
+    "workers_peak_ewma_ms": {
+      "127.0.0.1:63571": 167.26,
+      "127.0.0.1:63573": 249.27,
+      "127.0.0.1:63575": 82.06,
+      "127.0.0.1:63577": 121.08,
+      "127.0.0.1:63579": 203.03,
+      "127.0.0.1:63581": 295.68
+    },
+    "workers_avg_pcpu_during_throttle": {
+      "127.0.0.1:63571": 0.8,
+      "127.0.0.1:63573": 27.0,
+      "127.0.0.1:63575": 31.3,
+      "127.0.0.1:63577": 27.2,
+      "127.0.0.1:63579": 34.4,
+      "127.0.0.1:63581": 34.7
+    },
+    "health_events": [],
+    "slow_migration_events": [
+      {
+        "at": "2026-12-01T14:52:50.658928000Z",
+        "kind": "migration_started",
+        "session_id": 3,
+        "reason": "slow_prefuse",
+        "from_worker": "127.0.0.1:63571",
+        "to_worker": "127.0.0.1:63573"
+      },
+      {
+        "at": "2026-12-01T14:52:50.834173000Z",
+        "kind": "migration_caught_up",
+        "session_id": 3,
+        "reason": "slow_prefuse",
+        "from_worker": "127.0.0.1:63571",
+        "to_worker": "127.0.0.1:63573"
+      },
+      {
+        "at": "2026-12-01T14:52:50.928713000Z",
+        "kind": "migration_started",
+        "session_id": 10,
+        "reason": "slow_prefuse",
+        "from_worker": "127.0.0.1:63571",
+        "to_worker": "127.0.0.1:63575"
+      },
+      {
+        "at": "2026-12-01T14:52:51.096713000Z",
+        "kind": "migration_caught_up",
+        "session_id": 10,
+        "reason": "slow_prefuse",
+        "from_worker": "127.0.0.1:63571",
+        "to_worker": "127.0.0.1:63575"
+      }
+    ],
+    "failover_post_formal": {
+      "started": 2,
+      "attempts": 2,
+      "caught_up": 2,
+      "stale_events": 2,
+      "replay_bytes": 0,
+      "active_migrations": 0,
+      "slow_migrations_active": 0
+    },
+    "i1_long": {
+      "invariant": "I1",
+      "passed": true,
+      "checked_sessions": 10,
+      "errors": []
+    },
+    "i1_wave": {
+      "invariant": "I1",
+      "passed": true,
+      "checked_sessions": 12,
+      "errors": []
+    },
+    "i2": {
+      "invariant": "I2",
+      "passed": true,
+      "probe_count": 6,
+      "errors": []
+    },
+    "i4": {
+      "invariant": "I4",
+      "passed": true,
+      "slow_migrations_started": 2,
+      "peak_concurrent_slow": 1,
+      "cooldown_violations": 0,
+      "errors": []
+    }
+  }
+}

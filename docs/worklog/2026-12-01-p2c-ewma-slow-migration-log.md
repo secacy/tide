@@ -187,3 +187,59 @@
 | **E4-③ 慢迁移途中目标 `kill -9`** | 8 路 26s 跨段语音，`t=9s` 重度降速；`slow_prefuse` 启动 **`29.3ms` 后**对目标进程发真实 `SIGKILL` | 目标节点同毫秒 `Quarantine` 转 `unhealthy`，3μs 后 `slowMigrationPermit` 记 `migration_failed` 释放令牌与 `catching_up`；会话自动转方向 4 硬故障恢复，另 1 路随后由 `slow_drain` 迁走（`563ms`）；**8/8 全部完成，整体 P95 `28.10ms`** | I1 (8/8, 77/77 条) / I2 (含被杀节点归零 + 剩余 5 台 6 路探针) / I4 **全部通过** |
 | **E5-True 闭环真恢复** | Phase 1：10 路 18s 语音降速并由 `slow_drain` 串行排空 2 路（`483ms / 452ms`）；Phase 2：`t=18.58s` 解除限速 | 冷却 `+15.03s` 转 `half_open` → 放行 1 路探针 → `5.65s` 稳定观测后晋升 `healthy`（`ewma=19.40ms`，解除至恢复总计 **`11.21s <= 35s`**）→ 恢复正常接流 | I1 / I2 / I4 / I5 **全部通过** |
 | **E5-Fake 闭环假恢复** | Phase 1 同上排空 2 路；Phase 2：解除 3s 后重新注入 `3.0× + 135ms` | 转 `half_open` 后仅放行 1 路探针 → **`698ms` 检出 `probe_failed`**（`ewma=213.98ms`）退回 `slow_degraded` 并退避（`15s→30s`）；随后 `slow_drain` 将该探针流迁走（`112ms`）；后续 8 路验证波 **`0` 流量误入** | I1 / I2 / I4 / I5 **全部通过** |
+
+---
+
+## M4：真实 OS 级限速对照（E6）与 30 分钟长静音稳态长跑（E3）（2026-12-01）
+
+### E6：真实 macOS `taskpolicy -b` + E-core 竞争 OS 级限速对照（Baseline A vs Target C）
+
+- **实验条件与单机边界标注**：
+  - 宿主机为 Apple M2 Pro（`12 核 = 8 P-cores + 4 E-cores`），**全程关闭应用层 `sleep` 慢注入**。
+  - 利用 macOS 原生 `taskpolicy -b -p <pid>` 将目标 Worker 压入 Background QoS（内核绑定至 4 个 E-cores），同时在 Background QoS 内拉起 24 个纯计算竞争进程打满 4 个 E-cores。
+  - **单机隔离实测验证**：健康 5 台 Worker 稳态运行在 8 个 P-cores 上（平均 CPU `19.6%–38.2%`，稳态 EWMA `18–26ms`），基本不受 E-core 竞争波及；受限 Worker 平均 CPU 被真实 OS 调度器压降至 **`0.8%–7.5%`**，真实 Decode EWMA 飙升至 **`469–615ms`**。
+  - 负载为两阶段混合：Phase 1 为 10 路 26s 跨段存量长流（`t=3.5s` 起施加 OS 限速）；Phase 2 保持 OS 限速不解除，追加 12 路 15s 滚动新流。保留两轮独立归档：
+    1. **健康容量内（`wave-interval=1800ms`，峰值并发 ≤ 10 健康槽）**：`docs/experiments/results/m4-e6-os-throttle-within-cap-2026-12-01/summary.json`；
+    2. **超健康容量突发（`wave-interval=1200ms`，峰值并发冲至 12/12 满载）**：`docs/experiments/results/m4-e6-os-throttle-2026-12-01/summary.json`。
+
+| E6 负载形态 | 对比组 | 完成 / 熔断 | Phase 1 存量 P99 (ms) | Phase 2 新流慢节点准入 | Phase 2 新流 P99 (ms) | 整体 P95 / P99 (ms) | I1 / I2 / I4 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **健康容量内** (`1800ms`) | Baseline A (`swrr`) | 18/22, **4 熔断 (18.2%)** | 837.73 | 2/12 (16.7%) | 1645.32 | 31.32 / 1427.54 | I1/I2/I4 通过 |
+| | **Target C (`p2c + slow`)** | **22/22, 0 熔断 (0.0%)** | **86.53** (-89.7%) | **0/12 (0.0%)** | **39.43** (-97.6%) | **26.70 / 39.57** (-97.2% P99) | **全部通过** |
+| **超健康容量突发** (`1200ms`, 峰值 12/12) | Baseline A (`swrr`) | 18/22, **4 熔断 (18.2%)** | 913.01 | 2/12 (16.7%) | 838.39 | 31.99 / 843.37 | I1/I2/I4 通过 |
+| | **Target C (`p2c + slow`)** | **22/22, 0 熔断 (0.0%)** | **30.36** (-96.7%) | 2/12（健康 10 槽全满后回退） | 1429.39（回退后再次迁出存活） | 32.19 / 589.26 | **全部通过** |
+
+- **E6 暴露的两个真实系统洞察**：
+  1. **极快 `slow_prefuse` 排空与 `SustainedWindow` 的时序关系**：真实 OS 重度压制下，`slow_prefuse` 在 `~1.0s < SustainedWindow(2s)` 内即把受限节点上的 2 路存量会话全部迁走（追赶仅 `165–175ms`），节点尚未满足 2s 持续超标即空载留在 `Healthy`，但因其高位 EWMA（`146–167ms`）远高于健康节点（`~20ms`），P2C+EWMA 依然在 Phase 2 健康容量内实现了 **`0/12 (0.0%)`** 新流误入。
+  2. **超健康容量满载的二次逃生闭环**：在 `1200ms` 轮次中，前 10 路新流全部避开受限节点并填满 5 台健康节点（10/10）；第 11、12 路因无健康空槽按设计回退进入受限节点（而非直接拒流），立刻触发该节点进入 `slow_degraded`，并在健康节点一腾出空槽后由 `slow_drain` 与 `slow_prefuse` 再次救出（追赶 `114ms / 134ms`），最终 **22/22 零熔断**。
+
+### E3：无注入 10 路含长静音 ≥30 分钟稳态误触发长跑（I3 & I2）
+
+- **实验条件**：6×2 真实 Sherpa 集群，Target C（`p2c_ewma + enable_slow_migration`，与 E2/E4 相同阈值：`abs=120ms`, `ratio=2.0`, `sustained=2s`, `soft=24000B`, `hard=35200B`, `fence_interval=250ms`），无任何慢注入；10 路并发 × 10 轮 × **180s（跨 9 个 640KB 段）** 真实中文语音 + 5 种不同相位的 **30s–60s 长静音交错音频**，总计 **100 场长会话 / 300 流·分钟**。
+- **踩坑记录（Run 1 归档保留在 `docs/experiments/results/m4-e3-soak-30m-2026-12-01`）**：
+  - Run 1 完整跑满 `100/100` 场（`30.5 min`），`gateway.log` 显示全程 **0 次 `worker_health_transition`**，但在结束阶段脚本误向主 HTTP 端口请求 `/metrics`（实际需传 `-metrics-listen` 独立端口）触发 HTTP 404 异常退出，未落盘 `summary.json` 与 I2 探针结果。
+  - **修复**：`p2c_m4_e3_soak.py` 接入独立 `-metrics-listen`、`/metrics` 抓取容错、`timeline_5s.jsonl` 流式追加与每 10 场 `progress.json` 检查点；先过 6s 冒烟验证再跑 Run 2。
+- **Run 2 暴露真实缺口并驱动代码加固**（原始归档保留：`docs/experiments/results/m4-e3-soak-30m-r2-2026-12-01/summary.json`）：
+  - **现象**：`30.45 分钟`（`1827.15s`），100/100 完成、0 熔断，`SlowDegraded` 误标 = **`0`**，I2 通过；但在 `t=365.7s–375.7s`（`23:32:40`）触发了 `1` 次 `slow_prefuse`（`I3: false_slow_migrations:1`）。
+  - **根因定位**：逐帧核查 366 帧 `timeline_5s.json`，363/366 帧（99.2%）全集群 6 台 Worker EWMA 均 `< 40ms`；唯独在 `23:32:40` 本机 macOS 发生一次持续约 `1.5–1.8s` 的全机 6 进程同步停顿（6 台 EWMA 同步升至 `53.9–184.9ms`，单条 partial `max_ms=1862ms`）。同时复查 `TryAcquireSlowTarget` 发现其仅校验相对收益门槛 `target_ewma <= src_ewma * 0.6`，**未校验源节点本身是否跨过绝对慢阈值 `AbsThresholdMs (120ms)`**（当时源节点 `54956` 峰值仅 `114.7ms < 120ms`）。
+  - **加固与无损回归**：
+    1. 在 `internal/workerpool/adaptive.go` 的 `TryAcquireSlowTarget` 增加源节点绝对慢门槛 `srcEWMA >= p.cfg.AbsThresholdMs`，并新增单测 `TestTryAcquireSlowTargetRejectsSourceBelowAbsThreshold`；
+    2. 对加固后的二进制回归真实 6×2 Sherpa **E2 重度降速（`3.0× + 210ms`）**：10/10 完成、0 熔断、2 次 `slow_prefuse` 分别追赶 `163ms / 194ms`、整体 P95 `27.29ms`，I1/I2/I4 全过，确认不削弱重度降速抢救能力。
+- **Run 3 最终验收数据（加固代码 + `caffeinate -i` 防宿主机空闲停顿）**（归档：`docs/experiments/results/m4-e3-soak-30m-r3-2026-12-01/summary.json`）：
+  - **运行规模**：实测墙钟 **`30.45 分钟`（`1827.13s`）**，**100/100 场完成（0 熔断）**，累计 **`58,500` 次真实 Decode**、**`27,840` 条 `audio_partial`**，6 台 Worker 准入高度均衡（`16/18/16/17/16/17`）。
+  - **延迟表现**：整体 `audio_partial` **P50 `13.81ms` / P95 `24.37ms` / P99 `36.41ms`**（单场 P95 中位数 `22.19ms`、P95 `30.63ms`、最差单场 P95 仅 `35.27ms`，显著优于原基线 `~76ms`）。
+  - **不变量 I3 & I2 全部严格通过**：**`SlowDegraded` 误标 = `0`**、**误慢迁移 = `0`**（即使期间 1 台 Worker 出现短暂尖刺 `110.68ms < 120ms` 亦被稳稳滤除）；结束时会话、重放缓冲、活跃名额、`catching_up` 全归零，6 路探针 6/6 完成，Prometheus `/metrics` 全部导出正常（关闭 Q1）。
+
+---
+
+## 全阶段核心实验结果总览（M0–M4 汇总）
+
+| 验证维度 | 实验 | 核心对比与量化结论（均基于真实 6×2 int8 Zipformer Sherpa 集群） |
+| --- | --- | --- |
+| **新流避慢（A vs B vs D）** | E1a/b/c | `swrr` 慢节点准入 `16.7%–37.5%`，突发 P95/P99 `974.46 / 1877.87ms`；`p2c_ewma` 与 `fullscan_ewma` 均将慢节点准入降至 **`0.0%`**，突发 P95 降 **92.4%–93.2%**（`74.16 / 66.45ms`）、P99 降 **94.9%–96.1%**（`96.30 / 73.71ms`） |
+| **存量慢迁移主对照（A vs B vs C）** | E2 中度 | 受影响 2 场 P95：`545.37ms (B) → 192.89ms (C)`（**-64.6%**），整体 P99 降 **67.9%**，其余 8 路健康流 P95 仅 `+2.07ms`，I1 77/77 条 100% 一致 |
+| | E2 重度 | 熔断率：`10% (A/B 各 1 场 audio_backlog_exceeded) → 0% (C 10/10 存活)`；整体 P95 **`259.15ms → 34.75ms` (-86.6%)**，受影响 P95 **`1037.78ms → 254.54ms` (-75.5%)**，健康流仅 `+8.40ms`，I1/I2/I4/I6 全过 |
+| **边界对抗与防风暴** | E4-①/②/③ | 全员 6 节点降速 **`0` 降级 `0` 慢迁移**；12/12 满载 **`0` 风暴**、优雅退回硬熔断且健康 10 路 P95 `22.73ms`；慢迁移启动 `29.3ms` 后目标 `kill -9` 在 3μs 释放许可并转方向 4 硬故障 **8/8 存活（I1 77/77 一致，I2 归零）** |
+| **慢迁移闭环恢复** | E5 True/Fake | 真恢复排空后 **`11.21s`** 经 `HalfOpen` 单探针验证回 `Healthy` 接流；假恢复 `HalfOpen` 仅暴露 1 路并在 **`698ms`** 识破退避（`15s→30s`），且 `slow_drain` 将该探针流迁走自救，后续波 **`0`** 误入 |
+| **真实 OS 级限速（零 sleep）** | E6 (`taskpolicy -b`) | 健康容量内：Baseline A 4/22 熔断（18.2%）、整体 P99 `1427.54ms`；Target C **22/22 零熔断**、Phase 2 慢节点准入 **`0/12`**、整体 P99 **`39.57ms` (-97.2%)**，I1/I2/I4 全过 |
+| **稳态长静音长跑** | E3 (30.45 min, Run 3) | 100/100 场 180s 跨 9 段长会话（`58,500` 次 Decode、多段 30–60s 静音），P50/P95/P99 **`13.81 / 24.37 / 36.41ms`**，**`SlowDegraded = 0`、`slow_migration = 0`**，**I3 & I2 严格全过**（同时保留 Run 1/Run 2 原始记录与加固闭环） |

@@ -1,0 +1,147 @@
+{
+  "scenario": "e3_clean_soak",
+  "concurrency": 10,
+  "rounds_per_lane": 10,
+  "session_duration_s": 180,
+  "wall_duration_seconds": 1827.15,
+  "wall_duration_minutes": 30.45,
+  "sessions_total": 100,
+  "sessions_completed": 100,
+  "sessions_fused": 0,
+  "total_decode_samples": 58494,
+  "metrics_error": "",
+  "workers_peak_ewma_ms": {
+    "127.0.0.1:54954": 184.89,
+    "127.0.0.1:54956": 114.67,
+    "127.0.0.1:54958": 94.53,
+    "127.0.0.1:54960": 172.65,
+    "127.0.0.1:54962": 53.9,
+    "127.0.0.1:54964": 136.14
+  },
+  "workers_end_snapshot": [
+    {
+      "worker_id": "127.0.0.1:54954",
+      "health": "healthy",
+      "ewma_ms": 12.619862168357303,
+      "decode_samples": 9360,
+      "admissions": 16,
+      "active_leases": 0,
+      "limit": 2,
+      "catching_up": 0
+    },
+    {
+      "worker_id": "127.0.0.1:54956",
+      "health": "healthy",
+      "ewma_ms": 15.548573849826118,
+      "decode_samples": 10479,
+      "admissions": 18,
+      "active_leases": 0,
+      "limit": 2,
+      "catching_up": 0
+    },
+    {
+      "worker_id": "127.0.0.1:54958",
+      "health": "healthy",
+      "ewma_ms": 13.044186542950836,
+      "decode_samples": 8190,
+      "admissions": 14,
+      "active_leases": 0,
+      "limit": 2,
+      "catching_up": 0
+    },
+    {
+      "worker_id": "127.0.0.1:54960",
+      "health": "healthy",
+      "ewma_ms": 16.415919030633752,
+      "decode_samples": 9945,
+      "admissions": 17,
+      "active_leases": 0,
+      "limit": 2,
+      "catching_up": 0
+    },
+    {
+      "worker_id": "127.0.0.1:54962",
+      "health": "healthy",
+      "ewma_ms": 19.523508137610676,
+      "decode_samples": 10530,
+      "admissions": 18,
+      "active_leases": 0,
+      "limit": 2,
+      "catching_up": 0
+    },
+    {
+      "worker_id": "127.0.0.1:54964",
+      "health": "healthy",
+      "ewma_ms": 15.209057745353984,
+      "decode_samples": 9990,
+      "admissions": 17,
+      "active_leases": 0,
+      "limit": 2,
+      "catching_up": 0
+    }
+  ],
+  "overall_partial": {
+    "count": 27840,
+    "p50_ms": 13.023041000000001,
+    "p95_ms": 21.382333,
+    "p99_ms": 28.184207999999998,
+    "max_ms": 1862.143583
+  },
+  "per_session_p95_summary": {
+    "count": 100,
+    "p50_ms": 17.583000000000002,
+    "p95_ms": 26.757375,
+    "p99_ms": 27.8215,
+    "max_ms": 31.689666999999996
+  },
+  "health_events": [],
+  "slow_migration_events": [
+    {
+      "at": "2026-12-01T15:32:40.192097000Z",
+      "kind": "migration_started",
+      "session_id": 18,
+      "reason": "slow_prefuse",
+      "from_worker": "127.0.0.1:54956",
+      "to_worker": "127.0.0.1:54964"
+    },
+    {
+      "at": "2026-12-01T15:32:41.642439000Z",
+      "kind": "migration_caught_up",
+      "session_id": 18,
+      "reason": "slow_prefuse",
+      "from_worker": "127.0.0.1:54956",
+      "to_worker": "127.0.0.1:54964"
+    }
+  ],
+  "failover_post_soak": {
+    "started": 1,
+    "attempts": 1,
+    "caught_up": 1,
+    "stale_events": 1,
+    "replay_bytes": 0,
+    "active_migrations": 0,
+    "slow_migrations_active": 0
+  },
+  "gateway_post_soak": {
+    "schema_version": 1,
+    "active_sessions": 0,
+    "max_sessions": 64,
+    "stopping": false
+  },
+  "i3": {
+    "invariant": "I3",
+    "passed": false,
+    "slow_degraded_count": 0,
+    "slow_migration_count": 1,
+    "errors": [
+      "false_slow_migrations:1"
+    ]
+  },
+  "i2": {
+    "invariant": "I2",
+    "passed": true,
+    "probe_count": 6,
+    "errors": []
+  },
+  "passed": false
+}
