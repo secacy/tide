@@ -1,0 +1,556 @@
+{
+  "cluster": {
+    "workers": 6,
+    "slots_per_worker": 2,
+    "replay_profile": "e42f3f6040bc245a9fbc695c83c5cec0b9e7958d7c5c7270f595de8fb5e6ef6c",
+    "soft_watermark_bytes": 24000,
+    "hard_fuse_bytes": 35200
+  },
+  "e4_1_all_slow": {
+    "scenario": "e4_1_all_workers_slow",
+    "injected_at_s": 3.503,
+    "multiplier": 2.0,
+    "extra_delay_ms": 120.0,
+    "sessions_total": 10,
+    "sessions_completed": 10,
+    "sessions_fused": 0,
+    "workers_peak_ewma_ms": {
+      "127.0.0.1:60078": 153.46,
+      "127.0.0.1:60080": 150.16,
+      "127.0.0.1:60082": 151.42,
+      "127.0.0.1:60084": 149.87,
+      "127.0.0.1:60086": 155.89,
+      "127.0.0.1:60088": 160.16
+    },
+    "workers_over_120ms": 6,
+    "slow_degraded_count": 0,
+    "health_events": [],
+    "slow_migration_events": [],
+    "overall_partial": {
+      "count": 570,
+      "p50_ms": 148.57620899999998,
+      "p95_ms": 287.210667,
+      "p99_ms": 314.135042,
+      "max_ms": 459.785042
+    },
+    "per_session_p95_sorted_ms": [
+      159.63,
+      160.49,
+      165.53,
+      177.11,
+      192.72,
+      194.68,
+      207.32,
+      277.04,
+      296.65,
+      366.31
+    ],
+    "failover_post_formal": {
+      "started": 0,
+      "attempts": 0,
+      "caught_up": 0,
+      "stale_events": 0,
+      "replay_bytes": 0,
+      "active_migrations": 0,
+      "slow_migrations_active": 0
+    },
+    "gateway_post_formal": {
+      "schema_version": 1,
+      "active_sessions": 0,
+      "max_sessions": 64,
+      "stopping": false
+    },
+    "i1": {
+      "invariant": "I1",
+      "passed": true,
+      "checked_sessions": 10,
+      "errors": []
+    },
+    "i2": {
+      "invariant": "I2",
+      "passed": true,
+      "probe_count": 6,
+      "errors": []
+    },
+    "i4": {
+      "invariant": "I4",
+      "passed": true,
+      "slow_migrations_started": 0,
+      "peak_concurrent_slow": 0,
+      "cooldown_violations": 0,
+      "errors": []
+    },
+    "passed": true
+  },
+  "e4_2_full_capacity": {
+    "scenario": "e4_2_full_capacity_heavy_slow",
+    "injected_worker": "127.0.0.1:60078",
+    "injected_at_s": 3.505,
+    "active_leases_at_inject": 12,
+    "multiplier": 3.0,
+    "extra_delay_ms": 210.0,
+    "sessions_total": 12,
+    "sessions_completed": 11,
+    "sessions_fused": 1,
+    "healthy10_completed": 10,
+    "overall_partial": {
+      "count": 814,
+      "p50_ms": 12.646457999999999,
+      "p95_ms": 246.922958,
+      "p99_ms": 712.899875,
+      "max_ms": 1095.58775
+    },
+    "healthy10_partial": {
+      "count": 730,
+      "p50_ms": 12.536916,
+      "p95_ms": 22.728958000000002,
+      "p99_ms": 57.781917,
+      "max_ms": 149.887125
+    },
+    "affected2_partial": {
+      "count": 84,
+      "p50_ms": 246.759375,
+      "p95_ms": 827.972666,
+      "p99_ms": 1095.58775,
+      "max_ms": 1095.58775
+    },
+    "per_session_p95_sorted_ms": [
+      17.75,
+      19.4,
+      21.68,
+      21.87,
+      22.73,
+      23.22,
+      23.41,
+      23.63,
+      25.39,
+      26.59,
+      824.77,
+      1095.59
+    ],
+    "health_events": [
+      {
+        "at": "2026-12-01T14:05:21.096579000Z",
+        "worker_id": "127.0.0.1:60078",
+        "from": "healthy",
+        "to": "slow_degraded",
+        "reason": "sustained_slow",
+        "ewma_ms": 205.94785033684883,
+        "median_ms": 22.015417607003783
+      }
+    ],
+    "slow_migration_events": [
+      {
+        "at": "2026-12-01T14:05:20.326357000Z",
+        "kind": "backlog_hard_fuse",
+        "session_id": 10,
+        "reason": "audio_backlog_exceeded",
+        "from_worker": "127.0.0.1:60078",
+        "to_worker": ""
+      }
+    ],
+    "failover_post_formal": {
+      "started": 0,
+      "attempts": 0,
+      "caught_up": 0,
+      "stale_events": 0,
+      "replay_bytes": 0,
+      "active_migrations": 0,
+      "slow_migrations_active": 0
+    },
+    "gateway_post_formal": {
+      "schema_version": 1,
+      "active_sessions": 0,
+      "max_sessions": 64,
+      "stopping": false
+    },
+    "i1": {
+      "invariant": "I1",
+      "passed": true,
+      "checked_sessions": 11,
+      "errors": []
+    },
+    "i2": {
+      "invariant": "I2",
+      "passed": true,
+      "probe_count": 6,
+      "errors": []
+    },
+    "i4": {
+      "invariant": "I4",
+      "passed": true,
+      "slow_migrations_started": 0,
+      "peak_concurrent_slow": 0,
+      "cooldown_violations": 0,
+      "errors": []
+    },
+    "passed": true
+  },
+  "e4_3_mid_slow_sigkill": {
+    "scenario": "e4_3_mid_slow_migration_sigkill",
+    "injected_slow_worker": "127.0.0.1:60084",
+    "injected_at_s": 9.007,
+    "killed_target_worker": "127.0.0.1:60088",
+    "killed_pid": 59011,
+    "killed_at_s": 9.804,
+    "target_session_id": 4,
+    "killed_during_slow_migration_poll": true,
+    "killed_migration_recorded_failed": true,
+    "killed_worker_end_health": "unhealthy",
+    "killed_worker_end_leases": 0,
+    "killed_worker_end_catching_up": 0,
+    "sessions_total": 8,
+    "sessions_completed": 8,
+    "sessions_fused": 0,
+    "overall_partial": {
+      "count": 584,
+      "p50_ms": 14.893292,
+      "p95_ms": 28.09725,
+      "p99_ms": 387.13674999999995,
+      "max_ms": 761.521
+    },
+    "per_session_p95_sorted_ms": [
+      17.18,
+      17.94,
+      18.51,
+      18.51,
+      19.13,
+      28.1,
+      47.36,
+      426.98
+    ],
+    "health_events": [
+      {
+        "at": "2026-12-01T14:07:40.190157000Z",
+        "worker_id": "127.0.0.1:60088",
+        "from": "healthy",
+        "to": "unhealthy",
+        "reason": "quarantined",
+        "ewma_ms": 15.301585255832599,
+        "median_ms": 15.924971470222806
+      },
+      {
+        "at": "2026-12-01T14:07:42.540620000Z",
+        "worker_id": "127.0.0.1:60084",
+        "from": "healthy",
+        "to": "slow_degraded",
+        "reason": "sustained_slow",
+        "ewma_ms": 205.27839570801447,
+        "median_ms": 14.608315383438946
+      }
+    ],
+    "slow_migration_events": [
+      {
+        "at": "2026-12-01T14:07:40.160825000Z",
+        "kind": "migration_started",
+        "session_id": 4,
+        "reason": "slow_prefuse",
+        "from_worker": "127.0.0.1:60084",
+        "to_worker": "127.0.0.1:60088"
+      },
+      {
+        "at": "2026-12-01T14:07:40.190160000Z",
+        "kind": "migration_failed",
+        "session_id": 4,
+        "reason": "slow_prefuse",
+        "from_worker": "127.0.0.1:60084",
+        "to_worker": "127.0.0.1:60088"
+      },
+      {
+        "at": "2026-12-01T14:07:44.764695875Z",
+        "kind": "migration_started",
+        "session_id": 7,
+        "reason": "slow_drain",
+        "from_worker": "127.0.0.1:60084",
+        "to_worker": "127.0.0.1:60080"
+      },
+      {
+        "at": "2026-12-01T14:07:45.328438000Z",
+        "kind": "migration_caught_up",
+        "session_id": 7,
+        "reason": "slow_drain",
+        "from_worker": "127.0.0.1:60084",
+        "to_worker": "127.0.0.1:60080"
+      }
+    ],
+    "failover_post_formal": {
+      "started": 3,
+      "attempts": 4,
+      "caught_up": 3,
+      "stale_events": 3,
+      "replay_bytes": 0,
+      "active_migrations": 0,
+      "slow_migrations_active": 0
+    },
+    "gateway_post_formal": {
+      "schema_version": 1,
+      "active_sessions": 0,
+      "max_sessions": 64,
+      "stopping": false
+    },
+    "i1": {
+      "invariant": "I1",
+      "passed": true,
+      "checked_sessions": 8,
+      "errors": []
+    },
+    "i2": {
+      "invariant": "I2",
+      "passed": true,
+      "probe_count": 6,
+      "errors": []
+    },
+    "i4": {
+      "invariant": "I4",
+      "passed": true,
+      "slow_migrations_started": 2,
+      "peak_concurrent_slow": 1,
+      "cooldown_violations": 0,
+      "errors": []
+    },
+    "passed": true
+  },
+  "e5_closed_loop_true": {
+    "scenario": "e5-closed-loop-true",
+    "slow_worker": "127.0.0.1:60080",
+    "injected_at_s": 3.504,
+    "unthrottle_at_s": 18.581,
+    "phase1_sessions_completed": 10,
+    "phase1_sessions_total": 10,
+    "phase1_drained_migrations": 2,
+    "phase1_end_worker_health": "slow_degraded",
+    "phase1_end_worker_ewma_ms": 146.95,
+    "probe_wave_admissions_on_slow": 1,
+    "post_wave_admissions_on_slow": 1,
+    "phase2_sessions_completed": 12,
+    "phase2_sessions_total": 12,
+    "post_wave_worker_health": "healthy",
+    "post_wave_worker_ewma_ms": 27.34,
+    "health_events": [
+      {
+        "at": "2026-12-01T14:05:54.697753000Z",
+        "worker_id": "127.0.0.1:60080",
+        "from": "healthy",
+        "to": "slow_degraded",
+        "reason": "sustained_slow",
+        "ewma_ms": 138.7080124797521,
+        "median_ms": 14.667989830094601
+      },
+      {
+        "at": "2026-12-01T14:06:09.726268333Z",
+        "worker_id": "127.0.0.1:60080",
+        "from": "slow_degraded",
+        "to": "half_open",
+        "reason": "cooldown_expired",
+        "ewma_ms": 146.95408510942588,
+        "median_ms": 14.909667435553452
+      },
+      {
+        "at": "2026-12-01T14:06:15.377326000Z",
+        "worker_id": "127.0.0.1:60080",
+        "from": "half_open",
+        "to": "healthy",
+        "reason": "probe_recovered",
+        "ewma_ms": 19.401430682322868,
+        "median_ms": 17.862359156225892
+      }
+    ],
+    "slow_migration_events": [
+      {
+        "at": "2026-12-01T14:05:56.726219458Z",
+        "kind": "migration_started",
+        "session_id": 2,
+        "reason": "slow_drain",
+        "from_worker": "127.0.0.1:60080",
+        "to_worker": "127.0.0.1:60078"
+      },
+      {
+        "at": "2026-12-01T14:05:57.208977000Z",
+        "kind": "migration_caught_up",
+        "session_id": 2,
+        "reason": "slow_drain",
+        "from_worker": "127.0.0.1:60080",
+        "to_worker": "127.0.0.1:60078"
+      },
+      {
+        "at": "2026-12-01T14:05:57.226215333Z",
+        "kind": "migration_started",
+        "session_id": 10,
+        "reason": "slow_drain",
+        "from_worker": "127.0.0.1:60080",
+        "to_worker": "127.0.0.1:60082"
+      },
+      {
+        "at": "2026-12-01T14:05:57.678575000Z",
+        "kind": "migration_caught_up",
+        "session_id": 10,
+        "reason": "slow_drain",
+        "from_worker": "127.0.0.1:60080",
+        "to_worker": "127.0.0.1:60082"
+      }
+    ],
+    "i1_phase1": {
+      "invariant": "I1",
+      "passed": true,
+      "checked_sessions": 10,
+      "errors": []
+    },
+    "i2": {
+      "invariant": "I2",
+      "passed": true,
+      "probe_count": 6,
+      "errors": []
+    },
+    "i4": {
+      "invariant": "I4",
+      "passed": true,
+      "slow_migrations_started": 2,
+      "peak_concurrent_slow": 1,
+      "cooldown_violations": 0,
+      "errors": []
+    },
+    "i5": {
+      "invariant": "I5",
+      "passed": true,
+      "worker_id": "127.0.0.1:60080",
+      "half_open_at_s": 23.731,
+      "healthy_at_s": 29.792,
+      "recovery_seconds": 11.211000000000002,
+      "demoted_from_half_open_at_s": null,
+      "admitted_during_half_open": 1,
+      "admitted_after_healthy": 2,
+      "errors": []
+    },
+    "passed": true
+  },
+  "e5_closed_loop_fake": {
+    "scenario": "e5-closed-loop-fake",
+    "slow_worker": "127.0.0.1:60080",
+    "injected_at_s": 3.506,
+    "unthrottle_at_s": 18.581,
+    "phase1_sessions_completed": 10,
+    "phase1_sessions_total": 10,
+    "phase1_drained_migrations": 2,
+    "phase1_end_worker_health": "slow_degraded",
+    "phase1_end_worker_ewma_ms": 147.35,
+    "probe_wave_admissions_on_slow": 1,
+    "post_wave_admissions_on_slow": 0,
+    "phase2_sessions_completed": 12,
+    "phase2_sessions_total": 12,
+    "post_wave_worker_health": "slow_degraded",
+    "post_wave_worker_ewma_ms": 205.5,
+    "health_events": [
+      {
+        "at": "2026-12-01T14:06:46.841784000Z",
+        "worker_id": "127.0.0.1:60080",
+        "from": "healthy",
+        "to": "slow_degraded",
+        "reason": "sustained_slow",
+        "ewma_ms": 141.76970297940653,
+        "median_ms": 14.618962991218815
+      },
+      {
+        "at": "2026-12-01T14:07:01.874206708Z",
+        "worker_id": "127.0.0.1:60080",
+        "from": "slow_degraded",
+        "to": "half_open",
+        "reason": "cooldown_expired",
+        "ewma_ms": 147.34611535312803,
+        "median_ms": 14.457464696989838
+      },
+      {
+        "at": "2026-12-01T14:07:02.572405000Z",
+        "worker_id": "127.0.0.1:60080",
+        "from": "half_open",
+        "to": "slow_degraded",
+        "reason": "probe_failed",
+        "ewma_ms": 213.97760362072145,
+        "median_ms": 14.457464696989838
+      }
+    ],
+    "slow_migration_events": [
+      {
+        "at": "2026-12-01T14:06:48.874171000Z",
+        "kind": "migration_started",
+        "session_id": 2,
+        "reason": "slow_drain",
+        "from_worker": "127.0.0.1:60080",
+        "to_worker": "127.0.0.1:60078"
+      },
+      {
+        "at": "2026-12-01T14:06:49.334432000Z",
+        "kind": "migration_caught_up",
+        "session_id": 2,
+        "reason": "slow_drain",
+        "from_worker": "127.0.0.1:60080",
+        "to_worker": "127.0.0.1:60078"
+      },
+      {
+        "at": "2026-12-01T14:06:49.374170125Z",
+        "kind": "migration_started",
+        "session_id": 10,
+        "reason": "slow_drain",
+        "from_worker": "127.0.0.1:60080",
+        "to_worker": "127.0.0.1:60082"
+      },
+      {
+        "at": "2026-12-01T14:06:49.816547000Z",
+        "kind": "migration_caught_up",
+        "session_id": 10,
+        "reason": "slow_drain",
+        "from_worker": "127.0.0.1:60080",
+        "to_worker": "127.0.0.1:60082"
+      },
+      {
+        "at": "2026-12-01T14:07:04.624221541Z",
+        "kind": "migration_started",
+        "session_id": 11,
+        "reason": "slow_drain",
+        "from_worker": "127.0.0.1:60080",
+        "to_worker": "127.0.0.1:60082"
+      },
+      {
+        "at": "2026-12-01T14:07:04.736217000Z",
+        "kind": "migration_caught_up",
+        "session_id": 11,
+        "reason": "slow_drain",
+        "from_worker": "127.0.0.1:60080",
+        "to_worker": "127.0.0.1:60082"
+      }
+    ],
+    "i1_phase1": {
+      "invariant": "I1",
+      "passed": true,
+      "checked_sessions": 10,
+      "errors": []
+    },
+    "i2": {
+      "invariant": "I2",
+      "passed": true,
+      "probe_count": 6,
+      "errors": []
+    },
+    "i4": {
+      "invariant": "I4",
+      "passed": true,
+      "slow_migrations_started": 3,
+      "peak_concurrent_slow": 1,
+      "cooldown_violations": 0,
+      "errors": []
+    },
+    "i5": {
+      "invariant": "I5",
+      "passed": true,
+      "worker_id": "127.0.0.1:60080",
+      "half_open_at_s": 23.712,
+      "healthy_at_s": null,
+      "recovery_seconds": null,
+      "demoted_from_half_open_at_s": 24.722,
+      "admitted_during_half_open": 1,
+      "admitted_after_healthy": 0,
+      "errors": []
+    },
+    "passed": true
+  },
+  "all_passed": true
+}
