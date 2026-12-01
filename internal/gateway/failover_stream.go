@@ -24,6 +24,7 @@ type replayCommand struct {
 	data     []byte
 	segment  string
 	revision uint64
+	permit   *slowMigrationPermit
 	reply    chan error
 }
 type attemptJob struct {
@@ -198,6 +199,33 @@ func (s *failoverStream) commit(segment string, revision uint64) error {
 	return s.submit(replayCommand{kind: "commit", segment: segment, revision: revision})
 }
 
+// offerSlowMigration 将已预占的慢迁移许可有界投递给流 actor，返回是否被接管。
+func (s *failoverStream) offerSlowMigration(ctx context.Context, permit *slowMigrationPermit) bool {
+	c := replayCommand{kind: "slow_migrate", permit: permit, reply: make(chan error, 1)}
+	timer := time.NewTimer(50 * time.Millisecond)
+	defer timer.Stop()
+	select {
+	case s.commands <- c:
+	case <-s.done:
+		return false
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return false
+	}
+	select {
+	case err := <-c.reply:
+		return err == nil
+	case <-s.done:
+		select {
+		case err := <-c.reply:
+			return err == nil
+		default:
+			return false
+		}
+	}
+}
+
 func retryableReplay(err error) bool {
 	if errors.Is(err, io.EOF) || errors.Is(err, errFenceTimeout) || errors.Is(err, ErrWorkerSendTimeout) {
 		return true
@@ -232,6 +260,20 @@ func (s *failoverStream) run() {
 			releaseCatchUp()
 			releaseCatchUp = nil
 		}
+	}
+	var slowPermit *slowMigrationPermit
+	releaseSlow := func(kind string) {
+		if slowPermit != nil {
+			slowPermit.releaseProgress(kind)
+			slowPermit = nil
+		}
+	}
+	backlogArmed := true
+	slowAttempts := 0
+	var lastSlowAt, lastPreFuseTry time.Time
+	var trackID uint64
+	if s.runtime.slow != nil {
+		trackID = s.runtime.slow.register(s)
 	}
 	replacement := 0
 	var seenSeg, seenRevision, seenEnd uint64
@@ -271,6 +313,10 @@ func (s *failoverStream) run() {
 			a.lease.Release()
 		}
 		endCatchUp()
+		releaseSlow("migration_ended")
+		if s.runtime.slow != nil && trackID != 0 {
+			s.runtime.slow.unregister(trackID)
+		}
 		if token {
 			s.runtime.budget.releaseMigration()
 		}
@@ -281,7 +327,7 @@ func (s *failoverStream) run() {
 		number++
 		actx, acancel := context.WithCancelCause(streamtrace.WithIdentity(ctx, 0, number))
 		current = &replayAttempt{id: number, base: h.start, lease: lease, ctx: actx, cancel: acancel, jobs: make(chan attemptJob, 1), done: make(chan struct{})}
-		if migrating {
+		if migrating && slowPermit == nil {
 			endCatchUp()
 			releaseCatchUp = s.runtime.pool.BeginCatchingUp(lease.Worker().ID)
 		}
@@ -307,6 +353,31 @@ func (s *failoverStream) run() {
 		go current.run(ctx, events, s.sendTimeout, s.runtime.metrics)
 	}
 	start(s.initial)
+	// startSlowMigration 切出当前慢节点（不 Quarantine），立即用预占好的健康目标启动新 attempt。
+	startSlowMigration := func(permit *slowMigrationPermit, now time.Time) {
+		slowAttempts++
+		lastSlowAt = now
+		slowPermit = permit
+		migrating = true
+		backlogArmed = false
+		if migrationDeadline.IsZero() {
+			migrationDeadline = now.Add(s.runtime.cfg.MigrationTimeout)
+		}
+		s.runtime.stats.started.Add(1)
+		s.runtime.stats.attempts.Add(1)
+		if current != nil {
+			streamtrace.Emit(current.ctx, streamtrace.Event{Kind: "replay.detected", Reason: permit.reason, WorkerID: current.lease.Worker().ID})
+			endCatchUp()
+			current.cancel(errSlowMigrationSwitch)
+			current = nil
+		}
+		ready = false
+		writing = false
+		awaiting = nil
+		readyDeadline = time.Time{}
+		fenceDeadline = time.Time{}
+		start(permit.takeLease())
+	}
 	fail := func(err error) bool {
 		if !retryableReplay(err) && !(status.Code(err) == codes.ResourceExhausted && !ready) {
 			s.terminal = err
@@ -343,6 +414,7 @@ func (s *failoverStream) run() {
 				s.runtime.pool.Quarantine(current.lease.Worker().ID)
 			}
 			endCatchUp()
+			releaseSlow("migration_failed")
 			current.cancel(err)
 			current = nil
 		}
@@ -352,6 +424,7 @@ func (s *failoverStream) run() {
 		readyDeadline = time.Time{}
 		fenceDeadline = time.Time{}
 		migrating = true
+		backlogArmed = false
 		return true
 	}
 	tick := time.NewTicker(min(50*time.Millisecond, s.runtime.cfg.FenceInterval))
@@ -370,9 +443,32 @@ func (s *failoverStream) run() {
 			h.trim(pin)
 		}
 		now := time.Now()
+		if s.runtime.slow != nil && trackID != 0 {
+			wid := ""
+			if current != nil {
+				wid = current.lease.Worker().ID
+			}
+			var unacked uint64
+			if h.end > acked {
+				unacked = h.end - acked
+			}
+			eligible := current != nil && ready && !migrating && !ended && !closing && pending == nil
+			s.runtime.slow.updateStream(trackID, wid, unacked, eligible, slowAttempts, lastSlowAt)
+		}
 		if ctx.Err() != nil {
 			s.terminal = context.Cause(s.ctx)
 			return
+		}
+		// 触发源 B：会话级未确认积压达到软水位，先尝试前置慢迁移；失败则留原流继续。
+		if s.runtime.slow != nil && s.runtime.cfg.SlowMigration.Enabled && s.runtime.cfg.SlowMigration.BacklogSoftBytes > 0 &&
+			backlogArmed && !migrating && !ended && !closing && pending == nil && current != nil && ready &&
+			h.end > acked && h.end-acked >= s.runtime.cfg.SlowMigration.BacklogSoftBytes &&
+			now.Sub(lastPreFuseTry) >= 200*time.Millisecond {
+			lastPreFuseTry = now
+			if permit := s.runtime.slow.tryAcquirePermit(trackID, current.lease.Worker().ID, "slow_prefuse", slowAttempts, lastSlowAt, now); permit != nil {
+				startSlowMigration(permit, now)
+				continue
+			}
 		}
 		if !migrationDeadline.IsZero() && !now.Before(migrationDeadline) {
 			s.terminal = ErrMigrationExpired
@@ -517,11 +613,21 @@ func (s *failoverStream) run() {
 					pending = nil
 					offered = false
 				}
+			case "slow_migrate":
+				// 节点级慢排空控制器投递的预占许可：若此时会话已不满足条件则拒绝，不终止原会话。
+				if c.permit == nil || current == nil || !ready || migrating || ended || closing || pending != nil ||
+					current.lease.Worker().ID != c.permit.fromWorker ||
+					slowAttempts >= s.runtime.cfg.SlowMigration.MaxSlowAttempts ||
+					(!lastSlowAt.IsZero() && now.Sub(lastSlowAt) < s.runtime.cfg.SlowMigration.SessionCooldown) {
+					err = errSlowMigrationSwitch
+				} else {
+					startSlowMigration(c.permit, now)
+				}
 			default:
 				err = errReplayProtocol
 			}
 			c.reply <- err
-			if err != nil && c.kind != "reserve" {
+			if err != nil && c.kind != "reserve" && c.kind != "slow_migrate" {
 				s.terminal = err
 				return
 			}
@@ -607,6 +713,10 @@ func (s *failoverStream) run() {
 							migrating = false
 							migrationDeadline = time.Time{}
 							endCatchUp()
+							if slowPermit != nil {
+								releaseSlow("migration_caught_up")
+								s.runtime.event("slow_caught_up")
+							}
 							streamtrace.Emit(current.ctx, streamtrace.Event{Kind: "replay.caught_up", WorkerID: current.lease.Worker().ID, Offset: acked})
 							s.runtime.stats.caughtUp.Add(1)
 							s.runtime.event("caught_up")
@@ -617,6 +727,29 @@ func (s *failoverStream) run() {
 						} else {
 							target = h.queuedEnd
 						}
+					} else if !backlogArmed {
+						// 迁移恢复后收到首条 Active FenceAck，重新武装积压水位判定。
+						backlogArmed = true
+					} else if !ended && !closing && pending == nil && s.runtime.cfg.SlowMigration.BacklogHardBytes > 0 && h.end > acked && h.end-acked > s.runtime.cfg.SlowMigration.BacklogHardBytes {
+						// 硬熔断仅在收到新 FenceAck（证明 Worker 仍存活）时检查，绝不抢杀 SIGSTOP 会话。
+						if s.runtime.slow != nil && s.runtime.cfg.SlowMigration.Enabled {
+							if permit := s.runtime.slow.tryAcquirePermit(trackID, current.lease.Worker().ID, "slow_prefuse", slowAttempts, lastSlowAt, now); permit != nil {
+								startSlowMigration(permit, now)
+								continue
+							}
+						}
+						if s.runtime.slow != nil {
+							s.runtime.slow.recordEvent(SlowMigrationEvent{
+								At:         now,
+								Kind:       "backlog_hard_fuse",
+								SessionID:  trackID,
+								Reason:     "audio_backlog_exceeded",
+								FromWorker: current.lease.Worker().ID,
+							})
+						}
+						s.runtime.event("backlog_hard_fuse")
+						s.terminal = ErrAudioBacklogExceeded
+						return
 					}
 					continue
 				}

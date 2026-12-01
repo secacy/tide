@@ -29,6 +29,7 @@ type config struct {
 	startDelay, linger          time.Duration
 	resume                      bool
 	resultLatencies             bool
+	recordTranscripts           bool
 	timingChunks, timingResults int
 }
 
@@ -44,6 +45,7 @@ func main() {
 	flag.DurationVar(&c.linger, "scrape-linger", 10*time.Second, "keep serving metrics after the batch finishes")
 	flag.BoolVar(&c.resume, "resume", false, "enable finite same-session recovery")
 	flag.BoolVar(&c.resultLatencies, "result-latencies", false, "associate each unique result with its Worker input anchor; requires Worker result-input-anchors")
+	flag.BoolVar(&c.recordTranscripts, "record-transcripts", false, "include ordered transcript updates in per-session JSON report for I1 verification")
 	flag.IntVar(&c.timingChunks, "max-timing-chunks", 4096, "maximum original audio write timestamps per session")
 	flag.IntVar(&c.timingResults, "max-timing-results", 4096, "maximum unique result measurements per session")
 	flag.Parse()
@@ -94,12 +96,23 @@ func newObservations(registry *prometheus.Registry) observations {
 	return m
 }
 
+type transcriptUpdate struct {
+	Seq     uint64 `json:"seq"`
+	Segment string `json:"segment"`
+	Text    string `json:"text"`
+	Final   bool   `json:"final"`
+	End     uint64 `json:"end"`
+	Origin  string `json:"origin"`
+}
+
 type report struct {
 	ResultLatencies *wsclient.V2ResultLatencies `json:"result_latencies,omitempty"`
+	Updates         []transcriptUpdate          `json:"updates,omitempty"`
 	Session         int                         `json:"session"`
-	Outcome         string                      `json:"outcome"`
-	FailureKind     string                      `json:"failure_kind,omitempty"`
-	EntryErrorCode  string                      `json:"entry_error_code,omitempty"`
+	Outcome        string `json:"outcome"`
+	FailureKind    string `json:"failure_kind,omitempty"`
+	FailureCode    string `json:"failure_code,omitempty"`
+	EntryErrorCode string `json:"entry_error_code,omitempty"`
 	PlannedStartAt  time.Time                   `json:"planned_start_at"` // 原始绝对到达计划。
 	StartedAt       time.Time                   `json:"started_at"`       // 开始该场尝试，含本地音频源准备。
 	RunStartedAt    *time.Time                  `json:"run_started_at"`   // 未进入客户端 Run 时为 null。
@@ -119,6 +132,7 @@ type report struct {
 func (r *report) classify(expected uint64, result wsclient.V2RunResult, err error, sourceOpenFailed bool) {
 	r.Outcome = "failed"
 	var entry *wsclient.V2EntryError
+	var sessionErr *wsclient.V2SessionError
 	switch {
 	case sourceOpenFailed:
 		r.FailureKind = "source_open"
@@ -127,6 +141,9 @@ func (r *report) classify(expected uint64, result wsclient.V2RunResult, err erro
 	case errors.As(err, &entry) && result.ResumeAttempts == 0:
 		r.Outcome, r.FailureKind = "entry_rejected", "gateway_entry"
 		r.EntryErrorCode = publicEntryCode(entry.Code)
+	case errors.As(err, &sessionErr):
+		r.FailureKind = "session_failed"
+		r.FailureCode = string(sessionErr.Code)
 	case errors.Is(err, context.DeadlineExceeded):
 		r.Outcome, r.FailureKind = "timed_out", "deadline_exceeded"
 	case errors.Is(err, context.Canceled):
@@ -257,14 +274,43 @@ func run(ctx context.Context, c config, output io.Writer) error {
 			source, err := openSource()
 			sourceOpenFailed := err != nil
 			var result wsclient.V2RunResult
+			var updates []transcriptUpdate
 			if !sourceOpenFailed {
-				sessionCtx, cancel := context.WithTimeout(ctx, c.timeout)
-				defer cancel()
-				result, err = client.Run(sessionCtx, source)
+				runClient := client
+				if c.recordTranscripts {
+					cfgCopy := clientConfig
+					cfgCopy.OnResult = func(_ context.Context, msg wsprotocol.SequencedResultMessage, _ time.Time) error {
+						var end uint64
+						var origin string
+						if msg.InputAnchor != nil {
+							end = msg.InputAnchor.EndOffset
+							origin = msg.InputAnchor.Origin
+						}
+						updates = append(updates, transcriptUpdate{
+							Seq:     msg.Seq,
+							Segment: msg.SegmentID,
+							Text:    msg.Text,
+							Final:   msg.IsFinal,
+							End:     end,
+							Origin:  origin,
+						})
+						return nil
+					}
+					runClient, err = wsclient.NewV2(cfgCopy)
+					if err != nil {
+						sourceOpenFailed = true
+					}
+				}
+				if !sourceOpenFailed {
+					sessionCtx, cancel := context.WithTimeout(ctx, c.timeout)
+					defer cancel()
+					result, err = runClient.Run(sessionCtx, source)
+				}
 			}
 			r := report{
 				Session: id, PlannedStartAt: planned.UTC(), StartedAt: started.UTC(),
 				FinishedAt: time.Now().UTC(), StartLag: started.Sub(planned).Seconds(),
+				Updates: updates,
 			}
 			r.classify(expected, result, err, sourceOpenFailed)
 			r = m.record(r, result)

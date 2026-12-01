@@ -12,6 +12,7 @@ import (
 type Metrics struct {
 	replayBytes     prometheus.Gauge
 	migrations      prometheus.Gauge
+	slowMigrations  prometheus.Gauge
 	migrationEvents *prometheus.CounterVec
 	rejected        *prometheus.CounterVec
 	ended           *prometheus.CounterVec
@@ -27,6 +28,7 @@ func NewMetrics(registry prometheus.Registerer) *Metrics {
 	m := &Metrics{
 		replayBytes:     prometheus.NewGauge(prometheus.GaugeOpts{Name: "tide_gateway_replay_pcm_bytes", Help: "Migration history PCM including staged and in-flight allocations; excludes transport buffers."}),
 		migrations:      prometheus.NewGauge(prometheus.GaugeOpts{Name: "tide_gateway_migrations_active", Help: "Logical sessions holding a migration permit."}),
+		slowMigrations:  prometheus.NewGauge(prometheus.GaugeOpts{Name: "tide_gateway_slow_migrations_active", Help: "Logical sessions currently in slow migration catchup."}),
 		migrationEvents: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "tide_gateway_migration_events_total", Help: "Fixed Worker migration events; catchup is an execution fence, not a text callback."}, []string{"event"}),
 		rejected:        prometheus.NewCounterVec(prometheus.CounterOpts{Name: "tide_gateway_entry_rejections_total", Help: "Gateway entry failures by protocol and public reason."}, []string{"protocol", "reason"}),
 		ended:           prometheus.NewCounterVec(prometheus.CounterOpts{Name: "tide_gateway_v2_sessions_ended_total", Help: "V2 logical sessions after local cleanup by outcome."}, []string{"outcome"}),
@@ -55,10 +57,10 @@ func NewMetrics(registry prometheus.Registerer) *Metrics {
 	} {
 		m.ended.WithLabelValues(outcome)
 	}
-	for _, event := range []string{"started", "attempt", "caught_up", "stale_event"} {
+	for _, event := range []string{"started", "attempt", "caught_up", "stale_event", "slow_drain_started", "slow_prefuse_started", "slow_caught_up", "slow_rejected", "backlog_hard_fuse"} {
 		m.migrationEvents.WithLabelValues(event)
 	}
-	registry.MustRegister(m.replayBytes, m.migrations, m.migrationEvents, m.rejected, m.ended, m.audioBytes, m.audioChunks, m.resultEntries, m.peakAudioBytes, m.sendSeconds)
+	registry.MustRegister(m.replayBytes, m.migrations, m.slowMigrations, m.migrationEvents, m.rejected, m.ended, m.audioBytes, m.audioChunks, m.resultEntries, m.peakAudioBytes, m.sendSeconds)
 	return m
 }
 

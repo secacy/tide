@@ -1,11 +1,15 @@
 package workerpool
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"math/rand/v2"
 	"time"
 )
+
+// ErrNoSlowTarget 表示当前没有满足健康、空槽、无追赶且达到相对收益门槛的慢迁移目标。
+var ErrNoSlowTarget = errors.New("no eligible slow migration target")
 
 // RoutingStrategy 定义 Worker 调度池的选路策略。
 type RoutingStrategy string
@@ -128,6 +132,7 @@ func normalizeAdaptiveConfig(cfg AdaptiveConfig, n int) (AdaptiveConfig, error) 
 type workerHealthState struct {
 	state           WorkerHealth
 	breachSince     time.Time
+	degradedSince   time.Time
 	cooldown        time.Duration
 	cooldownUntil   time.Time
 	halfOpenSince   time.Time
@@ -265,6 +270,7 @@ func (p *FailoverPool) evaluateWorkerOnObservationLocked(idx int, now time.Time,
 			} else if now.Sub(h.breachSince) >= p.cfg.SustainedWindow {
 				h.state = HealthSlowDegraded
 				h.breachSince = time.Time{}
+				h.degradedSince = now
 				if h.cooldown <= 0 {
 					h.cooldown = p.cfg.InitialCooldown
 				}
@@ -303,6 +309,7 @@ func (p *FailoverPool) evaluateWorkerOnObservationLocked(idx int, now time.Time,
 			// 连续 2 次探针观测超标即判定假恢复，立即回退并指数退避。
 			if h.probeBadSamples >= 2 {
 				h.state = HealthSlowDegraded
+				h.degradedSince = now
 				h.probeInFlight = false
 				if h.cooldown <= 0 {
 					h.cooldown = p.cfg.InitialCooldown
@@ -339,6 +346,7 @@ func (p *FailoverPool) evaluateWorkerOnObservationLocked(idx int, now time.Time,
 		h.probeLastAt = now
 		if h.probeElapsed >= p.cfg.ProbeWindow && h.probeSamples >= p.cfg.ProbeMinSamples {
 			h.state = HealthHealthy
+			h.degradedSince = time.Time{}
 			h.probeInFlight = false
 			h.cooldown = p.cfg.InitialCooldown
 			h.cooldownUntil = time.Time{}
@@ -471,4 +479,119 @@ func (p *FailoverPool) selectAdaptiveLocked(excluded map[string]bool, forMigrati
 
 func newSeededRand(seed uint64) *rand.Rand {
 	return rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15))
+}
+
+// SlowDegradedWorkers 返回处于 SlowDegraded 且持续超过 minAge 的 Worker ID 列表。
+func (p *FailoverPool) SlowDegradedWorkers(now time.Time, minAge time.Duration) []string {
+	if !p.healthFSMEnabled() {
+		return nil
+	}
+	p.base.mu.Lock()
+	transitions := p.advanceCooldownsLocked(now)
+	var out []string
+	for i, e := range p.base.entries {
+		if p.quarantined[e.worker.ID] {
+			continue
+		}
+		h := &p.health[i]
+		if h.state == HealthSlowDegraded && !h.degradedSince.IsZero() && now.Sub(h.degradedSince) >= minAge {
+			out = append(out, e.worker.ID)
+		}
+	}
+	p.base.mu.Unlock()
+	p.emitTransitions(transitions)
+	return out
+}
+
+// TryAcquireSlowTarget 为慢迁移原子预占一个健康、空闲、无追赶且满足收益门槛的目标 Worker。
+func (p *FailoverPool) TryAcquireSlowTarget(sourceWorkerID string, minGainRatio float64) (*WorkerLease, error) {
+	if minGainRatio <= 0 || minGainRatio >= 1.0 {
+		minGainRatio = 0.6
+	}
+	b := p.base
+	b.mu.Lock()
+	now := p.now()
+	transitions := p.advanceCooldownsLocked(now)
+
+	srcIdx, ok := p.indexByID[sourceWorkerID]
+	if !ok {
+		b.mu.Unlock()
+		p.emitTransitions(transitions)
+		return nil, ErrNoSlowTarget
+	}
+	var srcEWMA float64
+	if p.health[srcIdx].state == HealthHalfOpen && p.health[srcIdx].probeSamples > 0 {
+		srcEWMA = p.health[srcIdx].probeEWMA.ValueMs()
+	} else if p.ewma[srcIdx].Samples() > 0 {
+		srcEWMA = p.ewma[srcIdx].ValueMs()
+	} else {
+		b.mu.Unlock()
+		p.emitTransitions(transitions)
+		return nil, ErrNoSlowTarget
+	}
+
+	maxTargetEWMA := srcEWMA * minGainRatio
+	prior, _ := p.healthyMedianLocked()
+	candidates := make([]int, 0, len(b.entries))
+	for step := range len(b.entries) {
+		i := (b.next + step) % len(b.entries)
+		if i == srcIdx {
+			continue
+		}
+		e := &b.entries[i]
+		if p.quarantined[e.worker.ID] || p.health[i].state != HealthHealthy || e.inUse >= e.limit || p.catchingUp[i] > 0 {
+			continue
+		}
+		targetEWMA := p.ewma[i].ValueOrPriorMs(prior)
+		if targetEWMA > maxTargetEWMA {
+			continue
+		}
+		candidates = append(candidates, i)
+	}
+	if len(candidates) == 0 {
+		b.mu.Unlock()
+		p.emitTransitions(transitions)
+		return nil, ErrNoSlowTarget
+	}
+
+	chosen := candidates[0]
+	if len(candidates) >= 2 {
+		if p.cfg.Strategy == StrategyP2CEWMA {
+			a := p.rng.IntN(len(candidates))
+			c := p.rng.IntN(len(candidates) - 1)
+			if c >= a {
+				c++
+			}
+			ia, ic := candidates[a], candidates[c]
+			if p.scoreLocked(ia, prior) <= p.scoreLocked(ic, prior) {
+				chosen = ia
+			} else {
+				chosen = ic
+			}
+		} else {
+			bestScore := p.scoreLocked(chosen, prior)
+			for _, idx := range candidates[1:] {
+				if s := p.scoreLocked(idx, prior); s < bestScore {
+					chosen = idx
+					bestScore = s
+				}
+			}
+		}
+	}
+
+	b.entries[chosen].inUse++
+	b.next = (chosen + 1) % len(b.entries)
+	worker := b.entries[chosen].worker
+	b.mu.Unlock()
+	p.emitTransitions(transitions)
+
+	return &WorkerLease{
+		worker: worker,
+		release: func() {
+			b.mu.Lock()
+			b.entries[chosen].inUse--
+			p.notifyLocked()
+			b.mu.Unlock()
+		},
+	}, nil
 }

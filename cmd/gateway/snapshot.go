@@ -69,13 +69,34 @@ type healthTransitionJSON struct {
 	MedianMs float64 `json:"median_ms"`
 }
 
-type workerSnapshotsResponseJSON struct {
-	Strategy     string                 `json:"strategy"`
-	Workers      []workerSnapshotJSON   `json:"workers"`
-	HealthEvents []healthTransitionJSON `json:"health_events"`
+type slowMigrationEventJSON struct {
+	At         string `json:"at"`
+	Kind       string `json:"kind"`
+	SessionID  uint64 `json:"session_id"`
+	Reason     string `json:"reason"`
+	FromWorker string `json:"from_worker"`
+	ToWorker   string `json:"to_worker"`
 }
 
-// workerSnapshotsHandler 返回当前各 Worker 的延迟、名额、健康态及状态迁移历史。
+type failoverSnapshotJSON struct {
+	Started              uint64 `json:"started"`
+	Attempts             uint64 `json:"attempts"`
+	CaughtUp             uint64 `json:"caught_up"`
+	StaleEvents          uint64 `json:"stale_events"`
+	ReplayBytes          uint64 `json:"replay_bytes"`
+	ActiveMigrations     int    `json:"active_migrations"`
+	SlowMigrationsActive int    `json:"slow_migrations_active"`
+}
+
+type workerSnapshotsResponseJSON struct {
+	Strategy            string                   `json:"strategy"`
+	Workers             []workerSnapshotJSON     `json:"workers"`
+	HealthEvents        []healthTransitionJSON   `json:"health_events"`
+	SlowMigrationEvents []slowMigrationEventJSON `json:"slow_migration_events"`
+	Failover            failoverSnapshotJSON     `json:"failover"`
+}
+
+// workerSnapshotsHandler 返回当前各 Worker 的延迟、名额、健康态、状态迁移与慢迁移事件。
 func workerSnapshotsHandler(g *gateway.Gateway) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		snaps := g.WorkerSnapshots()
@@ -105,10 +126,33 @@ func workerSnapshotsHandler(g *gateway.Gateway) http.HandlerFunc {
 				MedianMs: tr.MedianMs,
 			}
 		}
+		slowHistory := g.SlowMigrationEvents()
+		slowEvents := make([]slowMigrationEventJSON, len(slowHistory))
+		for i, ev := range slowHistory {
+			slowEvents[i] = slowMigrationEventJSON{
+				At:         ev.At.UTC().Format("2006-01-02T15:04:05.000000000Z"),
+				Kind:       ev.Kind,
+				SessionID:  ev.SessionID,
+				Reason:     ev.Reason,
+				FromWorker: ev.FromWorker,
+				ToWorker:   ev.ToWorker,
+			}
+		}
+		fs := g.FailoverSnapshot()
 		resp := workerSnapshotsResponseJSON{
-			Strategy:     string(g.WorkerStrategy()),
-			Workers:      items,
-			HealthEvents: events,
+			Strategy:            string(g.WorkerStrategy()),
+			Workers:             items,
+			HealthEvents:        events,
+			SlowMigrationEvents: slowEvents,
+			Failover: failoverSnapshotJSON{
+				Started:              fs.Started,
+				Attempts:             fs.Attempts,
+				CaughtUp:             fs.CaughtUp,
+				StaleEvents:          fs.StaleEvents,
+				ReplayBytes:          fs.ReplayBytes,
+				ActiveMigrations:     fs.ActiveMigrations,
+				SlowMigrationsActive: fs.SlowMigrationsActive,
+			},
 		}
 		data, err := json.Marshal(resp)
 		if err != nil {
