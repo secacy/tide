@@ -12,13 +12,19 @@ type FailoverSnapshot struct {
 	Started, Attempts, CaughtUp, StaleEvents uint64
 	ReplayBytes                              uint64
 	ActiveMigrations                         int
+	SlowMigrationsActive                     int
 }
 type failoverCounters struct{ started, attempts, caughtUp, stale atomic.Uint64 }
 
 func (r *failoverRuntime) snapshot() FailoverSnapshot {
 	r.budget.mu.Lock()
-	defer r.budget.mu.Unlock()
-	return FailoverSnapshot{r.stats.started.Load(), r.stats.attempts.Load(), r.stats.caughtUp.Load(), r.stats.stale.Load(), r.budget.bytes, r.budget.active}
+	bytes, active := r.budget.bytes, r.budget.active
+	r.budget.mu.Unlock()
+	slowActive := 0
+	if r.slow != nil {
+		slowActive = r.slow.activeCount()
+	}
+	return FailoverSnapshot{r.stats.started.Load(), r.stats.attempts.Load(), r.stats.caughtUp.Load(), r.stats.stale.Load(), bytes, active, slowActive}
 }
 func (g *Gateway) FailoverSnapshot() FailoverSnapshot {
 	if g.failover == nil {
@@ -49,6 +55,14 @@ func (g *Gateway) WorkerHealthHistory() []workerpool.HealthTransition {
 		return nil
 	}
 	return g.failover.pool.HealthHistory()
+}
+
+// SlowMigrationEvents 返回记录的慢迁移与积压硬熔断事件历史。
+func (g *Gateway) SlowMigrationEvents() []SlowMigrationEvent {
+	if g == nil || g.failover == nil || g.failover.slow == nil {
+		return nil
+	}
+	return g.failover.slow.snapshotEvents()
 }
 
 func (r *failoverRuntime) event(name string) {

@@ -62,6 +62,14 @@ func parseGatewayConfig(args []string) (gatewayConfig, error) {
 	fs.DurationVar(&cfg.Adaptive.InitialCooldown, "slow-cooldown", 0, "initial SlowDegraded cooldown before HalfOpen")
 	fs.DurationVar(&cfg.Adaptive.ProbeWindow, "slow-probe-window", 0, "continuous healthy duration required in HalfOpen")
 	fs.Uint64Var(&cfg.Adaptive.ProbeMinSamples, "slow-probe-min-samples", 0, "minimum real Decode samples required in HalfOpen")
+	fs.BoolVar(&fc.SlowMigration.Enabled, "enable-slow-migration", false, "enable proactive slow-node drain and soft-watermark pre-fuse migration")
+	fs.Uint64Var(&fc.SlowMigration.BacklogHardBytes, "slow-backlog-hard-bytes", 0, "unacked PCM byte hard fuse watermark checked on FenceAck; 0 disables unless slow migration enabled")
+	fs.Uint64Var(&fc.SlowMigration.BacklogSoftBytes, "slow-backlog-soft-bytes", 0, "unacked PCM byte soft watermark for pre-fuse migration")
+	fs.DurationVar(&fc.SlowMigration.DrainDebounce, "slow-drain-debounce", 0, "debounce duration after SlowDegraded before proactive drain")
+	fs.IntVar(&fc.SlowMigration.MaxConcurrentSlow, "slow-max-concurrent", 0, "maximum concurrent slow migrations")
+	fs.DurationVar(&fc.SlowMigration.SessionCooldown, "slow-session-cooldown", 0, "per-session cooldown between slow migrations")
+	fs.IntVar(&fc.SlowMigration.MaxSlowAttempts, "slow-max-attempts", 0, "maximum slow migrations per logical session")
+	fs.Float64Var(&fc.SlowMigration.MinGainRatio, "slow-min-gain-ratio", 0, "required target_ewma / current_ewma improvement ratio for slow migration")
 	fs.BoolVar(&enableV2, "enable-v2", false, "enable the experimental resumable /v2/asr endpoint")
 	fs.Int64Var(
 		&cfg.Gateway.MaxPendingAudioBytes,
@@ -161,7 +169,7 @@ func parseGatewayConfig(args []string) (gatewayConfig, error) {
 		}
 		invalid := false
 		fs.Visit(func(f *flag.Flag) {
-			if f.Name == "worker-capacity" || strings.HasPrefix(f.Name, "replay-") || strings.HasPrefix(f.Name, "adaptive-") || strings.HasPrefix(f.Name, "slow-") {
+			if f.Name == "worker-capacity" || f.Name == "enable-slow-migration" || strings.HasPrefix(f.Name, "replay-") || strings.HasPrefix(f.Name, "adaptive-") || strings.HasPrefix(f.Name, "slow-") {
 				invalid = true
 			}
 		})

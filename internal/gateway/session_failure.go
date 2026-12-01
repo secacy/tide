@@ -17,6 +17,8 @@ func sessionFailureCode(err error) wsprotocol.V2FailureCode {
 		return wsprotocol.V2FailureReplayBudget
 	case errors.Is(err, ErrMigrationExpired):
 		return wsprotocol.V2FailureMigrationExpired
+	case errors.Is(err, ErrAudioBacklogExceeded):
+		return wsprotocol.V2FailureAudioBacklogExceeded
 	default:
 		return ""
 	}

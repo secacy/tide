@@ -121,3 +121,42 @@
 - **M1 存量失败对照（作为 M2 慢迁移基线）**：
   - 条件：10 路并发 20s 真实中文语音（`640KB`，570 条 `audio_partial`），稳定运行 4s 后对 Worker 0 注入 `multiplier=3.0, extra_delay_ms=140`，策略 `p2c_ewma`（关闭慢迁移）。
   - 结果：Gateway 成功识别并将 Worker 0 标为 `slow_degraded`（`ewma=159.05ms`，结束时 `204.56ms`），但**已绑定在 Worker 0 上的 2 路存量会话无法逃逸**——健康 8 路 partial P95 为 **`14.74–18.18ms`**，受困 2 路 partial P95 飙升至 **`2305.93ms` 与 `2370.30ms`**（Max `2747.23ms`，`end_to_completed` 超过 `3.17–3.32s`），拉高 10 路整体 partial P95 至 **`1636.84ms`**、P99 至 **`2305.93ms`**。这定量证明了 M2 存量慢迁移的必要性。
+
+---
+
+## M2：两级慢迁移（主动排空 + 软水位前置迁移）与积压熔断协作（2026-12-01）
+
+### 踩坑与实现关键修正
+
+1. **`failoverStream` 命令拒绝默认终止整场的坑（实现前核查拦截）**
+   - **问题**：`failover_stream.go` 既有命令循环为 `if err != nil && c.kind != "reserve" { s.terminal = err; return }`。新增 `slow_migrate` 命令后，若排空控制器投递许可时会话恰好在那一微秒进入 `ended`/`migrating`，拒绝命令若落入该分支会直接把健康会话杀掉。
+   - **改动**：显式排除 `c.kind != "slow_migrate"`，拒绝仅回复错误让控制器调用 `permit.releaseAll()` 归还预占名额与令牌，原会话无感继续运行。
+
+2. **`TestSlowMigrationPreFuse` 初次失败暴露多槽容量下存量落位假设**
+   - **现象**：首次跑 `prefuse_saves_with_healthy_margin` 时 `events=[]`（未触发慢迁移）。
+   - **原因**：`w1` 有 2 槽，测试只预占了 1 槽，`w1` 的分数 `20*(1+1)=40` 仍远低于 `w0` 的 `240*1=240`，导致待测会话一开始就路由到了健康的 `w1`。
+   - **验证**：预占满 `w1` 的 2 槽迫使首流落位 `w0` 后再释放 `w1`，软水位 `slow_prefuse` 稳定触发并完整通过 `-race`。
+
+3. **防抢杀方向 4 `SIGSTOP` 与迁移中目标崩溃的可控 `-race` 验收**
+   - `TestHardFuseDoesNotPreemptSIGSTOPDirection4Failover`：开启 `BacklogHardBytes=12` 且关闭慢迁移，对 `w0` 注入静默暂停（零 `FenceAck`）并继续灌入 `20B > 12B`，验证硬熔断不触发、会话稳妥等待 `220ms` `FenceTimeout` 切至 `w1` 完整恢复。
+   - `TestMidSlowMigrationTargetCrashFallsBackToHardFaultAndZerosResources`：慢迁移切至 `w1` 后 `w1` 在重放首块崩溃，验证立即释放 `slowMigrationToken` 与 `w1` 的 `catching_up`、`Quarantine(w1)` 并无缝转方向 4 硬故障切至 `w2` 完成，全部计数归零。
+
+### E2 真实 6×2 Sherpa 主对照数据（中度 & 重度两档降速 × A / B / C）
+
+- **实验条件**：M2 Pro 本机，6 个独立 `sherpa-asr-worker`（int8 Zipformer，`shared`，`max-sessions=2`，`threads=2`，`segment=640KB`），10 路并发 **26s 跨段真实中文语音（`832KB`，无故障参考 77 条更新含跨段 final）**；Gateway `fence_interval=250ms`、`hard_fuse=35200B (1.1s)`、`soft_watermark=24000B (0.75s)`、`drain_debounce=2s`、`max_concurrent_slow=1`、`min_gain_ratio=0.6`。稳态运行 `3.5s` 后对当前承载 2 路会话的 Worker 注入降速；结束后解除限速并跑 6 路新会话探针验证 I2。
+- **归档路径**：`docs/experiments/results/m2-e2-slow-migration-2026-12-01/summary.json`。
+
+| 降速档位 | 对比组 | 完成 / 熔断 | 整体 `audio_partial` P95 / P99 (ms) | 受影响 2 场 P95 (ms) | 其余 8 场健康流 P95 (ms) | 慢迁移事件与并发峰值 | I1 / I2 / I4 / I6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **中度** (`2.5× + 105ms`) | Baseline A (`swrr`) | 10/10, 0 熔断 | 224.93 / 600.84 | 600.84 | 17.29 | 0 | I1/I2/I4 通过 |
+| | Baseline B (`p2c_ewma`) | 10/10, 0 熔断 | 183.34 / 545.37 | 545.37 | 16.69 | 0 | I1/I2/I4 通过 |
+| | **Target C (`p2c + slow`)** | **10/10, 0 熔断** | **144.00 / 192.89** (-67.9% P99) | **192.89** (-64.6% vs B) | **18.75** (+2.07ms) | **2 次 `slow_drain`**，峰值并发=1 | **全部通过** |
+| **重度** (`3.0× + 210ms`) | Baseline A (`swrr`) | 9/10, **1 熔断** | 260.76 / 998.68 | 1077.89 | 20.72 | 1 次 `backlog_hard_fuse` | I1/I2/I4 通过 |
+| | Baseline B (`p2c_ewma`) | 9/10, **1 熔断** | 259.15 / 970.54 | 1037.78 | 18.06 | 1 次 `backlog_hard_fuse` | I1/I2/I4 通过 |
+| | **Target C (`p2c + slow`)** | **10/10, 0 熔断** | **34.75 / 254.54** (-86.6% P95) | **254.54** (-75.5% vs B) | **26.46** (+8.40ms) | **2 次 `slow_prefuse`**，峰值并发=1 | **全部通过** |
+
+### 决策定型（关闭 Q2，验证 D5）
+
+1. **两级触发自然分工验证**：中度降速未触软水位但持续超标，由**触发源 A（`slow_drain`）**逐场排空，把受影响 P95 从 `545ms` 压到 `193ms`；重度降速在进入 `SlowDegraded` 前积压已快速爬坡，由**触发源 B（`slow_prefuse`）**在 `0.75s` 软水位抢先串行逃生（第 1 场追赶仅 `148ms`，释放令牌后第 2 场 `192ms` 迁至另一台健康节点），在撞上 `1.1s` 硬水位前全部救回，且 77 条跨段结果逐条一致（I1 100%）。
+2. **关闭 Q2（软水位 `0.75s` + `FenceInterval=250ms` + 并发上限 1）**：实测串行排空 2 场耗时均 `<200ms`，完全来得及在 `1.1s` 硬水位前双双逃生，且将对健康流 P95 的影响压在 `+2.07ms`（中度）与 `+8.40ms`（重度），维持 D5 暂定决策（`max_concurrent_slow = 1`）无需上调至 2。
+3. **重度降速 A/B 仅 1 场熔断的物理机制**：当慢节点上 2 路中第 1 路撞上 `1.1s` 熔断退出后，该节点并发由 2 降至 1，单路 `~240ms/Decode` 低于单流 `~300ms` 步进实时预算，另一路虽承受 `>1000ms` 延迟但不再继续积压——直观印证了单 owner 多流排队叠加正是压垮慢节点的核心诱因。

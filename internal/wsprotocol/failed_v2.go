@@ -5,9 +5,10 @@ package wsprotocol
 type V2FailureCode string
 
 const (
-	V2FailureMigrationExpired V2FailureCode = "migration_exhausted"
-	V2FailureReplayBudget     V2FailureCode = "replay_budget_exceeded"
-	V2FailureReplayMismatch   V2FailureCode = "replay_mismatch"
+	V2FailureMigrationExpired     V2FailureCode = "migration_exhausted"
+	V2FailureReplayBudget         V2FailureCode = "replay_budget_exceeded"
+	V2FailureReplayMismatch       V2FailureCode = "replay_mismatch"
+	V2FailureAudioBacklogExceeded V2FailureCode = "audio_backlog_exceeded"
 )
 const MessageTypeFailed MessageType = "failed"
 

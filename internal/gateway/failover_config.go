@@ -30,6 +30,7 @@ type FailoverConfig struct {
 	MaxConcurrentMigrations                                     int
 	MaxAttempts                                                 int // replacement attempts for the whole logical session.
 	ReadyTimeout, FenceInterval, FenceTimeout, MigrationTimeout time.Duration
+	SlowMigration                                               SlowMigrationConfig // 可选慢节点迁移与积压软/硬水位配置
 }
 
 func normalizeFailover(c FailoverConfig) (FailoverConfig, error) {
@@ -68,6 +69,11 @@ func normalizeFailover(c FailoverConfig) (FailoverConfig, error) {
 	}
 	if c.MaxReplayBytes < c.SegmentBytes || c.GlobalReplayBytes < c.MaxReplayBytes || c.MaxReplayChunks < 1 || c.MaxRevisions < 1 || c.MaxAttempts < 1 || c.MaxAttempts > 8 || c.MaxConcurrentMigrations < 1 || c.ReadyTimeout < 0 || c.FenceInterval < 0 || c.FenceTimeout < 0 || c.MigrationTimeout < 0 {
 		return c, errReplayProtocol
+	}
+	var err error
+	c.SlowMigration, err = normalizeSlowMigration(c.SlowMigration)
+	if err != nil {
+		return c, err
 	}
 	return c, nil
 }
@@ -139,7 +145,14 @@ func NewWithFailover(ctx context.Context, pool *workerpool.FailoverPool, cfg Con
 	if err != nil {
 		return nil, err
 	}
-	g.failover = &failoverRuntime{metrics: g.cfg.Metrics, cfg: fc, pool: pool, budget: &replayBudget{cfg: fc, metrics: g.cfg.Metrics, changed: make(chan struct{})}}
+	rt := &failoverRuntime{metrics: g.cfg.Metrics, cfg: fc, pool: pool, budget: &replayBudget{cfg: fc, metrics: g.cfg.Metrics, changed: make(chan struct{})}}
+	if fc.SlowMigration.Enabled || fc.SlowMigration.BacklogHardBytes > 0 {
+		rt.slow = newSlowMigrationController(rt, fc.SlowMigration)
+		if fc.SlowMigration.Enabled {
+			rt.slow.startDrainLoop(ctx)
+		}
+	}
+	g.failover = rt
 	return g, nil
 }
 
@@ -149,4 +162,5 @@ type failoverRuntime struct {
 	cfg     FailoverConfig
 	pool    *workerpool.FailoverPool
 	budget  *replayBudget
+	slow    *slowMigrationController
 }
