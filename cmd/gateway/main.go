@@ -123,6 +123,9 @@ func run(ctx context.Context, cfg gatewayConfig) error {
 			Name: "tide_gateway_active_sessions",
 			Help: "Logical session slots held, including detach retention and cleanup.",
 		}, func() float64 { return float64(wsGateway.Snapshot().ActiveSessions) }))
+		if workerCollector := wsGateway.WorkerMetricsCollector(); workerCollector != nil {
+			metricsRegistry.MustRegister(workerCollector)
+		}
 		metricsServer, err := telemetry.Listen(cfg.MetricsListenAddr, metricsRegistry)
 		if err != nil {
 			return fmt.Errorf("listen for gateway metrics: %w", err)

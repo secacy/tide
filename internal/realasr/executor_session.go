@@ -29,6 +29,7 @@ type executorSlot struct {
 	cause                                      error
 	opened                                     chan error // 容量 1；初次建流或撤销结果，恰好发布一次。
 	released                                   chan struct{}
+	retireCh                                   chan struct{} // 首次进入 retiring 时关闭，用于中断可控慢注入等待。
 	stopWatch                                  func() bool
 	stream                                     Engine
 	id                                         uint64
@@ -45,7 +46,7 @@ func (e *Executor) openSession(ctx context.Context) (*executorSlot, error) {
 		return nil, err
 	}
 	opened := make(chan error, 1)
-	s := &executorSlot{owner: e, ctx: ctx, opened: opened, released: make(chan struct{})}
+	s := &executorSlot{owner: e, ctx: ctx, opened: opened, released: make(chan struct{}), retireCh: make(chan struct{})}
 	e.mu.Lock()
 	if err := e.admissionErrorLocked(); err != nil {
 		e.mu.Unlock()
@@ -111,7 +112,12 @@ func (e *Executor) markRetiringLocked(s *executorSlot, cause error) {
 	if s.state == executorSessionReleased {
 		return
 	}
-	s.retiring = true
+	if !s.retiring {
+		s.retiring = true
+		if s.retireCh != nil {
+			close(s.retireCh)
+		}
+	}
 	if s.cause == nil {
 		s.cause = cause
 	}

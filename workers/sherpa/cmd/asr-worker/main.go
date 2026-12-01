@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"math"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"strings"
@@ -24,9 +25,11 @@ import (
 
 type config struct {
 	enableReplay       bool          // Explicit shared segmented replay handshake; default off.
-	modelLifecycle     string        // per-session (default), resident or shared.
-	metricsListenAddr  string        // 空字符串关闭 Prometheus 抓取入口。
-	listen             string        // 实际监听前仍由 net.Listen 校验地址。
+	modelLifecycle       string                // per-session (default), resident or shared.
+	metricsListenAddr    string                // 空字符串关闭 Prometheus 抓取入口。
+	slowInjectListenAddr string                // 可选可控降速 HTTP 控制入口，仅 shared 模式允许；默认关闭。
+	slowInjector         *realasr.SlowInjector // 由 run 按 slowInjectListenAddr 创建；默认 nil。
+	listen               string                // 实际监听前仍由 net.Listen 校验地址。
 	model              native.Config // 仅参数值；解析不加载模型或访问文件。
 	maxAudioBytes      int           // 整场原始输入上限，默认 30 秒。
 	segmentAudioBytes  int           // 0 使用单段模式，正偶数显式启用分段。
@@ -47,6 +50,7 @@ func parseConfig(args []string, output io.Writer) (config, error) {
 	fs.Uint64Var(&cfg.sharedSampleBytes, "shared-sample-bytes", 0, "shared float32 command payload budget including in-flight; 0 uses max-sessions*6400")
 	fs.BoolVar(&cfg.fuseAcceptReady, "fuse-accept-ready", false, "opt-in shared Accept+Ready transaction; Ready errors return from Accept")
 	fs.StringVar(&cfg.metricsListenAddr, "metrics-listen", "", "Prometheus scrape address; empty disables it")
+	fs.StringVar(&cfg.slowInjectListenAddr, "slow-inject-listen", "", "opt-in HTTP address for runtime Decode slowdown injection (shared mode only); empty disables it")
 	fs.StringVar(&cfg.listen, "listen", "127.0.0.1:50051", "gRPC TCP listen address")
 	fs.StringVar(&cfg.model.ModelDir, "model-dir", "", "required fixed int8 Zipformer asset directory")
 	fs.IntVar(&cfg.model.Threads, "threads", 2, "native CPU threads (1..16)")
@@ -61,8 +65,8 @@ func parseConfig(args []string, output io.Writer) (config, error) {
 	if (cfg.modelLifecycle != "per-session" && cfg.modelLifecycle != "resident" && cfg.modelLifecycle != "shared") || fs.NArg() != 0 || strings.TrimSpace(cfg.listen) == "" || strings.TrimSpace(cfg.model.ModelDir) == "" || cfg.model.Threads < 1 || cfg.model.Threads > 16 || cfg.maxAudioBytes <= 0 || cfg.maxAudioBytes%2 != 0 || cfg.segmentAudioBytes < 0 || cfg.segmentAudioBytes%2 != 0 || cfg.segmentAudioBytes > cfg.maxAudioBytes || (cfg.observeSegments && cfg.segmentAudioBytes == 0) {
 		return config{}, errors.New("require model-dir, nonempty listen, threads 1..16, positive even max-audio-bytes and even segment-audio-bytes in [0,max]; no positional arguments")
 	}
-	if cfg.maxSessions <= 0 || cfg.maxSessions > math.MaxInt/6400 || (cfg.modelLifecycle != "shared" && (cfg.maxSessions != 1 || cfg.sharedSampleBytes != 0 || cfg.fuseAcceptReady)) || (cfg.modelLifecycle == "shared" && (cfg.observeSegments || cfg.sharedSampleBytes != 0 && cfg.sharedSampleBytes < 6400)) {
-		return config{}, errors.New("require positive sessions and valid shared sample budget; multiple sessions and fusion require shared mode; shared does not support observe-segments")
+	if cfg.maxSessions <= 0 || cfg.maxSessions > math.MaxInt/6400 || (cfg.modelLifecycle != "shared" && (cfg.maxSessions != 1 || cfg.sharedSampleBytes != 0 || cfg.fuseAcceptReady || cfg.slowInjectListenAddr != "")) || (cfg.modelLifecycle == "shared" && (cfg.observeSegments || cfg.sharedSampleBytes != 0 && cfg.sharedSampleBytes < 6400)) {
+		return config{}, errors.New("require positive sessions and valid shared sample budget; multiple sessions, fusion and slow-inject-listen require shared mode; shared does not support observe-segments")
 	}
 	if cfg.enableReplay && (cfg.modelLifecycle != "shared" || cfg.segmentAudioBytes == 0 || cfg.fuseAcceptReady) {
 		return config{}, errors.New("replay requires shared segmented mode without fusion")
@@ -106,6 +110,9 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) (runErr error) {
 		if cfg.metricsListenAddr != "" {
 			metrics = newSharedMetrics(registry)
 		}
+		if cfg.slowInjectListenAddr != "" && cfg.slowInjector == nil {
+			cfg.slowInjector = realasr.NewSlowInjector()
+		}
 		w, limits, executor, err = configuredSharedWorker(ctx, cfg, logger, metrics)
 		if executor != nil {
 			defer func() {
@@ -145,6 +152,20 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) (runErr error) {
 		}
 		defer metricsServer.Close()
 		logger.Info("metrics_listening", "address", metricsServer.Addr)
+	}
+	if cfg.slowInjectListenAddr != "" && cfg.slowInjector != nil {
+		slowListener, err := net.Listen("tcp", cfg.slowInjectListenAddr)
+		if err != nil {
+			return fmt.Errorf("listen for slow injection control: %w", err)
+		}
+		slowServer := &http.Server{Handler: cfg.slowInjector.Handler(), ReadHeaderTimeout: 5 * time.Second}
+		go func() { _ = slowServer.Serve(slowListener) }()
+		defer func() {
+			shutCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			_ = slowServer.Shutdown(shutCtx)
+			cancel()
+		}()
+		logger.Info("slow_inject_listening", "address", slowListener.Addr().String())
 	}
 	logger.Info("listening", "address", listener.Addr().String(), "model_loaded", cfg.modelLifecycle == "resident" || cfg.modelLifecycle == "shared", "model_lifecycle", cfg.modelLifecycle, "startup_ms", float64(time.Since(started))/float64(time.Millisecond),
 		"backend", "sherpa-onnx-go-macos@v1.13.8", "threads", cfg.model.Threads,

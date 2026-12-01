@@ -33,6 +33,13 @@ func TestParseConfig(t *testing.T) {
 	if err != nil || cfg.listen != "127.0.0.1:50051" || cfg.model.Threads != 2 || cfg.model.ModelDir != "relative/model" {
 		t.Fatalf("parsed=%+v err=%v", cfg, err)
 	}
+	if _, err := parseConfig([]string{"-model-dir=x", "-slow-inject-listen=127.0.0.1:0"}, io.Discard); err == nil {
+		t.Fatal("accepted slow-inject-listen outside shared mode")
+	}
+	cfgShared, err := parseConfig([]string{"-model-dir=x", "-model-lifecycle=shared", "-slow-inject-listen=127.0.0.1:0"}, io.Discard)
+	if err != nil || cfgShared.slowInjectListenAddr != "127.0.0.1:0" {
+		t.Fatalf("shared slow-inject-listen failed: cfg=%+v err=%v", cfgShared, err)
+	}
 }
 
 func TestRunChecksAssetsBeforeListen(t *testing.T) {
