@@ -38,6 +38,12 @@ def checked_path(root,name):
 
 def schedule_target(root,schedule):
     """Accept the original 400, or the explicitly authorized deterministic 160."""
+    submitted=schedule
+    reserve=load(root/'reserve.json') if (root/'reserve.json').exists() else None
+    if reserve:
+        if (reserve.get('authorized_extra_trials'),reserve.get('target_actual_faults'))!=(1,160):raise ValueError('unapproved reserve count')
+        schedule=load(checked_path(root,reserve['base_schedule']))
+        if fingerprint(schedule)!=reserve['base_sha256']:raise ValueError('reserve base drift')
     strata={(f,w) for f in ('kill','stop') for w in ('mid','boundary','end','resume')}
     rescope=root/'rescope.json'
     if not rescope.exists():
@@ -58,6 +64,15 @@ def schedule_target(root,schedule):
         total,each=160,20
     if len(schedule['trials'])!=total or Counter((r['fault'],r['window']) for r in schedule['trials'])!={k:each for k in strata}:
         raise ValueError('fixed balanced strata changed')
+    if reserve:
+        old=next(t for t in schedule['trials'] if t['id']==reserve['failed_id'])
+        ids={t['id'] for t in schedule['trials']}
+        candidate=next(t for t in original['trials'] if (t['fault'],t['window'])==(old['fault'],old['window']) and t['id'] not in ids)
+        trial=dict(candidate,id=old['fault']+'-'+old['window']+'-reserve-001')
+        expected=dict(schedule,trials=[*schedule['trials'],trial],source_order=dict(schedule['source_order']))
+        expected['source_order'][trial['id']]=original['trials'].index(candidate)
+        if submitted!=expected or fingerprint(submitted)!=reserve['new_sha256'] or reserve['reserve_id']!=trial['id'] or reserve['candidate_original_id']!=candidate['id']:
+            raise ValueError('reserve plan is not the preregistered deterministic extension')
     return total,each
 
 
@@ -196,12 +211,20 @@ def recompute(root,review_path,output):
     if expected!=stored:raise ValueError('original aggregate does not recompute')
     signal_counts=Counter((r['fault'],r['window']) for r in actual_injections if r['injected'])
     total,each=schedule_target(root,schedule)
-    signals_complete=len(records)==total and signal_counts=={(f,w):each for f in ('kill','stop') for w in ('mid','boundary','end','resume')}
-    groups={'all':group_summary(post_rows)}
+    slots=len(schedule['trials'])
+    signals_complete=len(records)==slots and signal_counts=={(f,w):each for f in ('kill','stop') for w in ('mid','boundary','end','resume')}
+    actual_ids={r['id'] for r in actual_injections if r['injected']}
+    if (root/'reserve.json').exists():
+        reserve=load(root/'reserve.json')
+        if reserve['failed_id'] in actual_ids:raise ValueError('reserve source unexpectedly injected')
+    actual_schedule=dict(schedule,trials=[t for t in schedule['trials'] if t['id'] in actual_ids])
+    actual_summary=summarize(actual_schedule,[r for r in records if r['id'] in actual_ids],confidence=True)
+    actual_rows=[r for r in post_rows if r['id'] in actual_ids]
+    groups={'all':group_summary(actual_rows)}
     for fault in ('kill','stop'):
-        groups[fault]=group_summary([r for r in post_rows if r['record']['fault']==fault])
-        for window in ('mid','boundary','end','resume'):groups[fault+'/'+window]=group_summary([r for r in post_rows if (r['record']['fault'],r['record']['window'])==(fault,window)])
-    result=dict(complete=expected['complete'] and signals_complete,actual_injections_complete=signals_complete,actual_injections=actual_injections,control_evidence_missing=[r['id'] for r in records if r.get('control_evidence_valid') is False],nodes=len(records),verification=verification,groups=groups,
+        groups[fault]=group_summary([r for r in actual_rows if r['record']['fault']==fault])
+        for window in ('mid','boundary','end','resume'):groups[fault+'/'+window]=group_summary([r for r in actual_rows if (r['record']['fault'],r['record']['window'])==(fault,window)])
+    result=dict(complete=expected['complete'] and signals_complete,actual_injections_complete=signals_complete,actual_injections=actual_injections,actual_summary=actual_summary,non_injected_attempts=[r['id'] for r in actual_injections if not r['injected']],control_evidence_missing=[r['id'] for r in records if r.get('control_evidence_valid') is False],nodes=len(records),verification=verification,groups=groups,
                 measurement_summary_sha256=sha(root/'summary.json'),review_source_sha256=sha(review_path))
     save(output/'summary.json',result);save(output/'verification.json',dict(verification,archived_pairs_recomputed=len(records),original_aggregate_recomputed=True,new_model_runs=0))
     return result
@@ -214,6 +237,8 @@ def interval_text(value,digits=3):
 
 def render(original,post,soak,stop,raw_path):
     complete=original['complete'] and post['complete'] and (stop.get('formal_complete',False) or post.get('actual_injections_complete',False))
+    attempt_counts=original['groups']['all']
+    original=post.get('actual_summary',original)
     all_=original['groups']['all'];long_ok=soak['passed'] and soak['common_ready_to_eof_seconds']>=1800
     lines=['# Worker 故障迁移可靠性与服务质量评估', '',
       '批次：2026-11-30 启动；状态：'+('固定故障计划和离线复算完成。' if complete else '未完成，保留已执行/暂停结果。'),'',
@@ -228,6 +253,7 @@ def render(original,post,soak,stop,raw_path):
         lines.append(f"|{key}|{g['executed']}/{g['planned']}|{g['node_successes']}|{interval_text(q['p50'])}|{interval_text(q['p95'])}|")
     if all_['quality_passes']<all_['executed']:lines.insert(4,'结论：功能恢复与服务质量分开判定；本轮存在未达标配对，不能宣称SLO稳定达标。')
     lines+=['','节点成功要求两场均完成、结果/锚点/seq匹配参考、客户端整场确认成功且确认追赶；不是只看RPC正常返回。']
+    lines+=['',f"尝试审计：{attempt_counts['executed']}/{attempt_counts['planned']}个计划点全部保留；未实际注入的ID：{post.get('non_injected_attempts',[])}。上方节点成功率分母只包含原始信号证实的实际故障，已注入但恢复失败的样本仍计入分母。未注入的采集失效单独披露，不算Worker恢复失败，也不删除其原值。"]
     lines+=['','时间为成功且命中窗口节点的条件分位数；区间反映采样边界，不是P95的统计置信区间。失败、缺失、无效与窗口未命中另列于summary，未执行不算成功。','',
       '## 2. STOP 恢复慢在哪里','',
       '|阶段|样本数|P50(s)|P95(s)|','|---|---:|---:|---:|']
@@ -314,6 +340,9 @@ def write_report(repo,raw,post,job,guards):
         shutil.copy2(raw/'rescope.json',out/'rescope.json')
         with (out/'README.md').open('a') as file:
             file.write('\n用户授权将400次调整为160次（8组各20次）；按原随机顺序每组取前20次，全部已尝试样本均保留，包括失败和缺失对照。每组20次的P95/P99仅为探索性样本分位数，不能作为稳定尾延迟保证。原计划及变更摘要保存在原值目录的history与rescope.json。\n')
+    if (raw/'reserve.json').exists():
+        shutil.copy2(raw/'reserve.json',out/'reserve.json')
+        with (out/'README.md').open('a') as file:file.write('\n用户另授权一个新ID备用试验，以补足注入前采集失效留下的缺口。原160点全部保留，加一个新点共161个计划点；备用位置独立预登记，失败旧点不重跑。实际故障必须以信号核验八组各20次，不以161个计划点冒充故障数。\n')
     for name in ('identity.json','conditions.json','schedule.json','summary.json','stop.json'):
         shutil.copy2(raw/name,out/name)
     for name in ('summary.json','verification.json'):shutil.copy2(raw/'post-output'/name,out/('post-'+name))
@@ -324,7 +353,7 @@ def write_report(repo,raw,post,job,guards):
     save(out/'provenance.json',dict(raw_directory=relative,measurement_manifest_sha256=sha(raw/'manifest.json'),
          post_tools_sha256=load(job/'job.json')['tools_sha256'],prior_archive_sha256=components,new_model_runs_in_postprocessing=0,
          interpretation='observed fixed conditions; separate long no-injection build/config; no pooling of versions or replacement of failed trials'))
-    all_=original['groups']['all'];complete=original['complete'] and post['complete'] and (stop.get('formal_complete',False) or post.get('actual_injections_complete',False))
+    all_=post.get('actual_summary',original)['groups']['all'];complete=original['complete'] and post['complete'] and (stop.get('formal_complete',False) or post.get('actual_injections_complete',False))
     line=(f"\n\n2026-11-30启动固定可靠性批次{'完成' if complete else '未完成'}：独立节点故障{all_['executed']}/{all_['planned']}，恢复{all_['node_successes']}，配对服务质量全部判据通过{all_['quality_passes']}/{all_['executed']}；原值逐对搬移复算及最终独立复算见[统一报告](experiments/results/{report_name}/README.md)。失败和未执行均保留，未达标不改为通过。\n")
     docs_ok=append_if_unchanged(repo/'docs/MILESTONES.md',guards['docs/MILESTONES.md'],line)
     worklog='docs/worklog/2026-11-30-failover-reliability-design.md'
@@ -348,8 +377,8 @@ def write_report(repo,raw,post,job,guards):
 def wait_and_finalize(source,repo,raw,job):
     """The already-running collector owns completion; this only follows its seal."""
     stop,_=await_seal(source)
-    total,_=schedule_target(source,load(source/'schedule.json'))
-    if not (stop.get('formal_complete',False) or stop.get('reason')=='scheduled slots processed; injection count and missing comparisons require final audit' and stop.get('slots')==total):
+    schedule=load(source/'schedule.json');schedule_target(source,schedule)
+    if not (stop.get('formal_complete',False) or stop.get('reason')=='scheduled slots processed; injection count and missing comparisons require final audit' and stop.get('slots')==len(schedule['trials'])):
         save(job/'status.json',dict(state='measurement_paused',reason=stop,remaining_work='inspect original failure; no automatic rerun or replacement'));return
     config=load(job/'job.json')
     for name,digest in config['tools_sha256'].items():

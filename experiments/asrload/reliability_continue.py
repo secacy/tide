@@ -128,6 +128,7 @@ def execute(root,model):
     f=frozen(root);ctl=load(Path(__file__).resolve().parent/'identity.json')
     if f.run.sha(Path(__file__))!=ctl['controller_sha256']:raise ValueError('controller drift')
     if ctl.get('rescope_sha256') and f.run.sha(root/'rescope.json')!=ctl['rescope_sha256']:raise ValueError('rescope authorization drift')
+    if ctl.get('reserve_sha256') and f.run.sha(root/'reserve.json')!=ctl['reserve_sha256']:raise ValueError('reserve authorization drift')
     if (root/'stop.json').exists():raise ValueError('already stopped; preserve and create reviewed continuation')
     f.suite.verify_identity(root,model)
     schedule=load(root/'schedule.json');records=load(root/'observations.json');done={r['id'] for r in records}
