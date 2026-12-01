@@ -248,7 +248,7 @@ Healthy ──(连续 W 秒 EWMA > max(abs_th, ratio * healthy_median) 且样本
 - **与方向 4 硬故障的边界竞态**：同一会话可能同时触发“积压软水位慢迁移”和“Worker `Fence` 超时硬故障”。应对：协调者内硬故障状态转移优先级永远高于慢迁移；若会话已处于 `Migrating` 中而旧 Worker 挂死，直接无视旧 Worker 故障，不重复触发迁移。
 
 ### 开放问题（待 M1/M2 实验确认）
-- [ ] **Q1**：时间衰减常数 $\tau$、绝对阈值 `abs_threshold`（初拟 `120ms`）与相对比值 `ratio`（初拟 `2.0`）的最佳组合？由 E2 + E3 联合确定。
+- [x] **Q1（已关闭）**：经 M1–M4（E1/E2/E3/E4/E5/E6）联合实测确认，Peak-EWMA 采用非对称时间常数 `RiseTau=2s / DecayTau=5s` + 双重门槛 `abs_threshold=120ms` & `ratio=2.0` + `sustained_window=2s`（默认配置 3s，实测 2s 亦稳定），并在 `TryAcquireSlowTarget` 加固源节点绝对慢门槛（`srcEWMA >= AbsThresholdMs`）：在 E2 中/重度降速、E4-① 全员降速与 E6 真实 OS 限速下灵敏拦截且 0 风暴；在 E3 Run 3（`caffeinate -i`，`30.45 分钟 / 100 场 / 58,500 次 Decode` 含多段 30s–60s 长静音）中实现 **`SlowDegraded = 0`、`slow_migration = 0`（I3 & I2 全部通过）**。
 - [x] **Q2（已关闭）**：M2 真实 6×2 Sherpa E2 重度降速实测确认，取软水位 `0.75s`（`24,000B`）配合 `FenceInterval=250ms` 与 `max_concurrent_slow=1`，两路受困会话追赶分别仅耗时 `148ms / 192ms`，均在 `1.1s` 硬水位前成功逃生且健康流 P95 增量仅 `+8.40ms`。
 - [x] **Q3（已关闭）**：已正式将 `Full Scan + EWMA`（Control D）纳入 E1 必测对照与 M1 验收标准，用于实测验证 6 节点规模下 P2C 与遍历选最优的差异。
 - [x] **Q4（已关闭）**：确认慢迁移期间客户端完全透明（复用方向 4 协议，仅内部指标/日志区分 `reason=fault|slow_drain|slow_prefuse`）；仅当积压硬熔断触发时通过既有 `failed` 终态下发 `code="audio_backlog_exceeded"`。
