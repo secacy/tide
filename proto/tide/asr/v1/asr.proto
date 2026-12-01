@@ -58,9 +58,19 @@ message StreamingRecognizeResponse {
   ResultInputAnchor input_anchor = 5;
   // Replay-mode result identity, starts at 1 independently in every segment.
   uint64 revision = 6;
-  // Control responses contain no recognition/progress fields.
+  // 控制响应不包含识别结果或进度字段。
   ReplayReady ready = 7;
   ReplayFence fence_ack = 8;
+  // 可选只读执行耗时观测，供自适应调度使用，不参与重放签名校验。
+  WorkerTiming timing = 9;
+}
+
+// WorkerTiming 上报自上次响应或 fence_ack 以来 Worker 侧的执行耗时聚合。
+message WorkerTiming {
+  uint32 decode_count = 1;
+  uint64 decode_sum_total_us = 2; // decode_snapshot 累计 (queue_wait + exec) 微秒
+  uint64 decode_max_total_us = 3; // decode_snapshot 最大 (queue_wait + exec) 微秒
+  uint64 fence_queue_wait_us = 4; // execution_fence 排队微秒（随 fence_ack 上报）
 }
 
 

@@ -248,8 +248,20 @@ func (e *Executor) executeCommand(model SharedModel, s *executorSlot, c *executo
 			return executorReply{err: ErrExecutorState}, false
 		}
 		s.readyKnown = false
+		var decodeStart time.Time
+		if e.cfg.SlowInjector != nil {
+			decodeStart = time.Now()
+		}
 		if err := s.stream.Decode(); err != nil {
 			return executorReply{err: err}, true
+		}
+		if e.cfg.SlowInjector != nil {
+			if extra := e.cfg.SlowInjector.DelayFor(time.Since(decodeStart)); extra > 0 {
+				if err := e.sleepInterruptible(s, extra); err != nil {
+					return executorReply{err: err}, false
+				}
+				e.cfg.SlowInjector.injectedCount.Add(1)
+			}
 		}
 		// 事务中途已退休，不再开始新原生调用。
 		if err := e.sessionError(s); err != nil {
@@ -288,6 +300,25 @@ func (e *Executor) executeCommand(model SharedModel, s *executorSlot, c *executo
 		return executorReply{err: err}, err != nil
 	default:
 		return executorReply{err: fmt.Errorf("%w: unknown command", ErrExecutorState)}, false
+	}
+}
+
+func (e *Executor) sleepInterruptible(s *executorSlot, d time.Duration) error {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return nil
+	case <-s.retireCh:
+		if err := e.sessionError(s); err != nil {
+			return err
+		}
+		return errExecutorSessionClosed
+	case <-s.ctx.Done():
+		if err := e.sessionError(s); err != nil {
+			return err
+		}
+		return executorContextError(s.ctx)
 	}
 }
 

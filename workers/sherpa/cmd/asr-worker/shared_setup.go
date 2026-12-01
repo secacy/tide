@@ -30,7 +30,7 @@ func sharedLimits(cfg config) (realasr.Config, realasr.ExecutorConfig, error) {
 		audio = 960000
 	}
 	limits := realasr.Config{MaxSessions: n, MaxAudioBytes: audio, MaxChunkBytes: 3200, MaxTextBytes: 4096, EmitInputAnchors: cfg.resultInputAnchors}
-	return limits, realasr.ExecutorConfig{MaxSessions: n, MaxChunkSamples: 1600, MaxRetainedSampleBytes: budget, MaxTextBytes: 4096, FuseAcceptReady: cfg.fuseAcceptReady}, nil
+	return limits, realasr.ExecutorConfig{MaxSessions: n, MaxChunkSamples: 1600, MaxRetainedSampleBytes: budget, MaxTextBytes: 4096, FuseAcceptReady: cfg.fuseAcceptReady, SlowInjector: cfg.slowInjector}, nil
 }
 
 // configuredSharedWorker 加载一次模型并返回唯一 owner；代理不再经过日志包装。

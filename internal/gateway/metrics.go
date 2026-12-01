@@ -132,3 +132,66 @@ func (b *bufferMetrics) update(bytes uint64, chunks, results int) {
 		b.results = results
 	}
 }
+
+// workerMetricsCollector 导出各 Worker 的延迟、名额、追赶与健康态 Prometheus 指标。
+type workerMetricsCollector struct {
+	runtime       *failoverRuntime
+	ewmaMs        *prometheus.Desc
+	activeLeases  *prometheus.Desc
+	catchingUp    *prometheus.Desc
+	healthState   *prometheus.Desc
+	decodeSamples *prometheus.Desc
+}
+
+// WorkerMetricsCollector 返回 Worker 调度指标采集器。
+func (g *Gateway) WorkerMetricsCollector() prometheus.Collector {
+	if g == nil || g.failover == nil || g.failover.pool == nil {
+		return nil
+	}
+	return &workerMetricsCollector{
+		runtime: g.failover,
+		ewmaMs: prometheus.NewDesc(
+			"tide_gateway_worker_ewma_ms",
+			"Time-decayed Peak-EWMA execution latency per Worker in milliseconds.",
+			[]string{"worker"}, nil,
+		),
+		activeLeases: prometheus.NewDesc(
+			"tide_gateway_worker_active_leases",
+			"Currently held local Worker leases.",
+			[]string{"worker"}, nil,
+		),
+		catchingUp: prometheus.NewDesc(
+			"tide_gateway_worker_catching_up",
+			"Active replay catchup migrations currently targeting this Worker.",
+			[]string{"worker"}, nil,
+		),
+		healthState: prometheus.NewDesc(
+			"tide_gateway_worker_health_state",
+			"Worker health state enum (0=healthy, 1=slow_degraded, 2=half_open, 3=unhealthy).",
+			[]string{"worker"}, nil,
+		),
+		decodeSamples: prometheus.NewDesc(
+			"tide_gateway_worker_decode_samples_total",
+			"Cumulative real Decode timing samples observed for this Worker.",
+			[]string{"worker"}, nil,
+		),
+	}
+}
+
+func (c *workerMetricsCollector) Describe(out chan<- *prometheus.Desc) {
+	out <- c.ewmaMs
+	out <- c.activeLeases
+	out <- c.catchingUp
+	out <- c.healthState
+	out <- c.decodeSamples
+}
+
+func (c *workerMetricsCollector) Collect(out chan<- prometheus.Metric) {
+	for _, s := range c.runtime.pool.WorkerSnapshots() {
+		out <- prometheus.MustNewConstMetric(c.ewmaMs, prometheus.GaugeValue, s.EWMAMs, s.WorkerID)
+		out <- prometheus.MustNewConstMetric(c.activeLeases, prometheus.GaugeValue, float64(s.ActiveLeases), s.WorkerID)
+		out <- prometheus.MustNewConstMetric(c.catchingUp, prometheus.GaugeValue, float64(s.CatchingUp), s.WorkerID)
+		out <- prometheus.MustNewConstMetric(c.healthState, prometheus.GaugeValue, float64(s.Health), s.WorkerID)
+		out <- prometheus.MustNewConstMetric(c.decodeSamples, prometheus.CounterValue, float64(s.DecodeSamples), s.WorkerID)
+	}
+}

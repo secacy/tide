@@ -35,6 +35,7 @@ type ExecutorConfig struct {
 	// 预取Ready失败立即由Accept返回，不将错误延迟到下次Ready。
 	FuseAcceptReady bool
 	Observe         func(ExecutorObservation) // 可选，owner 锁外调用；须快速有界，不得阻塞或重入 Open/Close/Wait/Engine 方法。
+	SlowInjector    *SlowInjector             // 可选，默认 nil 零开销；仅测试/实验动态注入 Decode 降速。
 }
 
 // ExecutorObservation 记录一次命令的排队与执行边界，不含音频或文本。

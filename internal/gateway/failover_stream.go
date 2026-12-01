@@ -226,6 +226,13 @@ func (s *failoverStream) run() {
 	var awaiting *asrv1.ReplayFence
 	var readyDeadline, fenceDeadline, lastFence, migrationDeadline, terminalDeadline time.Time
 	migrating, token := false, false
+	var releaseCatchUp func()
+	endCatchUp := func() {
+		if releaseCatchUp != nil {
+			releaseCatchUp()
+			releaseCatchUp = nil
+		}
+	}
 	replacement := 0
 	var seenSeg, seenRevision, seenEnd uint64
 	seenFinal := false
@@ -263,6 +270,7 @@ func (s *failoverStream) run() {
 			<-a.done
 			a.lease.Release()
 		}
+		endCatchUp()
 		if token {
 			s.runtime.budget.releaseMigration()
 		}
@@ -273,6 +281,10 @@ func (s *failoverStream) run() {
 		number++
 		actx, acancel := context.WithCancelCause(streamtrace.WithIdentity(ctx, 0, number))
 		current = &replayAttempt{id: number, base: h.start, lease: lease, ctx: actx, cancel: acancel, jobs: make(chan attemptJob, 1), done: make(chan struct{})}
+		if migrating {
+			endCatchUp()
+			releaseCatchUp = s.runtime.pool.BeginCatchingUp(lease.Worker().ID)
+		}
 		streamtrace.Emit(actx, streamtrace.Event{Kind: "replay.selected", WorkerID: lease.Worker().ID, Offset: h.start})
 		attempts = append(attempts, current)
 		cursor = h.start
@@ -330,6 +342,7 @@ func (s *failoverStream) run() {
 			if status.Code(err) != codes.ResourceExhausted {
 				s.runtime.pool.Quarantine(current.lease.Worker().ID)
 			}
+			endCatchUp()
 			current.cancel(err)
 			current = nil
 		}
@@ -553,7 +566,7 @@ func (s *failoverStream) run() {
 				if r.Ready != nil {
 					a := r.Ready
 					c := s.runtime.cfg
-					if ready || a.Profile != c.Profile || a.BaseOffset != current.base || a.SegmentBytes != c.SegmentBytes || a.MaxAudioBytes != c.MaxAudioBytes || a.MaxChunkBytes != 3200 || r.FenceAck != nil || r.SegmentId != "" || r.Text != "" || r.IsFinal || r.Revision != 0 || r.InputAnchor != nil || r.Progress != nil {
+					if ready || a.Profile != c.Profile || a.BaseOffset != current.base || a.SegmentBytes != c.SegmentBytes || a.MaxAudioBytes != c.MaxAudioBytes || a.MaxChunkBytes != 3200 || r.FenceAck != nil || r.Timing != nil || r.SegmentId != "" || r.Text != "" || r.IsFinal || r.Revision != 0 || r.InputAnchor != nil || r.Progress != nil {
 						s.terminal = errReplayProtocol
 						return
 					}
@@ -566,6 +579,14 @@ func (s *failoverStream) run() {
 				if !ready {
 					s.terminal = errReplayProtocol
 					return
+				}
+				// 仅在 Active（!migrating）期间上报耗时，避免追赶重放样本污染目标 EWMA。
+				if !migrating && r.Timing != nil {
+					if r.Timing.DecodeCount > 0 {
+						s.runtime.pool.ObserveDecodeTiming(current.lease.Worker().ID, now, r.Timing.DecodeCount, r.Timing.DecodeSumTotalUs, r.Timing.DecodeMaxTotalUs)
+					} else if r.FenceAck != nil {
+						s.runtime.pool.ObserveFenceWait(current.lease.Worker().ID, now, r.Timing.FenceQueueWaitUs)
+					}
 				}
 				if f := r.FenceAck; f != nil {
 					if awaiting == nil || f.Id != awaiting.Id || f.EndOffset != awaiting.EndOffset || r.SegmentId != "" || r.Text != "" || r.IsFinal || r.Progress != nil || r.InputAnchor != nil || r.Revision != 0 {
@@ -585,6 +606,7 @@ func (s *failoverStream) run() {
 						if h.caughtUp(acked) {
 							migrating = false
 							migrationDeadline = time.Time{}
+							endCatchUp()
 							streamtrace.Emit(current.ctx, streamtrace.Event{Kind: "replay.caught_up", WorkerID: current.lease.Worker().ID, Offset: acked})
 							s.runtime.stats.caughtUp.Add(1)
 							s.runtime.event("caught_up")
