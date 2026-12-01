@@ -1,0 +1,75 @@
+{
+  "source": "/private/tmp/tide-reliability-fixed160-interrupted-20261201-02",
+  "source_manifest_sha256": "2a9d2de89df990177271ccd240326fea6983d4128b7e6df1f0f46640710efc8c",
+  "sealed_plan_points": 105,
+  "node_successes": 102,
+  "invalid": 2,
+  "fault_point": "stop-resume-016-fault",
+  "signals": [
+    {
+      "name": "STOP",
+      "begin_ns": 11222679875,
+      "end_ns": 11222717417,
+      "fallback": false
+    },
+    {
+      "name": "CONT",
+      "begin_ns": 26242481208,
+      "end_ns": 26242497417,
+      "fallback": false
+    }
+  ],
+  "resources": {
+    "valid": false,
+    "rows": 289,
+    "max_gap_seconds": 0.250934166,
+    "max_span_seconds": 0.269688958,
+    "clock_drift_seconds": 0.000225667,
+    "worker_observed_sum_rss_peak_mib": 2534.15625,
+    "processes": {
+      "driver": {
+        "rss_peak_mib": 161.9375,
+        "cpu_core_equivalents": 0.09495232514818429,
+        "window_seconds": 72.000048333
+      },
+      "gateway": {
+        "rss_peak_mib": 60.046875,
+        "cpu_core_equivalents": 0.044718692202936804,
+        "window_seconds": 72.000048333
+      },
+      "worker-00": {
+        "rss_peak_mib": 424.921875,
+        "cpu_core_equivalents": 0.28825880930124786,
+        "window_seconds": 11.00096475
+      },
+      "worker-01": {
+        "rss_peak_mib": 422.59375,
+        "cpu_core_equivalents": 0.34265911719801234,
+        "window_seconds": 72.000048333
+      },
+      "worker-02": {
+        "rss_peak_mib": 424.671875,
+        "cpu_core_equivalents": 0.31969981316595736,
+        "window_seconds": 72.000048333
+      },
+      "worker-03": {
+        "rss_peak_mib": 425.671875,
+        "cpu_core_equivalents": 0.31740020359855503,
+        "window_seconds": 72.000048333
+      },
+      "worker-04": {
+        "rss_peak_mib": 419.875,
+        "cpu_core_equivalents": 0.30215660272034617,
+        "window_seconds": 72.000048333
+      },
+      "worker-05": {
+        "rss_peak_mib": 417.6875,
+        "cpu_core_equivalents": 0.31222162374155915,
+        "window_seconds": 72.000048333
+      }
+    }
+  },
+  "live_native_processes_observed": 0,
+  "measurement_identity_unchanged": true,
+  "point_will_not_repeat": true
+}

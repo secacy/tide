@@ -248,3 +248,8 @@ smoke-03复用smoke-02冻结构建，10/10完整、1,156次Fence的P95=10.640ms�
 新增reliability_interrupted.py在核对冻结模型/程序、既有封存凭据、原生及控制器均已退出后，复制全部现存文件并逐字节核验，在history保存原attempt ledger/current及完整可用场景manifest。只在新目录将该唯一attempting点标记interrupted，不伪造退出码/故障信号/终态；续跑按原凭证规则跳过已尝试ID并单独封存不完整记录，之后执行尚未尝试点。
 
 最终信号审计区分verified、not_injected、unknown/unverified：缺失文件不等于空数组。报告保留实际注入目标160及未知ID；若未知导致无法证明足额，仍明确标未完成，不将跑完161计划点当实际故障达标。213项工具检查通过，覆盖旧ledger不改写、完成/歧义尝试不可覆盖、部分尝试不重跑，以及信号缺失与空数组区分。该处理不改变正式采集源码、输入、模型和门槛。
+
+
+## 注入后269.689ms采样暂停与原版本续跑
+
+独立任务已封存105个计划点，stop-resume-016-fault的STOP/CONT均成功记录；随后最大资源样本269.689ms超过250ms门槛而暂停。原生任务均退出，场景manifest及模型摘要核对通过。保留该点为注入已证实、测量无效，不重跑、不加备用、不放宽门槛；新目录只续后续未尝试点。原用户退出的注入未知仍单列。[现场审计](../experiments/results/reliability-postinjection-sampling-pause-2026-12-01/README.md)。105是封存计划点数，不代表105次实际故障或完整评估已完成。
