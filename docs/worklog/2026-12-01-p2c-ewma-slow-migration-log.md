@@ -69,3 +69,55 @@
   - 流结束后 `active_leases=0`、`catching_up=0`，追赶后 `Active` 阶段解码正常刷新目标 EWMA。
 - **离线不变量检查器（`experiments/asrload/slow_migration_check.py`）**：I1–I6 正例与反例共 6 组单测通过，`experiments/asrload` 全量 221 项 Python 测试通过。
 - **全量 `-race` 与 `vet` 回归**：`proto/tide/asr/v1`、`internal/realasr`、`internal/workerpool`、`internal/gateway`（95.17s）、`cmd/gateway` 与独立模块 `workers/sherpa/...` 全部通过 `go vet` 与 `go test -race`。
+
+---
+
+## M1：统一策略选路（SWRR / P2C+EWMA / FullScan+EWMA）与节点健康状态机（2026-12-01）
+
+### 意外与踩坑
+
+1. **`HalfOpen` 若直接复用降级前的高位旧 EWMA，会误杀真恢复节点（实现前推演拦截）**
+   - **问题**：节点排空进入 `SlowDegraded` 时 EWMA 冻在 `~160–240ms`。冷却到期进入 `HalfOpen` 后，即使节点已彻底恢复（实测 Decode `~15–20ms`），首几步样本按 `DecayTau=5s` 衰减时主 EWMA 仍高达 `~150ms > 120ms`，若直接用主 EWMA 判探针失败，真恢复节点会在第一批样本即被误退回。
+   - **改动**：进入 `HalfOpen` 时启用独立的 `probeEWMA` 评估真实 Decode，同时要求 `probeElapsed >= 5s` 且 `probeSamples >= 10`（累计步长封顶 1s，防空闲间隙伪造活跃时长）；晋升 `Healthy` 时用 `probeEWMA` 替换主 EWMA 并重置冷却；连续 2 次探针观测超标即回退 `SlowDegraded` 并指数退避。
+
+2. **首轮 E1 实验暴露 2 个夹具坑 + 1 个真实容量降级现象（原始归档保留在 `docs/experiments/results/m1-p2c-ewma-2026-12-01`）**
+   - **现象 1**：首轮 E1 所有臂的 `partial_latency.count = 0`。
+   - **验证与原因**：检查 `reports.json` 发现两处原因：(a) `data/pcm/test6s.pcm` 实际为无语音夹具，仅在 EOF 产出 1 条 `input_end_final`；(b) `v2-loadgen` 输出的普通 partial 类型字段是 `"audio_partial"` 而非 `"partial"`。
+   - **现象 2**：首轮 E1a（6.4s 音频、600ms 间隔，峰值 10.7 并发 > 5 台健康节点 10 槽）中 `p2c_ewma`/`fullscan_ewma` 各有 `1/18` 落到慢节点；E1c（双慢仅剩 8 健康槽，峰值 9.1 并发）各有 `2/16` 落到慢节点。这实际验证了“健康节点全满时允许新会话降级回退到 `SlowDegraded` 而非拒绝”的兜底行为。
+   - **改动**：保留首轮归档不覆盖；修正 `extract_partial_ms` 过滤 `"audio_partial"`，从 `data/pcm/test.pcm` 切片 8s 真实中文语音（每场产出 23 条 `audio_partial`），将到达间隔调整至健康容量内，补跑归档至 `docs/experiments/results/m1-e1-speech-2026-12-01`。
+
+3. **`cmd/gateway` 新增 `-listen` 标志导致既有 `TestParseGatewayConfigValues` 全量失败**
+   - **原因**：旧单测对 `gatewayConfig` 做结构体等值比较，预期未传 `-listen` 时字段为零值 `""`，而初版把默认值直接赋为 `":8080"`。
+   - **改动**：`parseGatewayConfig` 保持 `ListenAddr: ""`，在 `run()` 内空值回落到 `:8080`，既有测试零改动通过。
+
+### 决策验证：D2（6×2 单 Gateway 集群下 `P2C+EWMA` vs `FullScan+EWMA`）
+
+- **实验条件**：M2 Pro 本机，6 个独立 `sherpa-asr-worker` 进程（int8 Zipformer，`shared` 模式，`max-sessions=2`，`threads=2`，`segment=640KB`，`fence_interval=250ms`），单 Gateway（`seed=42`，`abs_threshold=120ms`，`ratio=2.0`，`sustained_window=2s`），输入为 `test.pcm` 前 8s 真实中文语音（每场 23 条 `audio_partial`），慢节点注入 `multiplier=3.0, extra_delay_ms=130`。
+- **E1 三场景实测数据**（归档：`docs/experiments/results/m1-e1-speech-2026-12-01/summary.json`，全场景完成率 100%，I2 资源归零全部通过）：
+
+| 场景 | 策略 | 慢节点准入 | `audio_partial` 样本数 | P50 (ms) | P95 (ms) | P99 (ms) | Max (ms) | 最差会话 P95 (ms) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **E1a 单慢滚动** (18 场, 1000ms) | `swrr` (A) | 3/18 (16.7%) | 414 | 20.04 | 201.32 | 486.99 | 613.57 | 550.56 |
+| | `p2c_ewma` (B) | **0/18 (0.0%)** | 414 | 19.35 | **35.95** | **45.43** | 60.51 | 38.90 |
+| | `fullscan_ewma` (D) | **0/18 (0.0%)** | 414 | 18.99 | **35.05** | 52.70 | 63.35 | 43.59 |
+| **E1b 单慢突发** (3×8 并发, 0ms) | `swrr` (A) | 4/24 (16.7%) | 552 | 49.79 | 974.46 | 1877.87 | 2159.37 | 1965.38 |
+| | `p2c_ewma` (B) | **0/24 (0.0%)** | 552 | 46.70 | **74.16** | **96.30** | 120.57 | 91.13 |
+| | `fullscan_ewma` (D) | **0/24 (0.0%)** | 552 | 49.42 | **66.45** | **73.71** | 77.24 | 74.99 |
+| **E1c 双慢滚动** (16 场, 1200ms) | `swrr` (A) | 6/16 (37.5%) | 368 | 18.96 | 254.41 | 488.44 | 508.58 | 378.92 |
+| | `p2c_ewma` (B) | **0/16 (0.0%)** | 368 | 17.47 | **31.39** | **33.04** | 39.20 | 33.37 |
+| | `fullscan_ewma` (D) | **0/16 (0.0%)** | 368 | 17.48 | **30.65** | **33.10** | 36.20 | 32.98 |
+
+- **结论与权衡更新（更新 D2）**：
+  1. 相对静态 `swrr`，两种自适应策略均将慢节点新流准入降至 **0.0%**，单慢突发场景 partial P95 下降 **92.4%–93.2%**（`974.46ms → 74.16ms / 66.45ms`），P99 下降 **94.9%–96.1%**。
+  2. **P2C vs FullScan 的实测边界**：在单 Gateway + 原子更新 `active_leases` 的 6×2 小集群下，不存在跨网关羊群效应；`FullScan+EWMA` 在 8 路并发突发时总能严格均摊健康节点（P95/P99 `66.45 / 73.71ms`），比 `P2C+EWMA`（`74.16 / 96.30ms`）尾延迟更稳；而 `P2C+EWMA` 具备 $O(1)$ 大规模扩展性与多实例无中心抗羊群特性。二者已同接口并存，M2–M4 继续以 `p2c_ewma` 为默认主线，面试时可客观陈述该 6 节点实测结论。
+
+### E5（新流视角恢复）与 M1 存量失败对照实测数据
+
+- **条件**：同上 6×2 真实 Sherpa 集群，策略 `p2c_ewma`，`cooldown=10s`，`probe_window=5s`，`probe_min_samples=10`（归档：`docs/experiments/results/m1-p2c-ewma-2026-12-01/summary.json`）。
+- **E5 真恢复**（I5 & I2 通过）：
+  - `healthy → slow_degraded`（`ewma=158.07ms`，`median=14.00ms`）→ 冷却 `+10.21s` 转 `half_open` → 确定性放行 1 路 12s 探针流 → 经 9.1s 稳定观测转 `healthy`（`ewma=19.48ms`，解除限速到恢复总计 `16.53s <= 30s`）→ 后续波恢复接流，最终 `ewma=23.85ms`。
+- **E5 假恢复**（I5 & I2 通过）：
+  - `healthy → slow_degraded`（`ewma=153.87ms`）→ `+10.11s` 转 `half_open` → 放行 1 路探针流 → `4.74s` 检出 `probe_failed`（`ewma=199.53ms`）立刻退回 `slow_degraded` → 下一次 `cooldown_expired` 精确退避至 **`+20.02s`**（`10s → 20s` 指数退避生效），后续波 0 流量误入。
+- **M1 存量失败对照（作为 M2 慢迁移基线）**：
+  - 条件：10 路并发 20s 真实中文语音（`640KB`，570 条 `audio_partial`），稳定运行 4s 后对 Worker 0 注入 `multiplier=3.0, extra_delay_ms=140`，策略 `p2c_ewma`（关闭慢迁移）。
+  - 结果：Gateway 成功识别并将 Worker 0 标为 `slow_degraded`（`ewma=159.05ms`，结束时 `204.56ms`），但**已绑定在 Worker 0 上的 2 路存量会话无法逃逸**——健康 8 路 partial P95 为 **`14.74–18.18ms`**，受困 2 路 partial P95 飙升至 **`2305.93ms` 与 `2370.30ms`**（Max `2747.23ms`，`end_to_completed` 超过 `3.17–3.32s`），拉高 10 路整体 partial P95 至 **`1636.84ms`**、P99 至 **`2305.93ms`**。这定量证明了 M2 存量慢迁移的必要性。

@@ -154,6 +154,7 @@ type WorkerStatsSnapshot struct {
 	Health        WorkerHealth
 	EWMAMs        float64
 	DecodeSamples uint64
+	Admissions    uint64
 	ActiveLeases  int
 	Limit         int
 	CatchingUp    int

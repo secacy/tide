@@ -117,4 +117,20 @@ func TestGatewayFailoverRequiresExplicitCompatibleConfiguration(t *testing.T) {
 	if _, e := parseGatewayConfig([]string{"-replay-profile=" + strings.Repeat("a", 64)}); e == nil {
 		t.Fatal("replay flags silently ignored")
 	}
+
+	// 验证 M1 新增的 swrr / p2c_ewma / fullscan_ewma 策略与参数。
+	for _, strategy := range []string{"swrr", "p2c_ewma", "fullscan_ewma"} {
+		args := append(append([]string{}, good...), "-worker-strategy="+strategy, "-adaptive-seed=7", "-slow-abs-threshold-ms=130", "-replay-fence-interval=250ms")
+		cfg, err := parseGatewayConfig(args)
+		if err != nil {
+			t.Fatalf("strategy %s rejected: %v", strategy, err)
+		}
+		if string(cfg.Adaptive.Strategy) != strategy || cfg.Adaptive.Seed != 7 || cfg.Adaptive.AbsThresholdMs != 130 || cfg.Failover.FenceInterval.Milliseconds() != 250 {
+			t.Fatalf("unexpected adaptive config for %s: %+v %+v", strategy, cfg.Adaptive, cfg.Failover)
+		}
+		// 非 failover 模式下必须拒绝这些策略。
+		if _, err := parseGatewayConfig([]string{"-worker-strategy=" + strategy}); err == nil {
+			t.Fatalf("strategy %s accepted without failover", strategy)
+		}
+	}
 }

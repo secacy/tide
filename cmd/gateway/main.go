@@ -74,18 +74,22 @@ func run(ctx context.Context, cfg gatewayConfig) error {
 		})
 	}
 
-	pool, err := newWorkerSelector(
-		workers,
-		cfg.WorkerStrategy,
-		cfg.WorkerWeights,
-	)
-	if err != nil {
-		return fmt.Errorf("create worker selector: %w", err)
+	var pool gateway.WorkerSelector
+	var err error
+	if cfg.Failover == nil {
+		pool, err = newWorkerSelector(
+			workers,
+			cfg.WorkerStrategy,
+			cfg.WorkerWeights,
+		)
+		if err != nil {
+			return fmt.Errorf("create worker selector: %w", err)
+		}
 	}
 
 	strategy := cfg.WorkerStrategy
 	if cfg.Failover != nil {
-		strategy = "healthy_max_free"
+		strategy = string(cfg.Adaptive.Strategy)
 	}
 	slog.Info("gateway backend configuration",
 		"strategy", strategy,
@@ -106,8 +110,19 @@ func run(ctx context.Context, cfg gatewayConfig) error {
 		for i, w := range workers {
 			capacities[i] = workerpool.WorkerCapacity{Worker: w, Limit: cfg.WorkerCapacity}
 		}
+		adaptiveCfg := cfg.Adaptive
+		adaptiveCfg.OnHealthChange = func(tr workerpool.HealthTransition) {
+			slog.Info("worker_health_transition",
+				"worker", tr.WorkerID,
+				"from", tr.From.String(),
+				"to", tr.To.String(),
+				"reason", tr.Reason,
+				"ewma_ms", tr.EWMAMs,
+				"median_ms", tr.MedianMs,
+			)
+		}
 		var fp *workerpool.FailoverPool
-		fp, err = workerpool.NewFailoverPool(capacities)
+		fp, err = workerpool.NewAdaptivePool(capacities, adaptiveCfg)
 		if err == nil {
 			wsGateway, err = gateway.NewWithFailover(sessionCtx, fp, cfg.Gateway, *cfg.Failover)
 		}
@@ -134,8 +149,12 @@ func run(ctx context.Context, cfg gatewayConfig) error {
 		slog.Info("gateway metrics listening", "address", metricsServer.Addr)
 	}
 
+	listenAddr := cfg.ListenAddr
+	if listenAddr == "" {
+		listenAddr = gatewayAddr
+	}
 	server := &http.Server{
-		Addr:              gatewayAddr,
+		Addr:              listenAddr,
 		Handler:           routes(wsGateway),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
@@ -152,8 +171,9 @@ func routes(wsGateway *gateway.Gateway) http.Handler {
 	// 显式启用实验配置后可新建/接回逻辑会话；禁用时返回 404。
 	mux.HandleFunc("/v2/asr", wsGateway.ServeV2HTTP)
 
-	// 查询 Gateway 当前会话状态，不占用会话名额。
+	// 查询 Gateway 当前会话状态与各 Worker 调度快照，不占用会话名额。
 	mux.HandleFunc("GET /debug/gateway", gatewaySnapshotHandler(wsGateway))
+	mux.HandleFunc("GET /debug/workers", workerSnapshotsHandler(wsGateway))
 
 	// 简单的进程存活检查
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
