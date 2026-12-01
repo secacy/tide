@@ -155,7 +155,17 @@ func (s *failoverStream) submit(c replayCommand) error {
 	case e := <-c.reply:
 		return e
 	case <-s.done:
-		return s.stopError()
+		// The owner may publish the reply and finish before this waiter runs.
+		// Preserve the handled command's result when both channels are ready;
+		// otherwise select can turn a committed final result into a false EOF.
+		// This acknowledges only the command, not session success: Recv still
+		// supplies the stream's terminal status independently.
+		select {
+		case e := <-c.reply:
+			return e
+		default:
+			return s.stopError()
+		}
 	}
 }
 func (s *failoverStream) stopError() error {

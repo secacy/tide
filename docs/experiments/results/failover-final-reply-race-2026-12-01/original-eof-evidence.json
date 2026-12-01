@@ -1,0 +1,64 @@
+{
+  "trial": "kill-end-016",
+  "worker": 4,
+  "rpc": 2,
+  "events_gateway_clock": [
+    {
+      "at_ns": 50499326125,
+      "worker": 4,
+      "rpc": 2,
+      "kind": "close_send"
+    },
+    {
+      "at_ns": 50513250708,
+      "worker": 4,
+      "rpc": 2,
+      "kind": "recv",
+      "response": {
+        "segment_id": "3",
+        "input_anchor": {
+          "end_offset": 1600000,
+          "origin": 3
+        },
+        "revision": 12
+      }
+    },
+    {
+      "at_ns": 50523888167,
+      "worker": 4,
+      "rpc": 2,
+      "kind": "recv",
+      "response": {
+        "segment_id": "3",
+        "input_anchor": {
+          "end_offset": 1600000,
+          "origin": 3
+        },
+        "revision": 13
+      }
+    },
+    {
+      "at_ns": 50523899250,
+      "worker": 4,
+      "rpc": 2,
+      "kind": "recv",
+      "response": {
+        "segment_id": "3",
+        "is_final": true,
+        "input_anchor": {
+          "end_offset": 1600000,
+          "origin": 3
+        },
+        "revision": 14
+      }
+    },
+    {
+      "at_ns": 50523909083,
+      "worker": 4,
+      "rpc": 2,
+      "kind": "terminal",
+      "error": "EOF"
+    }
+  ],
+  "interpretation": "Gateway trace recorded final and normal RPC EOF, but client did not complete; reply/done race independently reproduced. No claim that this is the unique proven cause of the historical sample."
+}

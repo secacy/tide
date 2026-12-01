@@ -1,0 +1,9 @@
+# 最终结果提交回执与流结束竞态
+
+原真实批次kill-end-016中，目标Worker4/RPC2正常产出最终结果，网关gRPC轨迹记录final后EOF；客户端只收到两条尾部partial，整场未完成。原失败保留，不重跑替换，也不声称仅凭原日志已证明唯一根因。
+
+代码审查发现failoverStream.submit在命令已处理、缓冲reply已写入后，若done也已关闭，select可能随机选择done并错误返回EOF。最终结果已append到结果缓冲，后续commit却被误判EOF时，协调者会提前结束，可能表现为客户端尾部final/completed未收到。
+
+可控synctest先阻塞真实submit，随后发布已处理命令的reply并关闭done；旧实现在nil成功和显式错误两类回执中合计观察到59次被EOF覆盖。此为可控调度反例，不是业务失败概率。修复在观察done后非阻塞读取已发布reply；没有reply才返回原终态，不新增等待，不将单次命令成功当整场成功，Recv仍独立提供流终态。
+
+修复后定向race重复20轮通过；真实WS/TCP迁移后final/completed确认、结果序列、同池资源复用及end后尾部重建测试重复50轮通过；根模块完整串行race、原生模块默认race及两模块vet通过。真实ASR批次源码和二进制冻结不变，补丁属于后续独立修复，不能把155等旧成功数改成修复后的结果。没有用补跑成功覆盖原EOF失败。
