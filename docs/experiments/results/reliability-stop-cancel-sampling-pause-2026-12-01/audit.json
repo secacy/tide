@@ -1,0 +1,74 @@
+{
+  "source": "/private/tmp/tide-reliability-fixed160-interrupted-20261201-03",
+  "sealed_plan_points": 111,
+  "actual_signal": "STOP verified; CONT absent",
+  "worst_sample": {
+    "elapsed_ns": 15502497542,
+    "wall_ns": 1796104625543304000,
+    "span_ns": 290509625,
+    "gateway": {
+      "ActiveSessions": 0,
+      "MaxSessions": 0,
+      "Stopping": false
+    },
+    "scrapes": [
+      {
+        "target": "driver",
+        "at_ns": 15502557959,
+        "file": "0062-driver.prom"
+      },
+      {
+        "target": "gateway",
+        "at_ns": 15502683834,
+        "file": "0062-gateway.prom"
+      },
+      {
+        "target": "worker-00",
+        "at_ns": 15502682792,
+        "error": "expected_unavailable_after_injection",
+        "file": ""
+      },
+      {
+        "target": "worker-01",
+        "at_ns": 15502717500,
+        "file": "0062-worker-01.prom"
+      },
+      {
+        "target": "worker-02",
+        "at_ns": 15502670375,
+        "file": "0062-worker-02.prom"
+      },
+      {
+        "target": "worker-03",
+        "at_ns": 15502744667,
+        "file": "0062-worker-03.prom"
+      },
+      {
+        "target": "worker-04",
+        "at_ns": 15502717500,
+        "file": "0062-worker-04.prom"
+      },
+      {
+        "target": "worker-05",
+        "at_ns": 15502754750,
+        "file": "0062-worker-05.prom"
+      }
+    ],
+    "os_worker_rss_bytes": [
+      228016128,
+      427900928,
+      124321792,
+      147275776,
+      144293888,
+      57933824
+    ]
+  },
+  "resource_samples": 63,
+  "native_tasks_remaining": 0,
+  "graceful_cleanup_errors": [
+    "executor did not return to idle",
+    "idle process failed to exit"
+  ],
+  "outcome": "invalid evidence; no recovered-success claim",
+  "repeated": false
+}
