@@ -1,0 +1,3305 @@
+{
+  "complete": true,
+  "groups": {
+    "all": {
+      "planned": 161,
+      "executed": 161,
+      "missing": 0,
+      "invalid": 5,
+      "node_successes": 155,
+      "node_success_rate": 0.9935897435897436,
+      "node_wilson95": [
+        0.9645871355648048,
+        0.998867534682875
+      ],
+      "session_successes": 311,
+      "sessions": 312,
+      "session_success_rate": 0.9967948717948718,
+      "session_cluster_bootstrap95": null,
+      "window_mismatches": 5,
+      "quality_passes": 128,
+      "failure_codes": {
+        "other": 1
+      },
+      "conditional_node_timings": {
+        "detection_seconds_interval": {
+          "count": 155,
+          "p50": [
+            0.025103291,
+            0.046149625
+          ],
+          "p95": [
+            3.294725791,
+            3.315218583
+          ],
+          "p99": [
+            3.380099166,
+            3.400444125
+          ]
+        },
+        "ready_seconds_interval": {
+          "count": 155,
+          "p50": [
+            0.025591999,
+            0.046638333
+          ],
+          "p95": [
+            3.5191494580000002,
+            3.540414375
+          ],
+          "p99": [
+            3.5741273760000003,
+            3.5948010420000003
+          ]
+        },
+        "caught_seconds_interval": {
+          "count": 155,
+          "p50": [
+            1.207637042,
+            1.227813834
+          ],
+          "p95": [
+            4.417751207,
+            4.438972
+          ],
+          "p99": [
+            4.526833293,
+            4.547511
+          ]
+        }
+      },
+      "session_confidence95": [
+        0.8880597275971539,
+        1
+      ],
+      "session_ci_method": "Hoeffding bound on independent bounded node success fractions; bootstrap is descriptive and may degenerate at all-success/all-failure",
+      "paired_local_healthy": {
+        "target_existing": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 152,
+              "p50": 3143958,
+              "p95": 16668750,
+              "p99": 24704749,
+              "max": 45715334
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 152,
+              "p50": 3143958,
+              "p95": 16668750,
+              "p99": 24704749,
+              "max": 45715334
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 152,
+              "p50": 2689625,
+              "p95": 13106917,
+              "p99": 20645042,
+              "max": 38856582
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 152,
+              "p50": 2689625,
+              "p95": 13106917,
+              "p99": 20645042,
+              "max": 38856582
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 152,
+              "p50": 14540,
+              "p95": 6347333,
+              "p99": 19136749,
+              "max": 21977667
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 152,
+              "p50": 14540,
+              "p95": 6347333,
+              "p99": 19136749,
+              "max": 21977667
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 97,
+              "p50": 6790126,
+              "p95": 15101332,
+              "p99": 45715334,
+              "max": 45715334
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 97,
+              "p50": 6790126,
+              "p95": 15101332,
+              "p99": 45715334,
+              "max": 45715334
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 97,
+              "p50": 7232666,
+              "p95": 17413875,
+              "p99": 38856582,
+              "max": 38856582
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 97,
+              "p50": 7232666,
+              "p95": 17413875,
+              "p99": 38856582,
+              "max": 38856582
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 97,
+              "p50": -140249,
+              "p95": 2772542,
+              "p99": 7452000,
+              "max": 7452000
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 97,
+              "p50": -140249,
+              "p95": 2772542,
+              "p99": 7452000,
+              "max": 7452000
+            }
+          }
+        },
+        "other_workers": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 152,
+              "p50": 2375000,
+              "p95": 10367875,
+              "p99": 15381209,
+              "max": 23194750
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 152,
+              "p50": 3339958,
+              "p95": 17547208,
+              "p99": 47341958,
+              "max": 100733541
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 152,
+              "p50": 998041,
+              "p95": 3984790,
+              "p99": 6428541,
+              "max": 8458542
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 152,
+              "p50": 1315250,
+              "p95": 7243210,
+              "p99": 20803876,
+              "max": 68382624
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 152,
+              "p50": 715833,
+              "p95": 4818667,
+              "p99": 12810707,
+              "max": 18091708
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 152,
+              "p50": 1355499,
+              "p95": 15893332,
+              "p99": 22927917,
+              "max": 26133707
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 150,
+              "p50": 4318416,
+              "p95": 16525166,
+              "p99": 48272375,
+              "max": 101697166
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 150,
+              "p50": 4705042,
+              "p95": 16729417,
+              "p99": 48272375,
+              "max": 101697166
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 150,
+              "p50": 1865501,
+              "p95": 8475585,
+              "p99": 27869501,
+              "max": 69655042
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 150,
+              "p50": 1754958,
+              "p95": 9316917,
+              "p99": 27869501,
+              "max": 69655042
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 150,
+              "p50": 2187666,
+              "p95": 8245915,
+              "p99": 24278334,
+              "max": 26714792
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 150,
+              "p50": 2375043,
+              "p95": 9717083,
+              "p99": 24278334,
+              "max": 26714792
+            }
+          }
+        }
+      },
+      "healthy_comparison_unavailable": {
+        "original failed control; no replacement or fabricated marker": 2,
+        "healthy result denominator": 2
+      },
+      "control_update_statuses": {
+        "measured": 308,
+        "missing": 4
+      },
+      "natural_control_gap_seconds": {
+        "count": 308,
+        "p50": 0.700841333,
+        "p95": 1.89893925,
+        "p99": 1.99042375
+      },
+      "paired_update_gap_delta_seconds": {
+        "count": 308,
+        "p50": 1.003974875,
+        "p95": 3.9369090819999997,
+        "p99": 4.125962166,
+        "max": 4.389682208
+      },
+      "user_updates": {
+        "statuses": {
+          "measured": 312
+        },
+        "gap_seconds": {
+          "count": 312,
+          "p50": 1.989806958,
+          "p95": 4.729740875,
+          "p99": 5.263510875
+        },
+        "fault_to_new_seconds": {
+          "count": 312,
+          "p50": [
+            1.581746208,
+            1.581757042
+          ],
+          "p95": [
+            4.135505834,
+            4.13554325
+          ],
+          "p99": [
+            4.340174125,
+            4.340197875
+          ]
+        }
+      }
+    },
+    "kill": {
+      "planned": 81,
+      "executed": 81,
+      "missing": 0,
+      "invalid": 2,
+      "node_successes": 78,
+      "node_success_rate": 0.9873417721518988,
+      "node_wilson95": [
+        0.9317242812303406,
+        0.9977620061449501
+      ],
+      "session_successes": 157,
+      "sessions": 158,
+      "session_success_rate": 0.9936708860759493,
+      "session_cluster_bootstrap95": null,
+      "window_mismatches": 2,
+      "quality_passes": 65,
+      "failure_codes": {
+        "other": 1
+      },
+      "conditional_node_timings": {
+        "detection_seconds_interval": {
+          "count": 78,
+          "p50": [
+            0,
+            0.019775833
+          ],
+          "p95": [
+            0.01013325,
+            0.031397542
+          ],
+          "p99": [
+            0.025103291,
+            0.046149625
+          ]
+        },
+        "ready_seconds_interval": {
+          "count": 78,
+          "p50": [
+            0.000549541,
+            0.020447375
+          ],
+          "p95": [
+            0.010574917,
+            0.031879834
+          ],
+          "p99": [
+            0.025591999,
+            0.046638333
+          ]
+        },
+        "caught_seconds_interval": {
+          "count": 78,
+          "p50": [
+            0.435019292,
+            0.458200708
+          ],
+          "p95": [
+            1.078723,
+            1.0969656250000002
+          ],
+          "p99": [
+            1.207637042,
+            1.227813834
+          ]
+        }
+      },
+      "session_confidence95": [
+        0.8408725277170428,
+        1
+      ],
+      "session_ci_method": "Hoeffding bound on independent bounded node success fractions; bootstrap is descriptive and may degenerate at all-success/all-failure",
+      "paired_local_healthy": {
+        "target_existing": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 77,
+              "p50": 802082,
+              "p95": 13618958,
+              "p99": 24704749,
+              "max": 24704749
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 77,
+              "p50": 802082,
+              "p95": 13618958,
+              "p99": 24704749,
+              "max": 24704749
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 77,
+              "p50": 44126,
+              "p95": 10851750,
+              "p99": 12182249,
+              "max": 12182249
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 77,
+              "p50": 44126,
+              "p95": 10851750,
+              "p99": 12182249,
+              "max": 12182249
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 77,
+              "p50": 294166,
+              "p95": 9512292,
+              "p99": 19136749,
+              "max": 19136749
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 77,
+              "p50": 294166,
+              "p95": 9512292,
+              "p99": 19136749,
+              "max": 19136749
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 22,
+              "p50": 7602834,
+              "p95": 12987792,
+              "p99": 14683249,
+              "max": 14683249
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 22,
+              "p50": 7602834,
+              "p95": 12987792,
+              "p99": 14683249,
+              "max": 14683249
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 22,
+              "p50": 6421959,
+              "p95": 11169415,
+              "p99": 12196583,
+              "max": 12196583
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 22,
+              "p50": 6421959,
+              "p95": 11169415,
+              "p99": 12196583,
+              "max": 12196583
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 22,
+              "p50": -227334,
+              "p95": 4339708,
+              "p99": 4612958,
+              "max": 4612958
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 22,
+              "p50": -227334,
+              "p95": 4339708,
+              "p99": 4612958,
+              "max": 4612958
+            }
+          }
+        },
+        "other_workers": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 77,
+              "p50": 1575875,
+              "p95": 10367875,
+              "p99": 23194750,
+              "max": 23194750
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 77,
+              "p50": 3257584,
+              "p95": 31944916,
+              "p99": 100733541,
+              "max": 100733541
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 77,
+              "p50": 600750,
+              "p95": 3326458,
+              "p99": 5091039,
+              "max": 5091039
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 77,
+              "p50": 1035708,
+              "p95": 8681125,
+              "p99": 68382624,
+              "max": 68382624
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 77,
+              "p50": 452458,
+              "p95": 5237416,
+              "p99": 18091708,
+              "max": 18091708
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 77,
+              "p50": 736000,
+              "p95": 19951875,
+              "p99": 26133707,
+              "max": 26133707
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": 5250459,
+              "p95": 34521959,
+              "p99": 101697166,
+              "max": 101697166
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": 5250459,
+              "p95": 34521959,
+              "p99": 101697166,
+              "max": 101697166
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": 1395542,
+              "p95": 14761960,
+              "p99": 69655042,
+              "max": 69655042
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": 1395542,
+              "p95": 14761960,
+              "p99": 69655042,
+              "max": 69655042
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": 2843625,
+              "p95": 9892500,
+              "p99": 26714792,
+              "max": 26714792
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": 2843625,
+              "p95": 9892500,
+              "p99": 26714792,
+              "max": 26714792
+            }
+          }
+        }
+      },
+      "healthy_comparison_unavailable": {
+        "original failed control; no replacement or fabricated marker": 1,
+        "healthy result denominator": 1
+      },
+      "control_update_statuses": {
+        "measured": 156,
+        "missing": 2
+      },
+      "natural_control_gap_seconds": {
+        "count": 156,
+        "p50": 0.70174,
+        "p95": 1.89893925,
+        "p99": 1.990116084
+      },
+      "paired_update_gap_delta_seconds": {
+        "count": 156,
+        "p50": 0.219478334,
+        "p95": 0.829629084,
+        "p99": 1.0330411659999998,
+        "max": 1.235698333
+      },
+      "user_updates": {
+        "statuses": {
+          "measured": 158
+        },
+        "gap_seconds": {
+          "count": 158,
+          "p50": 1.000985875,
+          "p95": 1.8907265,
+          "p99": 1.993139042
+        },
+        "fault_to_new_seconds": {
+          "count": 158,
+          "p50": [
+            0.582840583,
+            0.582855792
+          ],
+          "p95": [
+            1.275565,
+            1.275580375
+          ],
+          "p99": [
+            1.969892958,
+            1.969909833
+          ]
+        }
+      }
+    },
+    "kill/mid": {
+      "planned": 20,
+      "executed": 20,
+      "missing": 0,
+      "invalid": 1,
+      "node_successes": 19,
+      "node_success_rate": 1.0,
+      "node_wilson95": [
+        0.8318207759473837,
+        1.0
+      ],
+      "session_successes": 38,
+      "sessions": 38,
+      "session_success_rate": 1.0,
+      "session_cluster_bootstrap95": null,
+      "window_mismatches": 1,
+      "quality_passes": 16,
+      "failure_codes": {},
+      "conditional_node_timings": {
+        "detection_seconds_interval": {
+          "count": 19,
+          "p50": [
+            8.75e-06,
+            0.020439084
+          ],
+          "p95": [
+            0.025103291,
+            0.046149625
+          ],
+          "p99": [
+            0.025103291,
+            0.046149625
+          ]
+        },
+        "ready_seconds_interval": {
+          "count": 19,
+          "p50": [
+            0.000975833,
+            0.020979875
+          ],
+          "p95": [
+            0.025591999,
+            0.046638333
+          ],
+          "p99": [
+            0.025591999,
+            0.046638333
+          ]
+        },
+        "caught_seconds_interval": {
+          "count": 19,
+          "p50": [
+            0.448049375,
+            0.46782520800000005
+          ],
+          "p95": [
+            0.831214292,
+            0.8512040839999999
+          ],
+          "p99": [
+            0.831214292,
+            0.8512040839999999
+          ]
+        }
+      },
+      "session_confidence95": [
+        0.6884301440956435,
+        1
+      ],
+      "session_ci_method": "Hoeffding bound on independent bounded node success fractions; bootstrap is descriptive and may degenerate at all-success/all-failure",
+      "paired_local_healthy": {
+        "target_existing": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 3488166,
+              "p95": 24704749,
+              "p99": 24704749,
+              "max": 24704749
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 3488166,
+              "p95": 24704749,
+              "p99": 24704749,
+              "max": 24704749
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 1043375,
+              "p95": 12182249,
+              "p99": 12182249,
+              "max": 12182249
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 1043375,
+              "p95": 12182249,
+              "p99": 12182249,
+              "max": 12182249
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 296584,
+              "p95": 11455417,
+              "p99": 11455417,
+              "max": 11455417
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 296584,
+              "p95": 11455417,
+              "p99": 11455417,
+              "max": 11455417
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 12,
+              "p50": 7602834,
+              "p95": 14683249,
+              "p99": 14683249,
+              "max": 14683249
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 12,
+              "p50": 7602834,
+              "p95": 14683249,
+              "p99": 14683249,
+              "max": 14683249
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 12,
+              "p50": 5367291,
+              "p95": 12196583,
+              "p99": 12196583,
+              "max": 12196583
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 12,
+              "p50": 5367291,
+              "p95": 12196583,
+              "p99": 12196583,
+              "max": 12196583
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 12,
+              "p50": -227334,
+              "p95": 4612958,
+              "p99": 4612958,
+              "max": 4612958
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 12,
+              "p50": -227334,
+              "p95": 4612958,
+              "p99": 4612958,
+              "max": 4612958
+            }
+          }
+        },
+        "other_workers": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 2143500,
+              "p95": 23194750,
+              "p99": 23194750,
+              "max": 23194750
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 4071833,
+              "p95": 47341958,
+              "p99": 47341958,
+              "max": 47341958
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 818418,
+              "p95": 3269832,
+              "p99": 3269832,
+              "max": 3269832
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 1076959,
+              "p95": 7510958,
+              "p99": 7510958,
+              "max": 7510958
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 466584,
+              "p95": 18091708,
+              "p99": 18091708,
+              "max": 18091708
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 1471250,
+              "p95": 26133707,
+              "p99": 26133707,
+              "max": 26133707
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 6791458,
+              "p95": 48272375,
+              "p99": 48272375,
+              "max": 48272375
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 6791458,
+              "p95": 48272375,
+              "p99": 48272375,
+              "max": 48272375
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 2108290,
+              "p95": 16457582,
+              "p99": 16457582,
+              "max": 16457582
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 2108290,
+              "p95": 16457582,
+              "p99": 16457582,
+              "max": 16457582
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 2522835,
+              "p95": 26714792,
+              "p99": 26714792,
+              "max": 26714792
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 2522835,
+              "p95": 26714792,
+              "p99": 26714792,
+              "max": 26714792
+            }
+          }
+        }
+      },
+      "healthy_comparison_unavailable": {},
+      "control_update_statuses": {
+        "measured": 38
+      },
+      "natural_control_gap_seconds": {
+        "count": 38,
+        "p50": 0.999691083,
+        "p95": 1.990116084,
+        "p99": 2.0016205
+      },
+      "paired_update_gap_delta_seconds": {
+        "count": 38,
+        "p50": 0.001371916000000084,
+        "p95": 0.33459270900000004,
+        "p99": 1.235698333,
+        "max": 1.235698333
+      },
+      "user_updates": {
+        "statuses": {
+          "measured": 38
+        },
+        "gap_seconds": {
+          "count": 38,
+          "p50": 1.000426917,
+          "p95": 1.989540875,
+          "p99": 1.993139042
+        },
+        "fault_to_new_seconds": {
+          "count": 38,
+          "p50": [
+            0.644314083,
+            0.644331708
+          ],
+          "p95": [
+            1.969892958,
+            1.969909833
+          ],
+          "p99": [
+            1.972111792,
+            1.972129042
+          ]
+        }
+      }
+    },
+    "kill/boundary": {
+      "planned": 20,
+      "executed": 20,
+      "missing": 0,
+      "invalid": 0,
+      "node_successes": 20,
+      "node_success_rate": 1.0,
+      "node_wilson95": [
+        0.8388748419471806,
+        1.0
+      ],
+      "session_successes": 40,
+      "sessions": 40,
+      "session_success_rate": 1.0,
+      "session_cluster_bootstrap95": null,
+      "window_mismatches": 0,
+      "quality_passes": 16,
+      "failure_codes": {},
+      "conditional_node_timings": {
+        "detection_seconds_interval": {
+          "count": 20,
+          "p50": [
+            0,
+            0.019817375
+          ],
+          "p95": [
+            0.007422541,
+            0.028058958
+          ],
+          "p99": [
+            0.008590166,
+            0.029183583
+          ]
+        },
+        "ready_seconds_interval": {
+          "count": 20,
+          "p50": [
+            0.000558167,
+            0.020706917
+          ],
+          "p95": [
+            0.007920458,
+            0.028556875
+          ],
+          "p99": [
+            0.009079124,
+            0.029672541
+          ]
+        },
+        "caught_seconds_interval": {
+          "count": 20,
+          "p50": [
+            0.9022056249999999,
+            0.923304375
+          ],
+          "p95": [
+            1.130218792,
+            1.150695792
+          ],
+          "p99": [
+            1.207637042,
+            1.227813834
+          ]
+        }
+      },
+      "session_confidence95": [
+        0.6963192690458474,
+        1
+      ],
+      "session_ci_method": "Hoeffding bound on independent bounded node success fractions; bootstrap is descriptive and may degenerate at all-success/all-failure",
+      "paired_local_healthy": {
+        "target_existing": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 279874,
+              "p95": 7019291,
+              "p99": 9746833,
+              "max": 9746833
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 279874,
+              "p95": 7019291,
+              "p99": 9746833,
+              "max": 9746833
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 37335,
+              "p95": 72667,
+              "p99": 84000,
+              "max": 84000
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 37335,
+              "p95": 72667,
+              "p99": 84000,
+              "max": 84000
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 122625,
+              "p95": 6347333,
+              "p99": 9554666,
+              "max": 9554666
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 122625,
+              "p95": 6347333,
+              "p99": 9554666,
+              "max": 9554666
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 0,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 0,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 0,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 0,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 0,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 0,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            }
+          }
+        },
+        "other_workers": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 1879500,
+              "p95": 10393249,
+              "p99": 15381209,
+              "max": 15381209
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 5032958,
+              "p95": 32786626,
+              "p99": 100733541,
+              "max": 100733541
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 594334,
+              "p95": 4918541,
+              "p99": 5091039,
+              "max": 5091039
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 1129376,
+              "p95": 13350708,
+              "p99": 68382624,
+              "max": 68382624
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 784832,
+              "p95": 5953751,
+              "p99": 12810707,
+              "max": 12810707
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 377125,
+              "p95": 19951875,
+              "p99": 21972125,
+              "max": 21972125
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 7287917,
+              "p95": 34521959,
+              "p99": 101697166,
+              "max": 101697166
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 7287917,
+              "p95": 34521959,
+              "p99": 101697166,
+              "max": 101697166
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 2213792,
+              "p95": 14761960,
+              "p99": 69655042,
+              "max": 69655042
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 2213792,
+              "p95": 14761960,
+              "p99": 69655042,
+              "max": 69655042
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 3137834,
+              "p95": 12976624,
+              "p99": 24278334,
+              "max": 24278334
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 3137834,
+              "p95": 12976624,
+              "p99": 24278334,
+              "max": 24278334
+            }
+          }
+        }
+      },
+      "healthy_comparison_unavailable": {},
+      "control_update_statuses": {
+        "measured": 40
+      },
+      "natural_control_gap_seconds": {
+        "count": 40,
+        "p50": 0.325866125,
+        "p95": 1.000604334,
+        "p99": 1.0016075
+      },
+      "paired_update_gap_delta_seconds": {
+        "count": 40,
+        "p50": 0.693190499,
+        "p95": 0.9543706669999998,
+        "p99": 1.0330411659999998,
+        "max": 1.0330411659999998
+      },
+      "user_updates": {
+        "statuses": {
+          "measured": 40
+        },
+        "gap_seconds": {
+          "count": 40,
+          "p50": 1.354922958,
+          "p95": 1.693353916,
+          "p99": 1.751859958
+        },
+        "fault_to_new_seconds": {
+          "count": 40,
+          "p50": [
+            0.858939417,
+            0.858966583
+          ],
+          "p95": [
+            1.0720965,
+            1.072118917
+          ],
+          "p99": [
+            1.14639275,
+            1.146415167
+          ]
+        }
+      }
+    },
+    "kill/end": {
+      "planned": 21,
+      "executed": 21,
+      "missing": 0,
+      "invalid": 1,
+      "node_successes": 19,
+      "node_success_rate": 0.95,
+      "node_wilson95": [
+        0.763868806553258,
+        0.9911185511992047
+      ],
+      "session_successes": 39,
+      "sessions": 40,
+      "session_success_rate": 0.975,
+      "session_cluster_bootstrap95": null,
+      "window_mismatches": 1,
+      "quality_passes": 16,
+      "failure_codes": {
+        "other": 1
+      },
+      "conditional_node_timings": {
+        "detection_seconds_interval": {
+          "count": 19,
+          "p50": [
+            0,
+            0.019417333
+          ],
+          "p95": [
+            0.012825208,
+            0.033345125
+          ],
+          "p99": [
+            0.012825208,
+            0.033345125
+          ]
+        },
+        "ready_seconds_interval": {
+          "count": 19,
+          "p50": [
+            0.0004975,
+            0.019863582999999997
+          ],
+          "p95": [
+            0.013313666,
+            0.033833583
+          ],
+          "p99": [
+            0.013313666,
+            0.033833583
+          ]
+        },
+        "caught_seconds_interval": {
+          "count": 19,
+          "p50": [
+            0.400213167,
+            0.41738612599999997
+          ],
+          "p95": [
+            0.500003708,
+            0.5111258750000001
+          ],
+          "p99": [
+            0.500003708,
+            0.5111258750000001
+          ]
+        }
+      },
+      "session_confidence95": [
+        0.6713192690458474,
+        1
+      ],
+      "session_ci_method": "Hoeffding bound on independent bounded node success fractions; bootstrap is descriptive and may degenerate at all-success/all-failure",
+      "paired_local_healthy": {
+        "target_existing": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 503208,
+              "p95": 22854458,
+              "p99": 22854458,
+              "max": 22854458
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 503208,
+              "p95": 22854458,
+              "p99": 22854458,
+              "max": 22854458
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 2332,
+              "p95": 10851750,
+              "p99": 10851750,
+              "max": 10851750
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 2332,
+              "p95": 10851750,
+              "p99": 10851750,
+              "max": 10851750
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 294166,
+              "p95": 19136749,
+              "p99": 19136749,
+              "max": 19136749
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 294166,
+              "p95": 19136749,
+              "p99": 19136749,
+              "max": 19136749
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 1,
+              "p50": 11420875,
+              "p95": 11420875,
+              "p99": 11420875,
+              "max": 11420875
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 1,
+              "p50": 11420875,
+              "p95": 11420875,
+              "p99": 11420875,
+              "max": 11420875
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 1,
+              "p50": 10855377,
+              "p95": 10855377,
+              "p99": 10855377,
+              "max": 10855377
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 1,
+              "p50": 10855377,
+              "p95": 10855377,
+              "p99": 10855377,
+              "max": 10855377
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 1,
+              "p50": 305791,
+              "p95": 305791,
+              "p99": 305791,
+              "max": 305791
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 1,
+              "p50": 305791,
+              "p95": 305791,
+              "p99": 305791,
+              "max": 305791
+            }
+          }
+        },
+        "other_workers": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 823833,
+              "p95": 5005583,
+              "p99": 5005583,
+              "max": 5005583
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 1250791,
+              "p95": 31944916,
+              "p99": 31944916,
+              "max": 31944916
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 131001,
+              "p95": 3984790,
+              "p99": 3984790,
+              "max": 3984790
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 932708,
+              "p95": 20803876,
+              "p99": 20803876,
+              "max": 20803876
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 124667,
+              "p95": 1981292,
+              "p99": 1981292,
+              "max": 1981292
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 513959,
+              "p95": 21874627,
+              "p99": 21874627,
+              "max": 21874627
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 4151875,
+              "p95": 41764833,
+              "p99": 41764833,
+              "max": 41764833
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 4151875,
+              "p95": 41764833,
+              "p99": 41764833,
+              "max": 41764833
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 1332081,
+              "p95": 27869501,
+              "p99": 27869501,
+              "max": 27869501
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 1332081,
+              "p95": 27869501,
+              "p99": 27869501,
+              "max": 27869501
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 2635917,
+              "p95": 9892500,
+              "p99": 9892500,
+              "max": 9892500
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 2635917,
+              "p95": 9892500,
+              "p99": 9892500,
+              "max": 9892500
+            }
+          }
+        }
+      },
+      "healthy_comparison_unavailable": {
+        "original failed control; no replacement or fabricated marker": 1
+      },
+      "control_update_statuses": {
+        "measured": 38,
+        "missing": 2
+      },
+      "natural_control_gap_seconds": {
+        "count": 38,
+        "p50": 0.33731975,
+        "p95": 0.702010708,
+        "p99": 0.703379291
+      },
+      "paired_update_gap_delta_seconds": {
+        "count": 38,
+        "p50": 0.22046074999999998,
+        "p95": 0.47282441699999994,
+        "p99": 0.5078725,
+        "max": 0.5078725
+      },
+      "user_updates": {
+        "statuses": {
+          "measured": 40
+        },
+        "gap_seconds": {
+          "count": 40,
+          "p50": 0.801784333,
+          "p95": 0.879903792,
+          "p99": 0.920573958
+        },
+        "fault_to_new_seconds": {
+          "count": 40,
+          "p50": [
+            0.417983667,
+            0.418001709
+          ],
+          "p95": [
+            0.496411208,
+            0.49643825
+          ],
+          "p99": [
+            0.521082542,
+            0.521103417
+          ]
+        }
+      }
+    },
+    "kill/resume": {
+      "planned": 20,
+      "executed": 20,
+      "missing": 0,
+      "invalid": 0,
+      "node_successes": 20,
+      "node_success_rate": 1.0,
+      "node_wilson95": [
+        0.8388748419471806,
+        1.0
+      ],
+      "session_successes": 40,
+      "sessions": 40,
+      "session_success_rate": 1.0,
+      "session_cluster_bootstrap95": null,
+      "window_mismatches": 0,
+      "quality_passes": 17,
+      "failure_codes": {},
+      "conditional_node_timings": {
+        "detection_seconds_interval": {
+          "count": 20,
+          "p50": [
+            0,
+            0.015278416
+          ],
+          "p95": [
+            0.005059666,
+            0.025362667
+          ],
+          "p99": [
+            0.01018625,
+            0.031397542
+          ]
+        },
+        "ready_seconds_interval": {
+          "count": 20,
+          "p50": [
+            0.000529417,
+            0.016029333
+          ],
+          "p95": [
+            0.005518291,
+            0.025766834
+          ],
+          "p99": [
+            0.010668542000000001,
+            0.031879834
+          ]
+        },
+        "caught_seconds_interval": {
+          "count": 20,
+          "p50": [
+            0.32879920700000004,
+            0.34874104100000003
+          ],
+          "p95": [
+            0.562194709,
+            0.5761393340000001
+          ],
+          "p99": [
+            0.589191167,
+            0.5989992919999999
+          ]
+        }
+      },
+      "session_confidence95": [
+        0.6963192690458474,
+        1
+      ],
+      "session_ci_method": "Hoeffding bound on independent bounded node success fractions; bootstrap is descriptive and may degenerate at all-success/all-failure",
+      "paired_local_healthy": {
+        "target_existing": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 1502458,
+              "p95": 11570750,
+              "p99": 11570750,
+              "max": 11570750
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 1502458,
+              "p95": 11570750,
+              "p99": 11570750,
+              "max": 11570750
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 54544,
+              "p95": 11164208,
+              "p99": 11164208,
+              "max": 11164208
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 54544,
+              "p95": 11164208,
+              "p99": 11164208,
+              "max": 11164208
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 286376,
+              "p95": 9396793,
+              "p99": 9396793,
+              "max": 9396793
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 286376,
+              "p95": 9396793,
+              "p99": 9396793,
+              "max": 9396793
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 9,
+              "p50": 5482959,
+              "p95": 12987792,
+              "p99": 12987792,
+              "max": 12987792
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 9,
+              "p50": 5482959,
+              "p95": 12987792,
+              "p99": 12987792,
+              "max": 12987792
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 9,
+              "p50": 6421959,
+              "p95": 11169415,
+              "p99": 11169415,
+              "max": 11169415
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 9,
+              "p50": 6421959,
+              "p95": 11169415,
+              "p99": 11169415,
+              "max": 11169415
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 9,
+              "p50": -414833,
+              "p95": 1336042,
+              "p99": 1336042,
+              "max": 1336042
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 9,
+              "p50": -414833,
+              "p95": 1336042,
+              "p99": 1336042,
+              "max": 1336042
+            }
+          }
+        },
+        "other_workers": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 1643084,
+              "p95": 4758166,
+              "p99": 4758166,
+              "max": 4758166
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 2316750,
+              "p95": 7246791,
+              "p99": 7246791,
+              "max": 7246791
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 928165,
+              "p95": 1869167,
+              "p99": 1869167,
+              "max": 1869167
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 819042,
+              "p95": 2322542,
+              "p99": 2322542,
+              "max": 2322542
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 389750,
+              "p95": 1883833,
+              "p99": 1883833,
+              "max": 1883833
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 1204875,
+              "p95": 5445749,
+              "p99": 5445749,
+              "max": 5445749
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 17,
+              "p50": 3091875,
+              "p95": 7759751,
+              "p99": 7759751,
+              "max": 7759751
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 17,
+              "p50": 3091875,
+              "p95": 7759751,
+              "p99": 7759751,
+              "max": 7759751
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 17,
+              "p50": 268127,
+              "p95": 2638501,
+              "p99": 2638501,
+              "max": 2638501
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 17,
+              "p50": 268127,
+              "p95": 2638501,
+              "p99": 2638501,
+              "max": 2638501
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 17,
+              "p50": 2375043,
+              "p95": 5640250,
+              "p99": 5640250,
+              "max": 5640250
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 17,
+              "p50": 2375043,
+              "p95": 5640250,
+              "p99": 5640250,
+              "max": 5640250
+            }
+          }
+        }
+      },
+      "healthy_comparison_unavailable": {
+        "healthy result denominator": 1
+      },
+      "control_update_statuses": {
+        "measured": 40
+      },
+      "natural_control_gap_seconds": {
+        "count": 40,
+        "p50": 1.000211042,
+        "p95": 1.899735791,
+        "p99": 1.989858625
+      },
+      "paired_update_gap_delta_seconds": {
+        "count": 40,
+        "p50": 0.015385124000000028,
+        "p95": 0.38670333300000004,
+        "p99": 0.412664457,
+        "max": 0.412664457
+      },
+      "user_updates": {
+        "statuses": {
+          "measured": 40
+        },
+        "gap_seconds": {
+          "count": 40,
+          "p50": 1.012150041,
+          "p95": 1.90094575,
+          "p99": 2.139808708
+        },
+        "fault_to_new_seconds": {
+          "count": 40,
+          "p50": [
+            0.495487625,
+            0.495506541
+          ],
+          "p95": [
+            1.213559959,
+            1.213581125
+          ],
+          "p99": [
+            1.3929955,
+            1.393021291
+          ]
+        }
+      }
+    },
+    "stop": {
+      "planned": 80,
+      "executed": 80,
+      "missing": 0,
+      "invalid": 3,
+      "node_successes": 77,
+      "node_success_rate": 1.0,
+      "node_wilson95": [
+        0.9524815747175658,
+        0.9999999999999999
+      ],
+      "session_successes": 154,
+      "sessions": 154,
+      "session_success_rate": 1.0,
+      "session_cluster_bootstrap95": null,
+      "window_mismatches": 3,
+      "quality_passes": 63,
+      "failure_codes": {},
+      "conditional_node_timings": {
+        "detection_seconds_interval": {
+          "count": 77,
+          "p50": [
+            3.07853625,
+            3.098834875
+          ],
+          "p95": [
+            3.377447959,
+            3.397784834
+          ],
+          "p99": [
+            3.381788083,
+            3.402922625
+          ]
+        },
+        "ready_seconds_interval": {
+          "count": 77,
+          "p50": [
+            3.332002751,
+            3.352879209
+          ],
+          "p95": [
+            3.5529207499999997,
+            3.573579042
+          ],
+          "p99": [
+            3.576092708,
+            3.596055666
+          ]
+        },
+        "caught_seconds_interval": {
+          "count": 77,
+          "p50": [
+            3.8544397089999998,
+            3.8753729999999997
+          ],
+          "p95": [
+            4.5064202920000005,
+            4.527093958
+          ],
+          "p99": [
+            4.562726167,
+            4.583487625
+          ]
+        }
+      },
+      "session_confidence95": [
+        0.8452299683754909,
+        1
+      ],
+      "session_ci_method": "Hoeffding bound on independent bounded node success fractions; bootstrap is descriptive and may degenerate at all-success/all-failure",
+      "paired_local_healthy": {
+        "target_existing": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": 6554833,
+              "p95": 18633166,
+              "p99": 45715334,
+              "max": 45715334
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": 6554833,
+              "p95": 18633166,
+              "p99": 45715334,
+              "max": 45715334
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": 7445001,
+              "p95": 20093583,
+              "p99": 38856582,
+              "max": 38856582
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": 7445001,
+              "p95": 20093583,
+              "p99": 38856582,
+              "max": 38856582
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": -136042,
+              "p95": 2772542,
+              "p99": 21977667,
+              "max": 21977667
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": -136042,
+              "p95": 2772542,
+              "p99": 21977667,
+              "max": 21977667
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": 6733000,
+              "p95": 16668750,
+              "p99": 45715334,
+              "max": 45715334
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": 6733000,
+              "p95": 16668750,
+              "p99": 45715334,
+              "max": 45715334
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": 7447042,
+              "p95": 18673751,
+              "p99": 38856582,
+              "max": 38856582
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": 7447042,
+              "p95": 18673751,
+              "p99": 38856582,
+              "max": 38856582
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": -102542,
+              "p95": 2319707,
+              "p99": 7452000,
+              "max": 7452000
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": -102542,
+              "p95": 2319707,
+              "p99": 7452000,
+              "max": 7452000
+            }
+          }
+        },
+        "other_workers": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": 3880584,
+              "p95": 10387542,
+              "p99": 12392041,
+              "max": 12392041
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": 3600584,
+              "p95": 13483250,
+              "p99": 25578416,
+              "max": 25578416
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": 1981749,
+              "p95": 5429834,
+              "p99": 8458542,
+              "max": 8458542
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": 2339959,
+              "p95": 6378415,
+              "p99": 9695458,
+              "max": 9695458
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": 1396458,
+              "p95": 3392751,
+              "p99": 6857293,
+              "max": 6857293
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": 1647167,
+              "p95": 14715957,
+              "p99": 22927917,
+              "max": 22927917
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": 3926209,
+              "p95": 10387542,
+              "p99": 12440791,
+              "max": 12440791
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": 3706583,
+              "p95": 12799250,
+              "p99": 17462000,
+              "max": 17462000
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": 2124875,
+              "p95": 5429834,
+              "p99": 8458542,
+              "max": 8458542
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": 2391583,
+              "p95": 6378415,
+              "p99": 9695458,
+              "max": 9695458
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 75,
+              "p50": 1579126,
+              "p95": 3688584,
+              "p99": 6857293,
+              "max": 6857293
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 75,
+              "p50": 1803459,
+              "p95": 8072751,
+              "p99": 14715957,
+              "max": 14715957
+            }
+          }
+        }
+      },
+      "healthy_comparison_unavailable": {
+        "original failed control; no replacement or fabricated marker": 1,
+        "healthy result denominator": 1
+      },
+      "control_update_statuses": {
+        "measured": 152,
+        "missing": 2
+      },
+      "natural_control_gap_seconds": {
+        "count": 152,
+        "p50": 0.700258084,
+        "p95": 1.899581125,
+        "p99": 2.014936583
+      },
+      "paired_update_gap_delta_seconds": {
+        "count": 152,
+        "p50": 3.410681334,
+        "p95": 4.002781542,
+        "p99": 4.340448042,
+        "max": 4.389682208
+      },
+      "user_updates": {
+        "statuses": {
+          "measured": 154
+        },
+        "gap_seconds": {
+          "count": 154,
+          "p50": 4.099386042,
+          "p95": 4.989120541,
+          "p99": 5.853996917
+        },
+        "fault_to_new_seconds": {
+          "count": 154,
+          "p50": [
+            3.701428458,
+            3.701458541
+          ],
+          "p95": [
+            4.243479708,
+            4.243503833
+          ],
+          "p99": [
+            4.360806834,
+            4.36084425
+          ]
+        }
+      }
+    },
+    "stop/mid": {
+      "planned": 20,
+      "executed": 20,
+      "missing": 0,
+      "invalid": 1,
+      "node_successes": 19,
+      "node_success_rate": 1.0,
+      "node_wilson95": [
+        0.8318207759473837,
+        1.0
+      ],
+      "session_successes": 38,
+      "sessions": 38,
+      "session_success_rate": 1.0,
+      "session_cluster_bootstrap95": null,
+      "window_mismatches": 1,
+      "quality_passes": 14,
+      "failure_codes": {},
+      "conditional_node_timings": {
+        "detection_seconds_interval": {
+          "count": 19,
+          "p50": [
+            3.165722083,
+            3.189762375
+          ],
+          "p95": [
+            3.375334208,
+            3.396542667
+          ],
+          "p99": [
+            3.375334208,
+            3.396542667
+          ]
+        },
+        "ready_seconds_interval": {
+          "count": 19,
+          "p50": [
+            3.375078125,
+            3.395036208
+          ],
+          "p95": [
+            3.566421375,
+            3.5871037500000003
+          ],
+          "p99": [
+            3.566421375,
+            3.5871037500000003
+          ]
+        },
+        "caught_seconds_interval": {
+          "count": 19,
+          "p50": [
+            3.842325041,
+            3.863104291
+          ],
+          "p95": [
+            4.194839542,
+            4.215592708
+          ],
+          "p99": [
+            4.194839542,
+            4.215592708
+          ]
+        }
+      },
+      "session_confidence95": [
+        0.6884301440956435,
+        1
+      ],
+      "session_ci_method": "Hoeffding bound on independent bounded node success fractions; bootstrap is descriptive and may degenerate at all-success/all-failure",
+      "paired_local_healthy": {
+        "target_existing": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 2421875,
+              "p95": 9650917,
+              "p99": 9650917,
+              "max": 9650917
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 2421875,
+              "p95": 9650917,
+              "p99": 9650917,
+              "max": 9650917
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 5404125,
+              "p95": 11519292,
+              "p99": 11519292,
+              "max": 11519292
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 5404125,
+              "p95": 11519292,
+              "p99": 11519292,
+              "max": 11519292
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": -214624,
+              "p95": 1534084,
+              "p99": 1534084,
+              "max": 1534084
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": -214624,
+              "p95": 1534084,
+              "p99": 1534084,
+              "max": 1534084
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 2457750,
+              "p95": 9650917,
+              "p99": 9650917,
+              "max": 9650917
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 2457750,
+              "p95": 9650917,
+              "p99": 9650917,
+              "max": 9650917
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 5404125,
+              "p95": 11519292,
+              "p99": 11519292,
+              "max": 11519292
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 5404125,
+              "p95": 11519292,
+              "p99": 11519292,
+              "max": 11519292
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": -102542,
+              "p95": 1534084,
+              "p99": 1534084,
+              "max": 1534084
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": -102542,
+              "p95": 1534084,
+              "p99": 1534084,
+              "max": 1534084
+            }
+          }
+        },
+        "other_workers": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 4318416,
+              "p95": 11387083,
+              "p99": 11387083,
+              "max": 11387083
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 4339500,
+              "p95": 20798083,
+              "p99": 20798083,
+              "max": 20798083
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 2148874,
+              "p95": 8458542,
+              "p99": 8458542,
+              "max": 8458542
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 2528333,
+              "p95": 5909710,
+              "p99": 5909710,
+              "max": 5909710
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 1557498,
+              "p95": 3445291,
+              "p99": 3445291,
+              "max": 3445291
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 1647167,
+              "p95": 22927917,
+              "p99": 22927917,
+              "max": 22927917
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 4644083,
+              "p95": 11387083,
+              "p99": 11387083,
+              "max": 11387083
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 4339500,
+              "p95": 17462000,
+              "p99": 17462000,
+              "max": 17462000
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 2777208,
+              "p95": 8458542,
+              "p99": 8458542,
+              "max": 8458542
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 2795834,
+              "p95": 5909710,
+              "p99": 5909710,
+              "max": 5909710
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 1617207,
+              "p95": 4107834,
+              "p99": 4107834,
+              "max": 4107834
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 1647167,
+              "p95": 8068084,
+              "p99": 8068084,
+              "max": 8068084
+            }
+          }
+        }
+      },
+      "healthy_comparison_unavailable": {
+        "healthy result denominator": 1
+      },
+      "control_update_statuses": {
+        "measured": 38
+      },
+      "natural_control_gap_seconds": {
+        "count": 38,
+        "p50": 0.998304291,
+        "p95": 1.900126708,
+        "p99": 1.990185
+      },
+      "paired_update_gap_delta_seconds": {
+        "count": 38,
+        "p50": 3.2154693749999996,
+        "p95": 3.716383875,
+        "p99": 4.389682208,
+        "max": 4.389682208
+      },
+      "user_updates": {
+        "statuses": {
+          "measured": 38
+        },
+        "gap_seconds": {
+          "count": 38,
+          "p50": 3.797822375,
+          "p95": 4.7188425,
+          "p99": 4.989120541
+        },
+        "fault_to_new_seconds": {
+          "count": 38,
+          "p50": [
+            3.647820792,
+            3.64786775
+          ],
+          "p95": [
+            4.001051,
+            4.001079041
+          ],
+          "p99": [
+            4.084865125,
+            4.084889625
+          ]
+        }
+      }
+    },
+    "stop/boundary": {
+      "planned": 20,
+      "executed": 20,
+      "missing": 0,
+      "invalid": 0,
+      "node_successes": 20,
+      "node_success_rate": 1.0,
+      "node_wilson95": [
+        0.8388748419471806,
+        1.0
+      ],
+      "session_successes": 40,
+      "sessions": 40,
+      "session_success_rate": 1.0,
+      "session_cluster_bootstrap95": null,
+      "window_mismatches": 0,
+      "quality_passes": 17,
+      "failure_codes": {},
+      "conditional_node_timings": {
+        "detection_seconds_interval": {
+          "count": 20,
+          "p50": [
+            3.089145875,
+            3.109490125
+          ],
+          "p95": [
+            3.380099166,
+            3.400444125
+          ],
+          "p99": [
+            3.381788083,
+            3.402922625
+          ]
+        },
+        "ready_seconds_interval": {
+          "count": 20,
+          "p50": [
+            3.382335083,
+            3.403469625
+          ],
+          "p95": [
+            3.5741273760000003,
+            3.5948010420000003
+          ],
+          "p99": [
+            3.576092708,
+            3.596055666
+          ]
+        },
+        "caught_seconds_interval": {
+          "count": 20,
+          "p50": [
+            4.361843584,
+            4.382040959
+          ],
+          "p95": [
+            4.526833293,
+            4.547511
+          ],
+          "p99": [
+            4.562726167,
+            4.583487625
+          ]
+        }
+      },
+      "session_confidence95": [
+        0.6963192690458474,
+        1
+      ],
+      "session_ci_method": "Hoeffding bound on independent bounded node success fractions; bootstrap is descriptive and may degenerate at all-success/all-failure",
+      "paired_local_healthy": {
+        "target_existing": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 8151041,
+              "p95": 16668750,
+              "p99": 20367709,
+              "max": 20367709
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 8151041,
+              "p95": 16668750,
+              "p99": 20367709,
+              "max": 20367709
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 7998960,
+              "p95": 18673751,
+              "p99": 20093583,
+              "max": 20093583
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 7998960,
+              "p95": 18673751,
+              "p99": 20093583,
+              "max": 20093583
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": -480376,
+              "p95": 812874,
+              "p99": 3448834,
+              "max": 3448834
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": -480376,
+              "p95": 812874,
+              "p99": 3448834,
+              "max": 3448834
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 8151041,
+              "p95": 16668750,
+              "p99": 20367709,
+              "max": 20367709
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 8151041,
+              "p95": 16668750,
+              "p99": 20367709,
+              "max": 20367709
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 7998960,
+              "p95": 18673751,
+              "p99": 20094541,
+              "max": 20094541
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 7998960,
+              "p95": 18673751,
+              "p99": 20094541,
+              "max": 20094541
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": -480376,
+              "p95": 812874,
+              "p99": 3448834,
+              "max": 3448834
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": -480376,
+              "p95": 812874,
+              "p99": 3448834,
+              "max": 3448834
+            }
+          }
+        },
+        "other_workers": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 5363042,
+              "p95": 10387542,
+              "p99": 11419792,
+              "max": 11419792
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 5292875,
+              "p95": 13311833,
+              "p99": 13483250,
+              "max": 13483250
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 2334499,
+              "p95": 3845041,
+              "p99": 6428541,
+              "max": 6428541
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 3261166,
+              "p95": 6378415,
+              "p99": 9695458,
+              "max": 9695458
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 1811375,
+              "p95": 5230832,
+              "p99": 6857293,
+              "max": 6857293
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 2778584,
+              "p95": 11118249,
+              "p99": 14715957,
+              "max": 14715957
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 5363042,
+              "p95": 10387542,
+              "p99": 11419792,
+              "max": 11419792
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 5292875,
+              "p95": 13311833,
+              "p99": 13483250,
+              "max": 13483250
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 2798126,
+              "p95": 3845041,
+              "p99": 6428541,
+              "max": 6428541
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 3261166,
+              "p95": 6378415,
+              "p99": 9695458,
+              "max": 9695458
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 20,
+              "p50": 2067749,
+              "p95": 5230832,
+              "p99": 6857293,
+              "max": 6857293
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 20,
+              "p50": 2778584,
+              "p95": 11118249,
+              "p99": 14715957,
+              "max": 14715957
+            }
+          }
+        }
+      },
+      "healthy_comparison_unavailable": {},
+      "control_update_statuses": {
+        "measured": 40
+      },
+      "natural_control_gap_seconds": {
+        "count": 40,
+        "p50": 0.325091792,
+        "p95": 1.000328792,
+        "p99": 1.00829025
+      },
+      "paired_update_gap_delta_seconds": {
+        "count": 40,
+        "p50": 3.8845485429999997,
+        "p95": 4.125962166,
+        "p99": 4.340448042,
+        "max": 4.340448042
+      },
+      "user_updates": {
+        "statuses": {
+          "measured": 40
+        },
+        "gap_seconds": {
+          "count": 40,
+          "p50": 4.434832875,
+          "p95": 5.00124325,
+          "p99": 5.055114333
+        },
+        "fault_to_new_seconds": {
+          "count": 40,
+          "p50": [
+            4.06981475,
+            4.069849292
+          ],
+          "p95": [
+            4.344011583,
+            4.344054666
+          ],
+          "p99": [
+            4.399374583,
+            4.39941
+          ]
+        }
+      }
+    },
+    "stop/end": {
+      "planned": 20,
+      "executed": 20,
+      "missing": 0,
+      "invalid": 1,
+      "node_successes": 19,
+      "node_success_rate": 1.0,
+      "node_wilson95": [
+        0.8318207759473837,
+        1.0
+      ],
+      "session_successes": 38,
+      "sessions": 38,
+      "session_success_rate": 1.0,
+      "session_cluster_bootstrap95": null,
+      "window_mismatches": 1,
+      "quality_passes": 16,
+      "failure_codes": {},
+      "conditional_node_timings": {
+        "detection_seconds_interval": {
+          "count": 19,
+          "p50": [
+            3.015493375,
+            3.035322416
+          ],
+          "p95": [
+            3.033953875,
+            3.054390333
+          ],
+          "p99": [
+            3.033953875,
+            3.054390333
+          ]
+        },
+        "ready_seconds_interval": {
+          "count": 19,
+          "p50": [
+            3.3113524169999997,
+            3.331860125
+          ],
+          "p95": [
+            3.332002751,
+            3.352879209
+          ],
+          "p99": [
+            3.332002751,
+            3.352879209
+          ]
+        },
+        "caught_seconds_interval": {
+          "count": 19,
+          "p50": [
+            3.6716995420000003,
+            3.691756583
+          ],
+          "p95": [
+            3.7150650830000003,
+            3.735910583
+          ],
+          "p99": [
+            3.7150650830000003,
+            3.735910583
+          ]
+        }
+      },
+      "session_confidence95": [
+        0.6884301440956435,
+        1
+      ],
+      "session_ci_method": "Hoeffding bound on independent bounded node success fractions; bootstrap is descriptive and may degenerate at all-success/all-failure",
+      "paired_local_healthy": {
+        "target_existing": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 8552500,
+              "p95": 45715334,
+              "p99": 45715334,
+              "max": 45715334
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 8552500,
+              "p95": 45715334,
+              "p99": 45715334,
+              "max": 45715334
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 9539209,
+              "p95": 38856582,
+              "p99": 38856582,
+              "max": 38856582
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 9539209,
+              "p95": 38856582,
+              "p99": 38856582,
+              "max": 38856582
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 10083,
+              "p95": 21977667,
+              "p99": 21977667,
+              "max": 21977667
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 10083,
+              "p95": 21977667,
+              "p99": 21977667,
+              "max": 21977667
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 7767209,
+              "p95": 45715334,
+              "p99": 45715334,
+              "max": 45715334
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 7767209,
+              "p95": 45715334,
+              "p99": 45715334,
+              "max": 45715334
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": 8971417,
+              "p95": 38856582,
+              "p99": 38856582,
+              "max": 38856582
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 8971417,
+              "p95": 38856582,
+              "p99": 38856582,
+              "max": 38856582
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": -192460,
+              "p95": 7452000,
+              "p99": 7452000,
+              "max": 7452000
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": -192460,
+              "p95": 7452000,
+              "p99": 7452000,
+              "max": 7452000
+            }
+          }
+        },
+        "other_workers": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": -565250,
+              "p95": 4244208,
+              "p99": 4244208,
+              "max": 4244208
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 434750,
+              "p95": 11146291,
+              "p99": 11146291,
+              "max": 11146291
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": -210417,
+              "p95": 1799666,
+              "p99": 1799666,
+              "max": 1799666
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": -66584,
+              "p95": 1099001,
+              "p99": 1099001,
+              "max": 1099001
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": -21501,
+              "p95": 2012918,
+              "p99": 2012918,
+              "max": 2012918
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 120959,
+              "p95": 15893332,
+              "p99": 15893332,
+              "max": 15893332
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": -509000,
+              "p95": 4244208,
+              "p99": 4244208,
+              "max": 4244208
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 249292,
+              "p95": 7257459,
+              "p99": 7257459,
+              "max": 7257459
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": -211209,
+              "p95": 2834417,
+              "p99": 2834417,
+              "max": 2834417
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": -578335,
+              "p95": 1428083,
+              "p99": 1428083,
+              "max": 1428083
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 19,
+              "p50": -29583,
+              "p95": 2248334,
+              "p99": 2248334,
+              "max": 2248334
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 19,
+              "p50": 120959,
+              "p95": 6111959,
+              "p99": 6111959,
+              "max": 6111959
+            }
+          }
+        }
+      },
+      "healthy_comparison_unavailable": {},
+      "control_update_statuses": {
+        "measured": 38
+      },
+      "natural_control_gap_seconds": {
+        "count": 38,
+        "p50": 0.337651833,
+        "p95": 0.701274958,
+        "p99": 0.701334334
+      },
+      "paired_update_gap_delta_seconds": {
+        "count": 38,
+        "p50": 3.407228793,
+        "p95": 3.451432125,
+        "p99": 3.472320251,
+        "max": 3.472320251
+      },
+      "user_updates": {
+        "statuses": {
+          "measured": 38
+        },
+        "gap_seconds": {
+          "count": 38,
+          "p50": 3.792293334,
+          "p95": 4.136002291,
+          "p99": 4.1472885
+        },
+        "fault_to_new_seconds": {
+          "count": 38,
+          "p50": [
+            3.491967834,
+            3.492013
+          ],
+          "p95": [
+            3.739179,
+            3.739228792
+          ],
+          "p99": [
+            3.739208791,
+            3.739253041
+          ]
+        }
+      }
+    },
+    "stop/resume": {
+      "planned": 20,
+      "executed": 20,
+      "missing": 0,
+      "invalid": 1,
+      "node_successes": 19,
+      "node_success_rate": 1.0,
+      "node_wilson95": [
+        0.8318207759473837,
+        1.0
+      ],
+      "session_successes": 38,
+      "sessions": 38,
+      "session_success_rate": 1.0,
+      "session_cluster_bootstrap95": null,
+      "window_mismatches": 1,
+      "quality_passes": 16,
+      "failure_codes": {},
+      "conditional_node_timings": {
+        "detection_seconds_interval": {
+          "count": 19,
+          "p50": [
+            3.085095,
+            3.105446708
+          ],
+          "p95": [
+            3.379475583,
+            3.400203459
+          ],
+          "p99": [
+            3.379475583,
+            3.400203459
+          ]
+        },
+        "ready_seconds_interval": {
+          "count": 19,
+          "p50": [
+            3.389091792,
+            3.409812624
+          ],
+          "p95": [
+            3.5191494580000002,
+            3.5405005000000003
+          ],
+          "p99": [
+            3.5191494580000002,
+            3.5405005000000003
+          ]
+        },
+        "caught_seconds_interval": {
+          "count": 19,
+          "p50": [
+            3.8544397089999998,
+            3.8753729999999997
+          ],
+          "p95": [
+            4.155386458,
+            4.1766242909999995
+          ],
+          "p99": [
+            4.155386458,
+            4.1766242909999995
+          ]
+        }
+      },
+      "session_confidence95": [
+        0.6884301440956435,
+        1
+      ],
+      "session_ci_method": "Hoeffding bound on independent bounded node success fractions; bootstrap is descriptive and may degenerate at all-success/all-failure",
+      "paired_local_healthy": {
+        "target_existing": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 4157000,
+              "p95": 9520333,
+              "p99": 9520333,
+              "max": 9520333
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 4157000,
+              "p95": 9520333,
+              "p99": 9520333,
+              "max": 9520333
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 6165417,
+              "p95": 12026251,
+              "p99": 12026251,
+              "max": 12026251
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 6165417,
+              "p95": 12026251,
+              "p99": 12026251,
+              "max": 12026251
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 54666,
+              "p95": 2319707,
+              "p99": 2319707,
+              "max": 2319707
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 54666,
+              "p95": 2319707,
+              "p99": 2319707,
+              "max": 2319707
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 4841084,
+              "p95": 9708625,
+              "p99": 9708625,
+              "max": 9708625
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 4841084,
+              "p95": 9708625,
+              "p99": 9708625,
+              "max": 9708625
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 6165417,
+              "p95": 12026251,
+              "p99": 12026251,
+              "max": 12026251
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 6165417,
+              "p95": 12026251,
+              "p99": 12026251,
+              "max": 12026251
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 166416,
+              "p95": 2319707,
+              "p99": 2319707,
+              "max": 2319707
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 166416,
+              "p95": 2319707,
+              "p99": 2319707,
+              "max": 2319707
+            }
+          }
+        },
+        "other_workers": {
+          "first_5_seconds": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 4069792,
+              "p95": 12392041,
+              "p99": 12392041,
+              "max": 12392041
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 5444417,
+              "p95": 25578416,
+              "p99": 25578416,
+              "max": 25578416
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 2583417,
+              "p95": 6217707,
+              "p99": 6217707,
+              "max": 6217707
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 3352500,
+              "p95": 6552250,
+              "p99": 6552250,
+              "max": 6552250
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 1597750,
+              "p95": 3392751,
+              "p99": 3392751,
+              "max": 3392751
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 1978667,
+              "p95": 20592166,
+              "p99": 20592166,
+              "max": 20592166
+            }
+          },
+          "recovery_upper_bound": {
+            "latency_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 3926209,
+              "p95": 12440791,
+              "p99": 12440791,
+              "max": 12440791
+            },
+            "latency_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 5444417,
+              "p95": 11488166,
+              "p99": 11488166,
+              "max": 11488166
+            },
+            "queue_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 2665375,
+              "p95": 6217707,
+              "p99": 6217707,
+              "max": 6217707
+            },
+            "queue_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 3380458,
+              "p95": 6552250,
+              "p99": 6552250,
+              "max": 6552250
+            },
+            "execution_ns_p95_paired_delta_ns": {
+              "count": 18,
+              "p50": 2202332,
+              "p95": 3460126,
+              "p99": 3460126,
+              "max": 3460126
+            },
+            "execution_ns_p99_paired_delta_ns": {
+              "count": 18,
+              "p50": 2030876,
+              "p95": 4863916,
+              "p99": 4863916,
+              "max": 4863916
+            }
+          }
+        }
+      },
+      "healthy_comparison_unavailable": {
+        "original failed control; no replacement or fabricated marker": 1
+      },
+      "control_update_statuses": {
+        "measured": 36,
+        "missing": 2
+      },
+      "natural_control_gap_seconds": {
+        "count": 36,
+        "p50": 0.999181417,
+        "p95": 2.014936583,
+        "p99": 2.016381708
+      },
+      "paired_update_gap_delta_seconds": {
+        "count": 36,
+        "p50": 3.1996336239999996,
+        "p95": 3.9359372080000004,
+        "p99": 3.9732929589999997,
+        "max": 3.9732929589999997
+      },
+      "user_updates": {
+        "statuses": {
+          "measured": 38
+        },
+        "gap_seconds": {
+          "count": 38,
+          "p50": 4.028431125,
+          "p95": 5.853996917,
+          "p99": 5.926028791
+        },
+        "fault_to_new_seconds": {
+          "count": 38,
+          "p50": [
+            3.641865667,
+            3.641901333
+          ],
+          "p95": [
+            4.021225292,
+            4.021247875
+          ],
+          "p99": [
+            4.0226665,
+            4.022690708
+          ]
+        }
+      }
+    }
+  },
+  "missing_ids": [],
+  "method": "node Wilson95; primary session CI is a bounded independent-node Hoeffding interval, bootstrap resamples whole nodes descriptively; nearest-rank observation endpoint bounds are not sampling CIs; healthy deltas are within matched pairs, not pooled percentiles",
+  "continuation_disclosure": {
+    "unavailable_controls": [
+      "kill-end-029",
+      "stop-resume-020"
+    ],
+    "uncertain_faults": [
+      "kill-end-034",
+      "stop-end-029",
+      "stop-resume-016",
+      "stop-mid-045",
+      "kill-mid-018"
+    ],
+    "measurement_version_unchanged": true
+  }
+}
