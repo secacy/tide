@@ -47,3 +47,78 @@ func gatewaySnapshotHandler(g *gateway.Gateway) http.HandlerFunc {
 		}
 	}
 }
+
+type workerSnapshotJSON struct {
+	WorkerID      string  `json:"worker_id"`
+	Health        string  `json:"health"`
+	EWMAMs        float64 `json:"ewma_ms"`
+	DecodeSamples uint64  `json:"decode_samples"`
+	Admissions    uint64  `json:"admissions"`
+	ActiveLeases  int     `json:"active_leases"`
+	Limit         int     `json:"limit"`
+	CatchingUp    int     `json:"catching_up"`
+}
+
+type healthTransitionJSON struct {
+	At       string  `json:"at"`
+	WorkerID string  `json:"worker_id"`
+	From     string  `json:"from"`
+	To       string  `json:"to"`
+	Reason   string  `json:"reason"`
+	EWMAMs   float64 `json:"ewma_ms"`
+	MedianMs float64 `json:"median_ms"`
+}
+
+type workerSnapshotsResponseJSON struct {
+	Strategy     string                 `json:"strategy"`
+	Workers      []workerSnapshotJSON   `json:"workers"`
+	HealthEvents []healthTransitionJSON `json:"health_events"`
+}
+
+// workerSnapshotsHandler 返回当前各 Worker 的延迟、名额、健康态及状态迁移历史。
+func workerSnapshotsHandler(g *gateway.Gateway) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		snaps := g.WorkerSnapshots()
+		items := make([]workerSnapshotJSON, len(snaps))
+		for i, s := range snaps {
+			items[i] = workerSnapshotJSON{
+				WorkerID:      s.WorkerID,
+				Health:        s.Health.String(),
+				EWMAMs:        s.EWMAMs,
+				DecodeSamples: s.DecodeSamples,
+				Admissions:    s.Admissions,
+				ActiveLeases:  s.ActiveLeases,
+				Limit:         s.Limit,
+				CatchingUp:    s.CatchingUp,
+			}
+		}
+		history := g.WorkerHealthHistory()
+		events := make([]healthTransitionJSON, len(history))
+		for i, tr := range history {
+			events[i] = healthTransitionJSON{
+				At:       tr.At.UTC().Format("2006-01-02T15:04:05.000000000Z"),
+				WorkerID: tr.WorkerID,
+				From:     tr.From.String(),
+				To:       tr.To.String(),
+				Reason:   tr.Reason,
+				EWMAMs:   tr.EWMAMs,
+				MedianMs: tr.MedianMs,
+			}
+		}
+		resp := workerSnapshotsResponseJSON{
+			Strategy:     string(g.WorkerStrategy()),
+			Workers:      items,
+			HealthEvents: events,
+		}
+		data, err := json.Marshal(resp)
+		if err != nil {
+			slog.Error("marshal worker snapshots", "error", err)
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(data)
+	}
+}

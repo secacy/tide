@@ -141,6 +141,7 @@ type workerMetricsCollector struct {
 	catchingUp    *prometheus.Desc
 	healthState   *prometheus.Desc
 	decodeSamples *prometheus.Desc
+	admissions    *prometheus.Desc
 }
 
 // WorkerMetricsCollector 返回 Worker 调度指标采集器。
@@ -175,6 +176,11 @@ func (g *Gateway) WorkerMetricsCollector() prometheus.Collector {
 			"Cumulative real Decode timing samples observed for this Worker.",
 			[]string{"worker"}, nil,
 		),
+		admissions: prometheus.NewDesc(
+			"tide_gateway_worker_admissions_total",
+			"Cumulative new session admissions routed to this Worker.",
+			[]string{"worker"}, nil,
+		),
 	}
 }
 
@@ -184,6 +190,7 @@ func (c *workerMetricsCollector) Describe(out chan<- *prometheus.Desc) {
 	out <- c.catchingUp
 	out <- c.healthState
 	out <- c.decodeSamples
+	out <- c.admissions
 }
 
 func (c *workerMetricsCollector) Collect(out chan<- prometheus.Metric) {
@@ -193,5 +200,6 @@ func (c *workerMetricsCollector) Collect(out chan<- prometheus.Metric) {
 		out <- prometheus.MustNewConstMetric(c.catchingUp, prometheus.GaugeValue, float64(s.CatchingUp), s.WorkerID)
 		out <- prometheus.MustNewConstMetric(c.healthState, prometheus.GaugeValue, float64(s.Health), s.WorkerID)
 		out <- prometheus.MustNewConstMetric(c.decodeSamples, prometheus.CounterValue, float64(s.DecodeSamples), s.WorkerID)
+		out <- prometheus.MustNewConstMetric(c.admissions, prometheus.CounterValue, float64(s.Admissions), s.WorkerID)
 	}
 }

@@ -1,0 +1,727 @@
+{
+  "cluster": {
+    "workers": 6,
+    "slots_per_worker": 2,
+    "replay_profile": "e42f3f6040bc245a9fbc695c83c5cec0b9e7958d7c5c7270f595de8fb5e6ef6c"
+  },
+  "e1a_rolling_1slow": {
+    "swrr": {
+      "scenario": "e1a-rolling-1slow",
+      "strategy": "swrr",
+      "slow_workers": [
+        "127.0.0.1:57865"
+      ],
+      "extra_delay_ms": 130.0,
+      "sessions_planned": 18,
+      "sessions_completed": 18,
+      "admissions_delta": {
+        "127.0.0.1:57865": 3,
+        "127.0.0.1:57867": 3,
+        "127.0.0.1:57869": 3,
+        "127.0.0.1:57871": 3,
+        "127.0.0.1:57873": 3,
+        "127.0.0.1:57875": 3
+      },
+      "slow_admissions": 3,
+      "total_admissions": 18,
+      "slow_admission_ratio": 0.1667,
+      "healthy_max_admissions": 3,
+      "healthy_min_admissions": 3,
+      "wave_distributions": [
+        {
+          "127.0.0.1:57865": 3,
+          "127.0.0.1:57867": 3,
+          "127.0.0.1:57869": 3,
+          "127.0.0.1:57871": 3,
+          "127.0.0.1:57873": 3,
+          "127.0.0.1:57875": 3
+        }
+      ],
+      "partial_latency": {
+        "count": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      },
+      "worst_session_partial_p95_ms": null,
+      "health_events": [],
+      "i2": {
+        "invariant": "I2",
+        "passed": true,
+        "probe_count": 0,
+        "errors": []
+      }
+    },
+    "p2c_ewma": {
+      "scenario": "e1a-rolling-1slow",
+      "strategy": "p2c_ewma",
+      "slow_workers": [
+        "127.0.0.1:57865"
+      ],
+      "extra_delay_ms": 130.0,
+      "sessions_planned": 18,
+      "sessions_completed": 18,
+      "admissions_delta": {
+        "127.0.0.1:57865": 1,
+        "127.0.0.1:57867": 3,
+        "127.0.0.1:57869": 4,
+        "127.0.0.1:57871": 3,
+        "127.0.0.1:57873": 4,
+        "127.0.0.1:57875": 3
+      },
+      "slow_admissions": 1,
+      "total_admissions": 18,
+      "slow_admission_ratio": 0.0556,
+      "healthy_max_admissions": 4,
+      "healthy_min_admissions": 3,
+      "wave_distributions": [
+        {
+          "127.0.0.1:57865": 1,
+          "127.0.0.1:57867": 3,
+          "127.0.0.1:57869": 4,
+          "127.0.0.1:57871": 3,
+          "127.0.0.1:57873": 4,
+          "127.0.0.1:57875": 3
+        }
+      ],
+      "partial_latency": {
+        "count": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      },
+      "worst_session_partial_p95_ms": null,
+      "health_events": [
+        {
+          "at": "2026-12-01T12:56:23.067947000Z",
+          "worker_id": "127.0.0.1:57865",
+          "from": "healthy",
+          "to": "slow_degraded",
+          "reason": "sustained_slow",
+          "ewma_ms": 155.68643143195268,
+          "median_ms": 13.587901679674598
+        }
+      ],
+      "i2": {
+        "invariant": "I2",
+        "passed": true,
+        "probe_count": 0,
+        "errors": []
+      }
+    },
+    "fullscan_ewma": {
+      "scenario": "e1a-rolling-1slow",
+      "strategy": "fullscan_ewma",
+      "slow_workers": [
+        "127.0.0.1:57865"
+      ],
+      "extra_delay_ms": 130.0,
+      "sessions_planned": 18,
+      "sessions_completed": 18,
+      "admissions_delta": {
+        "127.0.0.1:57865": 1,
+        "127.0.0.1:57867": 4,
+        "127.0.0.1:57869": 4,
+        "127.0.0.1:57871": 3,
+        "127.0.0.1:57873": 3,
+        "127.0.0.1:57875": 3
+      },
+      "slow_admissions": 1,
+      "total_admissions": 18,
+      "slow_admission_ratio": 0.0556,
+      "healthy_max_admissions": 4,
+      "healthy_min_admissions": 3,
+      "wave_distributions": [
+        {
+          "127.0.0.1:57865": 1,
+          "127.0.0.1:57867": 4,
+          "127.0.0.1:57869": 4,
+          "127.0.0.1:57871": 3,
+          "127.0.0.1:57873": 3,
+          "127.0.0.1:57875": 3
+        }
+      ],
+      "partial_latency": {
+        "count": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      },
+      "worst_session_partial_p95_ms": null,
+      "health_events": [
+        {
+          "at": "2026-12-01T12:56:54.247226000Z",
+          "worker_id": "127.0.0.1:57865",
+          "from": "healthy",
+          "to": "slow_degraded",
+          "reason": "sustained_slow",
+          "ewma_ms": 158.15675884703637,
+          "median_ms": 13.9580360658591
+        }
+      ],
+      "i2": {
+        "invariant": "I2",
+        "passed": true,
+        "probe_count": 0,
+        "errors": []
+      }
+    }
+  },
+  "e1b_burst_1slow": {
+    "swrr": {
+      "scenario": "e1b-burst-1slow",
+      "strategy": "swrr",
+      "slow_workers": [
+        "127.0.0.1:57865"
+      ],
+      "extra_delay_ms": 130.0,
+      "sessions_planned": 24,
+      "sessions_completed": 24,
+      "admissions_delta": {
+        "127.0.0.1:57865": 4,
+        "127.0.0.1:57867": 4,
+        "127.0.0.1:57869": 4,
+        "127.0.0.1:57871": 4,
+        "127.0.0.1:57873": 4,
+        "127.0.0.1:57875": 4
+      },
+      "slow_admissions": 4,
+      "total_admissions": 24,
+      "slow_admission_ratio": 0.1667,
+      "healthy_max_admissions": 4,
+      "healthy_min_admissions": 4,
+      "wave_distributions": [
+        {
+          "127.0.0.1:57865": 2,
+          "127.0.0.1:57867": 2,
+          "127.0.0.1:57869": 1,
+          "127.0.0.1:57871": 1,
+          "127.0.0.1:57873": 1,
+          "127.0.0.1:57875": 1
+        },
+        {
+          "127.0.0.1:57865": 1,
+          "127.0.0.1:57867": 1,
+          "127.0.0.1:57869": 2,
+          "127.0.0.1:57871": 2,
+          "127.0.0.1:57873": 1,
+          "127.0.0.1:57875": 1
+        },
+        {
+          "127.0.0.1:57865": 1,
+          "127.0.0.1:57867": 1,
+          "127.0.0.1:57869": 1,
+          "127.0.0.1:57871": 1,
+          "127.0.0.1:57873": 2,
+          "127.0.0.1:57875": 2
+        }
+      ],
+      "partial_latency": {
+        "count": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      },
+      "worst_session_partial_p95_ms": null,
+      "health_events": [],
+      "i2": {
+        "invariant": "I2",
+        "passed": true,
+        "probe_count": 0,
+        "errors": []
+      }
+    },
+    "p2c_ewma": {
+      "scenario": "e1b-burst-1slow",
+      "strategy": "p2c_ewma",
+      "slow_workers": [
+        "127.0.0.1:57865"
+      ],
+      "extra_delay_ms": 130.0,
+      "sessions_planned": 24,
+      "sessions_completed": 24,
+      "admissions_delta": {
+        "127.0.0.1:57865": 0,
+        "127.0.0.1:57867": 5,
+        "127.0.0.1:57869": 6,
+        "127.0.0.1:57871": 5,
+        "127.0.0.1:57873": 5,
+        "127.0.0.1:57875": 3
+      },
+      "slow_admissions": 0,
+      "total_admissions": 24,
+      "slow_admission_ratio": 0.0,
+      "healthy_max_admissions": 6,
+      "healthy_min_admissions": 3,
+      "wave_distributions": [
+        {
+          "127.0.0.1:57865": 0,
+          "127.0.0.1:57867": 2,
+          "127.0.0.1:57869": 2,
+          "127.0.0.1:57871": 1,
+          "127.0.0.1:57873": 2,
+          "127.0.0.1:57875": 1
+        },
+        {
+          "127.0.0.1:57865": 0,
+          "127.0.0.1:57867": 2,
+          "127.0.0.1:57869": 2,
+          "127.0.0.1:57871": 2,
+          "127.0.0.1:57873": 1,
+          "127.0.0.1:57875": 1
+        },
+        {
+          "127.0.0.1:57865": 0,
+          "127.0.0.1:57867": 1,
+          "127.0.0.1:57869": 2,
+          "127.0.0.1:57871": 2,
+          "127.0.0.1:57873": 2,
+          "127.0.0.1:57875": 1
+        }
+      ],
+      "partial_latency": {
+        "count": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      },
+      "worst_session_partial_p95_ms": null,
+      "health_events": [
+        {
+          "at": "2026-12-01T12:58:03.931227000Z",
+          "worker_id": "127.0.0.1:57865",
+          "from": "healthy",
+          "to": "slow_degraded",
+          "reason": "sustained_slow",
+          "ewma_ms": 155.74044918065619,
+          "median_ms": 15.01026719670762
+        }
+      ],
+      "i2": {
+        "invariant": "I2",
+        "passed": true,
+        "probe_count": 0,
+        "errors": []
+      }
+    },
+    "fullscan_ewma": {
+      "scenario": "e1b-burst-1slow",
+      "strategy": "fullscan_ewma",
+      "slow_workers": [
+        "127.0.0.1:57865"
+      ],
+      "extra_delay_ms": 130.0,
+      "sessions_planned": 24,
+      "sessions_completed": 24,
+      "admissions_delta": {
+        "127.0.0.1:57865": 0,
+        "127.0.0.1:57867": 6,
+        "127.0.0.1:57869": 3,
+        "127.0.0.1:57871": 6,
+        "127.0.0.1:57873": 6,
+        "127.0.0.1:57875": 3
+      },
+      "slow_admissions": 0,
+      "total_admissions": 24,
+      "slow_admission_ratio": 0.0,
+      "healthy_max_admissions": 6,
+      "healthy_min_admissions": 3,
+      "wave_distributions": [
+        {
+          "127.0.0.1:57865": 0,
+          "127.0.0.1:57867": 2,
+          "127.0.0.1:57869": 1,
+          "127.0.0.1:57871": 2,
+          "127.0.0.1:57873": 2,
+          "127.0.0.1:57875": 1
+        },
+        {
+          "127.0.0.1:57865": 0,
+          "127.0.0.1:57867": 2,
+          "127.0.0.1:57869": 1,
+          "127.0.0.1:57871": 2,
+          "127.0.0.1:57873": 2,
+          "127.0.0.1:57875": 1
+        },
+        {
+          "127.0.0.1:57865": 0,
+          "127.0.0.1:57867": 2,
+          "127.0.0.1:57869": 1,
+          "127.0.0.1:57871": 2,
+          "127.0.0.1:57873": 2,
+          "127.0.0.1:57875": 1
+        }
+      ],
+      "partial_latency": {
+        "count": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      },
+      "worst_session_partial_p95_ms": null,
+      "health_events": [
+        {
+          "at": "2026-12-01T12:58:39.145672000Z",
+          "worker_id": "127.0.0.1:57865",
+          "from": "healthy",
+          "to": "slow_degraded",
+          "reason": "sustained_slow",
+          "ewma_ms": 156.4576677035902,
+          "median_ms": 13.879236071498582
+        }
+      ],
+      "i2": {
+        "invariant": "I2",
+        "passed": true,
+        "probe_count": 0,
+        "errors": []
+      }
+    }
+  },
+  "e1c_rolling_2slow": {
+    "swrr": {
+      "scenario": "e1c-rolling-2slow",
+      "strategy": "swrr",
+      "slow_workers": [
+        "127.0.0.1:57865",
+        "127.0.0.1:57867"
+      ],
+      "extra_delay_ms": 130.0,
+      "sessions_planned": 16,
+      "sessions_completed": 16,
+      "admissions_delta": {
+        "127.0.0.1:57865": 2,
+        "127.0.0.1:57867": 2,
+        "127.0.0.1:57869": 3,
+        "127.0.0.1:57871": 3,
+        "127.0.0.1:57873": 3,
+        "127.0.0.1:57875": 3
+      },
+      "slow_admissions": 4,
+      "total_admissions": 16,
+      "slow_admission_ratio": 0.25,
+      "healthy_max_admissions": 3,
+      "healthy_min_admissions": 3,
+      "wave_distributions": [
+        {
+          "127.0.0.1:57865": 2,
+          "127.0.0.1:57867": 2,
+          "127.0.0.1:57869": 3,
+          "127.0.0.1:57871": 3,
+          "127.0.0.1:57873": 3,
+          "127.0.0.1:57875": 3
+        }
+      ],
+      "partial_latency": {
+        "count": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      },
+      "worst_session_partial_p95_ms": null,
+      "health_events": [],
+      "i2": {
+        "invariant": "I2",
+        "passed": true,
+        "probe_count": 0,
+        "errors": []
+      }
+    },
+    "p2c_ewma": {
+      "scenario": "e1c-rolling-2slow",
+      "strategy": "p2c_ewma",
+      "slow_workers": [
+        "127.0.0.1:57865",
+        "127.0.0.1:57867"
+      ],
+      "extra_delay_ms": 130.0,
+      "sessions_planned": 16,
+      "sessions_completed": 16,
+      "admissions_delta": {
+        "127.0.0.1:57865": 1,
+        "127.0.0.1:57867": 1,
+        "127.0.0.1:57869": 3,
+        "127.0.0.1:57871": 4,
+        "127.0.0.1:57873": 3,
+        "127.0.0.1:57875": 4
+      },
+      "slow_admissions": 2,
+      "total_admissions": 16,
+      "slow_admission_ratio": 0.125,
+      "healthy_max_admissions": 4,
+      "healthy_min_admissions": 3,
+      "wave_distributions": [
+        {
+          "127.0.0.1:57865": 1,
+          "127.0.0.1:57867": 1,
+          "127.0.0.1:57869": 3,
+          "127.0.0.1:57871": 4,
+          "127.0.0.1:57873": 3,
+          "127.0.0.1:57875": 4
+        }
+      ],
+      "partial_latency": {
+        "count": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      },
+      "worst_session_partial_p95_ms": null,
+      "health_events": [
+        {
+          "at": "2026-12-01T12:59:46.086871000Z",
+          "worker_id": "127.0.0.1:57865",
+          "from": "healthy",
+          "to": "slow_degraded",
+          "reason": "sustained_slow",
+          "ewma_ms": 169.18593413660898,
+          "median_ms": 16.971617806448975
+        },
+        {
+          "at": "2026-12-01T12:59:46.438052000Z",
+          "worker_id": "127.0.0.1:57867",
+          "from": "healthy",
+          "to": "slow_degraded",
+          "reason": "sustained_slow",
+          "ewma_ms": 193.4969404800164,
+          "median_ms": 16.643182827996174
+        }
+      ],
+      "i2": {
+        "invariant": "I2",
+        "passed": true,
+        "probe_count": 0,
+        "errors": []
+      }
+    },
+    "fullscan_ewma": {
+      "scenario": "e1c-rolling-2slow",
+      "strategy": "fullscan_ewma",
+      "slow_workers": [
+        "127.0.0.1:57865",
+        "127.0.0.1:57867"
+      ],
+      "extra_delay_ms": 130.0,
+      "sessions_planned": 16,
+      "sessions_completed": 16,
+      "admissions_delta": {
+        "127.0.0.1:57865": 1,
+        "127.0.0.1:57867": 1,
+        "127.0.0.1:57869": 3,
+        "127.0.0.1:57871": 4,
+        "127.0.0.1:57873": 4,
+        "127.0.0.1:57875": 3
+      },
+      "slow_admissions": 2,
+      "total_admissions": 16,
+      "slow_admission_ratio": 0.125,
+      "healthy_max_admissions": 4,
+      "healthy_min_admissions": 3,
+      "wave_distributions": [
+        {
+          "127.0.0.1:57865": 1,
+          "127.0.0.1:57867": 1,
+          "127.0.0.1:57869": 3,
+          "127.0.0.1:57871": 4,
+          "127.0.0.1:57873": 4,
+          "127.0.0.1:57875": 3
+        }
+      ],
+      "partial_latency": {
+        "count": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "p99_ms": null,
+        "max_ms": null
+      },
+      "worst_session_partial_p95_ms": null,
+      "health_events": [
+        {
+          "at": "2026-12-01T13:00:18.594902000Z",
+          "worker_id": "127.0.0.1:57865",
+          "from": "healthy",
+          "to": "slow_degraded",
+          "reason": "sustained_slow",
+          "ewma_ms": 158.16186421036176,
+          "median_ms": 13.755296180356536
+        },
+        {
+          "at": "2026-12-01T13:00:18.943898000Z",
+          "worker_id": "127.0.0.1:57867",
+          "from": "healthy",
+          "to": "slow_degraded",
+          "reason": "sustained_slow",
+          "ewma_ms": 157.63645486938654,
+          "median_ms": 13.595284437893215
+        }
+      ],
+      "i2": {
+        "invariant": "I2",
+        "passed": true,
+        "probe_count": 0,
+        "errors": []
+      }
+    }
+  },
+  "e5_true_recovery": {
+    "scenario": "e5-true-recovery",
+    "slow_worker": "127.0.0.1:57865",
+    "final_health": "healthy",
+    "final_ewma_ms": 23.85,
+    "probe_wave_admissions": 1,
+    "post_wave_admissions": 1,
+    "health_events": [
+      {
+        "at": "2026-12-01T13:00:50.999164000Z",
+        "worker_id": "127.0.0.1:57865",
+        "from": "healthy",
+        "to": "slow_degraded",
+        "reason": "sustained_slow",
+        "ewma_ms": 158.06532702584354,
+        "median_ms": 13.995852143175536
+      },
+      {
+        "at": "2026-12-01T13:01:01.210719000Z",
+        "worker_id": "127.0.0.1:57865",
+        "from": "slow_degraded",
+        "to": "half_open",
+        "reason": "cooldown_expired",
+        "ewma_ms": 169.9567926118356,
+        "median_ms": 13.414855531635203
+      },
+      {
+        "at": "2026-12-01T13:01:10.315266000Z",
+        "worker_id": "127.0.0.1:57865",
+        "from": "half_open",
+        "to": "healthy",
+        "reason": "probe_recovered",
+        "ewma_ms": 19.48018991683277,
+        "median_ms": 17.940112473724778
+      }
+    ],
+    "sessions_completed": 10,
+    "sessions_total": 10,
+    "i5": {
+      "invariant": "I5",
+      "passed": true,
+      "worker_id": "127.0.0.1:57865",
+      "half_open_at_s": 21.712,
+      "healthy_at_s": 31.318,
+      "recovery_seconds": 16.527790832945147,
+      "demoted_from_half_open_at_s": null,
+      "admitted_during_half_open": 1,
+      "admitted_after_healthy": 1,
+      "errors": []
+    },
+    "i2": {
+      "invariant": "I2",
+      "passed": true,
+      "probe_count": 0,
+      "errors": []
+    }
+  },
+  "e5_fake_recovery": {
+    "scenario": "e5-fake-recovery",
+    "slow_worker": "127.0.0.1:57865",
+    "final_health": "half_open",
+    "final_ewma_ms": 182.81,
+    "probe_wave_admissions": 1,
+    "post_wave_admissions": 0,
+    "health_events": [
+      {
+        "at": "2026-12-01T13:01:38.133650000Z",
+        "worker_id": "127.0.0.1:57865",
+        "from": "healthy",
+        "to": "slow_degraded",
+        "reason": "sustained_slow",
+        "ewma_ms": 153.87061034366693,
+        "median_ms": 13.95917902022703
+      },
+      {
+        "at": "2026-12-01T13:01:48.244244000Z",
+        "worker_id": "127.0.0.1:57865",
+        "from": "slow_degraded",
+        "to": "half_open",
+        "reason": "cooldown_expired",
+        "ewma_ms": 241.55352134501783,
+        "median_ms": 14.186287129595136
+      },
+      {
+        "at": "2026-12-01T13:01:52.981760000Z",
+        "worker_id": "127.0.0.1:57865",
+        "from": "half_open",
+        "to": "slow_degraded",
+        "reason": "probe_failed",
+        "ewma_ms": 199.53099983468329,
+        "median_ms": 14.186287129595136
+      },
+      {
+        "at": "2026-12-01T13:02:12.997496000Z",
+        "worker_id": "127.0.0.1:57865",
+        "from": "slow_degraded",
+        "to": "half_open",
+        "reason": "cooldown_expired",
+        "ewma_ms": 182.80926157373204,
+        "median_ms": 21.445041108733662
+      }
+    ],
+    "sessions_completed": 10,
+    "sessions_total": 10,
+    "i5": {
+      "invariant": "I5",
+      "passed": true,
+      "worker_id": "127.0.0.1:57865",
+      "half_open_at_s": 21.212,
+      "healthy_at_s": null,
+      "recovery_seconds": null,
+      "demoted_from_half_open_at_s": 26.268,
+      "admitted_during_half_open": 1,
+      "admitted_after_healthy": 0,
+      "errors": []
+    },
+    "i2": {
+      "invariant": "I2",
+      "passed": true,
+      "probe_count": 0,
+      "errors": []
+    }
+  },
+  "m1_incumbent_baseline": {
+    "scenario": "m1-incumbent-baseline",
+    "strategy": "p2c_ewma_no_slow_migration",
+    "slow_worker": "127.0.0.1:57865",
+    "sessions_total": 10,
+    "sessions_completed": 10,
+    "overall_partial": {
+      "count": 0,
+      "p50_ms": null,
+      "p95_ms": null,
+      "p99_ms": null,
+      "max_ms": null
+    },
+    "per_session_p95_sorted_ms": [],
+    "worst_session_p95_ms": null,
+    "best_session_p95_ms": null,
+    "slow_worker_end_health": "slow_degraded",
+    "slow_worker_end_ewma_ms": 204.56,
+    "health_events": [
+      {
+        "at": "2026-12-01T13:02:22.397161000Z",
+        "worker_id": "127.0.0.1:57865",
+        "from": "healthy",
+        "to": "slow_degraded",
+        "reason": "sustained_slow",
+        "ewma_ms": 159.05105820719734,
+        "median_ms": 13.08662719434747
+      }
+    ]
+  }
+}

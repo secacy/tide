@@ -7,23 +7,29 @@ import (
 	"strings"
 
 	"github.com/secacy/tide-artisan/internal/gateway"
+	"github.com/secacy/tide-artisan/internal/workerpool"
 )
 
 const (
 	workerStrategyRoundRobin         = "round_robin"
 	workerStrategyWeightedRoundRobin = "weighted_round_robin"
+	workerStrategySWRR               = "swrr"
+	workerStrategyP2CEWMA            = "p2c_ewma"
+	workerStrategyFullScanEWMA       = "fullscan_ewma"
 )
 
 // gatewayConfig 描述 Gateway 进程的启动配置。
 type gatewayConfig struct {
-	Failover       *gateway.FailoverConfig // nil keeps the old routing and RPC semantics.
-	WorkerCapacity int                     // local per-instance slots in explicit failover mode.
-	WorkerAddrs    []string                // 有序后端地址；顺序决定选择顺序，加权策略按相同位置对应权重。
+	Failover       *gateway.FailoverConfig   // nil keeps the old routing and RPC semantics.
+	Adaptive       workerpool.AdaptiveConfig // failover 模式下的统一选路与慢态恢复配置。
+	WorkerCapacity int                       // local per-instance slots in explicit failover mode.
+	WorkerAddrs    []string                  // 有序后端地址；顺序决定选择顺序，加权策略按相同位置对应权重。
 
 	WorkerStrategy string  // 已校验的选择策略，默认为普通轮询。
 	WorkerWeights  []int64 // 加权策略的正权重列表；普通轮询时为 nil。
 
 	MetricsListenAddr string         // 空字符串关闭 Prometheus 抓取入口。
+	ListenAddr        string         // HTTP/WebSocket 监听地址，默认 :8080。
 	Gateway           gateway.Config // 会话处理与保护配置。
 }
 
@@ -40,6 +46,7 @@ func parseGatewayConfig(args []string) (gatewayConfig, error) {
 	var enableV2, enableFailover bool
 	var fc gateway.FailoverConfig
 	fs := flag.NewFlagSet("gateway", flag.ContinueOnError)
+	fs.StringVar(&cfg.ListenAddr, "listen", "", "HTTP/WebSocket listen address; empty uses :8080")
 	fs.StringVar(&cfg.MetricsListenAddr, "metrics-listen", "", "Prometheus scrape address, e.g. 127.0.0.1:9091; empty disables it")
 	fs.IntVar(&cfg.Gateway.MaxSessions, "max-sessions", 0, "logical session limit including detached retention; 0 uses Gateway default")
 	fs.BoolVar(&enableFailover, "enable-worker-failover", false, "opt in to segmented Worker failover on v2")
@@ -47,6 +54,14 @@ func parseGatewayConfig(args []string) (gatewayConfig, error) {
 	fs.StringVar(&fc.Profile, "replay-profile", "", "matching Worker replay_profile SHA256")
 	fs.Uint64Var(&fc.SegmentBytes, "replay-segment-bytes", 0, "fixed PCM segment bytes; must match Workers")
 	fs.Uint64Var(&fc.MaxAudioBytes, "replay-max-audio-bytes", 0, "logical session PCM limit; must match Workers")
+	fs.DurationVar(&fc.FenceInterval, "replay-fence-interval", 0, "execution fence interval in failover mode; 0 uses default")
+	fs.Uint64Var(&cfg.Adaptive.Seed, "adaptive-seed", 0, "P2C random seed in failover mode")
+	fs.Float64Var(&cfg.Adaptive.AbsThresholdMs, "slow-abs-threshold-ms", 0, "absolute EWMA threshold (ms) to mark SlowDegraded")
+	fs.Float64Var(&cfg.Adaptive.RelativeRatio, "slow-relative-ratio", 0, "relative ratio over healthy median to mark SlowDegraded")
+	fs.DurationVar(&cfg.Adaptive.SustainedWindow, "slow-sustained-window", 0, "sustained breach duration before entering SlowDegraded")
+	fs.DurationVar(&cfg.Adaptive.InitialCooldown, "slow-cooldown", 0, "initial SlowDegraded cooldown before HalfOpen")
+	fs.DurationVar(&cfg.Adaptive.ProbeWindow, "slow-probe-window", 0, "continuous healthy duration required in HalfOpen")
+	fs.Uint64Var(&cfg.Adaptive.ProbeMinSamples, "slow-probe-min-samples", 0, "minimum real Decode samples required in HalfOpen")
 	fs.BoolVar(&enableV2, "enable-v2", false, "enable the experimental resumable /v2/asr endpoint")
 	fs.Int64Var(
 		&cfg.Gateway.MaxPendingAudioBytes,
@@ -64,7 +79,7 @@ func parseGatewayConfig(args []string) (gatewayConfig, error) {
 		&cfg.WorkerStrategy,
 		"worker-strategy",
 		workerStrategyRoundRobin,
-		"worker selection strategy: round_robin or weighted_round_robin",
+		"worker selection strategy: round_robin, weighted_round_robin, swrr, p2c_ewma, or fullscan_ewma",
 	)
 	fs.StringVar(
 		&workerWeights,
@@ -94,21 +109,29 @@ func parseGatewayConfig(args []string) (gatewayConfig, error) {
 	})
 
 	switch cfg.WorkerStrategy {
-	case workerStrategyRoundRobin:
+	case workerStrategyRoundRobin, workerStrategyP2CEWMA, workerStrategyFullScanEWMA:
 		if weightsProvided {
-			return gatewayConfig{}, fmt.Errorf("worker weights must not be provided for strategy %q", workerStrategyRoundRobin)
+			return gatewayConfig{}, fmt.Errorf("worker weights must not be provided for strategy %q", cfg.WorkerStrategy)
 		}
 
 	case workerStrategyWeightedRoundRobin:
 		if !weightsProvided || workerWeights == "" {
 			return gatewayConfig{}, fmt.Errorf("worker weights are required for strategy %q", workerStrategyWeightedRoundRobin)
 		}
-
 		weights, err := parseWorkerWeights(workerWeights, len(addrs))
 		if err != nil {
 			return gatewayConfig{}, err
 		}
 		cfg.WorkerWeights = weights
+
+	case workerStrategySWRR:
+		if weightsProvided {
+			weights, err := parseWorkerWeights(workerWeights, len(addrs))
+			if err != nil {
+				return gatewayConfig{}, err
+			}
+			cfg.WorkerWeights = weights
+		}
 
 	default:
 		return gatewayConfig{}, fmt.Errorf("unknown worker strategy %q", cfg.WorkerStrategy)
@@ -116,20 +139,34 @@ func parseGatewayConfig(args []string) (gatewayConfig, error) {
 
 	if enableFailover {
 		digest, e := hex.DecodeString(fc.Profile)
-		if !enableV2 || cfg.WorkerStrategy != workerStrategyRoundRobin || cfg.WorkerCapacity <= 0 || cfg.Gateway.MaxPendingAudioBytes != 0 || e != nil || len(digest) != 32 || fc.SegmentBytes == 0 || fc.SegmentBytes%2 != 0 || fc.MaxAudioBytes < fc.SegmentBytes || fc.MaxAudioBytes%2 != 0 {
-			return gatewayConfig{}, fmt.Errorf("failover requires v2, unweighted healthy-capacity routing, positive worker-capacity, matching SHA256 profile/even PCM bounds and disabled processed-audio budget")
+		if !enableV2 || cfg.WorkerStrategy == workerStrategyWeightedRoundRobin || cfg.WorkerCapacity <= 0 || cfg.Gateway.MaxPendingAudioBytes != 0 || e != nil || len(digest) != 32 || fc.SegmentBytes == 0 || fc.SegmentBytes%2 != 0 || fc.MaxAudioBytes < fc.SegmentBytes || fc.MaxAudioBytes%2 != 0 {
+			return gatewayConfig{}, fmt.Errorf("failover requires v2, compatible worker-strategy, positive worker-capacity, matching SHA256 profile/even PCM bounds and disabled processed-audio budget")
 		}
 		fc.Profile = hex.EncodeToString(digest)
 		cfg.Failover = &fc
+		switch cfg.WorkerStrategy {
+		case workerStrategyRoundRobin:
+			cfg.Adaptive.Strategy = workerpool.StrategyHealthyMaxFree
+		case workerStrategySWRR:
+			cfg.Adaptive.Strategy = workerpool.StrategySWRR
+			cfg.Adaptive.Weights = cfg.WorkerWeights
+		case workerStrategyP2CEWMA:
+			cfg.Adaptive.Strategy = workerpool.StrategyP2CEWMA
+		case workerStrategyFullScanEWMA:
+			cfg.Adaptive.Strategy = workerpool.StrategyFullScanEWMA
+		}
 	} else {
+		if cfg.WorkerStrategy == workerStrategySWRR || cfg.WorkerStrategy == workerStrategyP2CEWMA || cfg.WorkerStrategy == workerStrategyFullScanEWMA {
+			return gatewayConfig{}, fmt.Errorf("strategy %q requires enable-worker-failover", cfg.WorkerStrategy)
+		}
 		invalid := false
 		fs.Visit(func(f *flag.Flag) {
-			if f.Name == "worker-capacity" || strings.HasPrefix(f.Name, "replay-") {
+			if f.Name == "worker-capacity" || strings.HasPrefix(f.Name, "replay-") || strings.HasPrefix(f.Name, "adaptive-") || strings.HasPrefix(f.Name, "slow-") {
 				invalid = true
 			}
 		})
 		if invalid {
-			return gatewayConfig{}, fmt.Errorf("replay flags require enable-worker-failover")
+			return gatewayConfig{}, fmt.Errorf("replay/adaptive flags require enable-worker-failover")
 		}
 		cfg.WorkerCapacity = 0 // Preserve legacy configuration values when replay is off.
 	}
