@@ -8,6 +8,17 @@ from run import sha,save
 from failover_reliability import plan,fingerprint
 
 class FinalAssessmentSafetyTests(unittest.TestCase):
+    def test_prefix_requires_same_rows_records_and_review_code(self):
+        from reliability_finalize import checked_prefix
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d);record=dict(id='a',evidence_valid=True)
+            (p/'rows.jsonl').write_text(json.dumps(dict(id='a',record=record))+'\n')
+            save(p/'prefix.json',dict(rows_file='rows.jsonl',rows_sha256=sha(p/'rows.jsonl'),review_sha256='fixed',count=1))
+            self.assertEqual(len(checked_prefix(p/'prefix.json',[record],'fixed')),1)
+            with self.assertRaises(ValueError):checked_prefix(p/'prefix.json',[record],'changed')
+            with self.assertRaises(ValueError):checked_prefix(p/'prefix.json',[dict(id='b')],'fixed')
+            (p/'rows.jsonl').write_text('changed')
+            with self.assertRaises(ValueError):checked_prefix(p/'prefix.json',[record],'fixed')
     def test_invalid_measurements_stay_unresolved_in_observed_bounds(self):
         from reliability_finalize import outcome_coverage
         result=outcome_coverage(dict(executed=10,invalid=2,node_successes=7,session_successes=15))

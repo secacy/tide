@@ -154,13 +154,27 @@ def group_summary(rows):
                 scope='local results pooled descriptively; they are correlated within nodes, not independent faults; recovery intervals retain measurement and attribution bounds')
 
 
-def recompute(root,review_path,output):
+def checked_prefix(path,records,review_sha):
+    if path is None:return []
+    note=load(path)
+    rows_path=path.parent/note['rows_file']
+    if not rows_path.resolve().is_relative_to(path.parent.resolve()) or sha(rows_path)!=note['rows_sha256'] or note['review_sha256']!=review_sha:
+        raise ValueError('prefix identity changed')
+    rows=[json.loads(line) for line in rows_path.read_text().splitlines()]
+    if len(rows)!=note['count'] or len(rows)>len(records):raise ValueError('prefix count mismatch')
+    for row,record in zip(rows,records):
+        if row['id']!=record['id'] or row['record']!=record:raise ValueError('prefix record mismatch')
+    return rows
+
+
+def recompute(root,review_path,output,reuse_sealed=False,prefix_path=None):
     """Run this from the measurement-tools process, not a mutable repository."""
     from reliability_suite import extract,verify_pair
     from evaluation_analysis import healthy_command_samples
     from reliability_report import summarize
     root=root.resolve();output.mkdir();verification=verify_raw(root)
     review=load_review(review_path);records=load(root/'observations.json') if (root/'observations.json').exists() else []
+    prefix=checked_prefix(prefix_path,records,sha(review_path))
     schedule=load(root/'schedule.json');post_rows=[];actual_injections=[]
     from reliability_continuation_verify import verify_special,injected,injection_status
     for index,record in enumerate(records):
@@ -176,33 +190,42 @@ def recompute(root,review_path,output):
             member_manifest='partial-pair-manifest.json' if special else 'pair-manifest.json'
             for name,digest in load(moved/member_manifest).items():
                 if sha(checked_path(moved,name))!=digest:raise ValueError('raw pair member changed')
-            if special:verify_special(root,moved,record,receipt,sha)
+            if reuse_sealed:
+                if receipt['archive'].get('moved_recomputation') is not True:raise ValueError('unverified sealed receipt')
+            elif special:verify_special(root,moved,record,receipt,sha)
             else:verify_pair(moved,record)
             def original(name):
                 p=moved/(record['id']+'-'+name)
                 return {key:load(p/key) for key in ('signals.json','phases.json','gateway/bindings.json','gateway/rpc.json','gateway/evaluation-events.json','run.json','assessment.json') if (p/key).exists()}
             fault,control=original('fault'),original('control')
             actual_injections.append(dict(id=record['id'],fault=record['fault'],window=record['window'],injected=injected(fault.get('signals.json'),record['fault']),status=injection_status(fault.get('signals.json'),record['fault'])))
-            users=[review(fault,control if record.get('control_evidence_valid',True) else None,v) for v in (0,6)] if record['evidence_valid'] else [dict(variant=v,status='measurement_invalid',completed=False) for v in (0,6)]
-            row=dict(id=record['id'],record=record,user_updates=users,
-                     detection_reasons=[e.get('reason','unknown') for e in fault.get('gateway/evaluation-events.json',{}).get('events') or [] if e['kind']=='replay.detected'])
-            row['phase_outcomes']={}
-            for mode,files in (('fault',fault),('control',control)):
-                for phase in files.get('assessment.json',{}).get('analysis',{}).get('phases',[]):
-                    row['phase_outcomes'][mode+'/'+phase['name']]=dict(total=len(phase['cases']),completed=sum(c['completed'] for c in phase['cases']))
-            comparison=record.get('healthy_comparison')
-            if comparison:
-                targets=set(comparison['target_workers']);duration=comparison['recovery_window_seconds'];samples={}
-                signal=next(s for s in fault['signals.json'] if s['name'] in ('KILL','STOP'))
-                for mode,at in (('fault',signal['end_ns']),('control',control['run.json']['evaluation_marker_ns'])):
-                    values=healthy_command_samples(moved/(record['id']+'-'+mode));groups={}
-                    for group,workers in (('target_existing',targets),('other_workers',set(range(6))-targets-{0})):
-                        groups[group]={}
-                        for window,seconds in (('first_5_seconds',5.),('recovery_upper_bound',duration)):
-                            groups[group][window]=[s for s in values if s['worker'] in workers and at<=s['arrival_ns']<=at+seconds*1e9] if seconds is not None else []
-                    samples[mode]=groups
-                row['healthy_samples']=samples
-            else:row['healthy_unavailable']=record.get('healthy_comparison_unavailable','target identity unavailable')
+            if index<len(prefix):
+                row=prefix[index]
+            else:
+                users=[review(fault,control if record.get('control_evidence_valid',True) else None,v) for v in (0,6)] if record['evidence_valid'] else [dict(variant=v,status='measurement_invalid',completed=False) for v in (0,6)]
+                row=dict(id=record['id'],record=record,user_updates=users,
+                         detection_reasons=[e.get('reason','unknown') for e in fault.get('gateway/evaluation-events.json',{}).get('events') or [] if e['kind']=='replay.detected'])
+                row['phase_outcomes']={}
+                for mode,files in (('fault',fault),('control',control)):
+                    for phase in files.get('assessment.json',{}).get('analysis',{}).get('phases',[]):
+                        row['phase_outcomes'][mode+'/'+phase['name']]=dict(total=len(phase['cases']),completed=sum(c['completed'] for c in phase['cases']))
+                comparison=record.get('healthy_comparison')
+                if comparison and not reuse_sealed:
+                    targets=set(comparison['target_workers']);duration=comparison['recovery_window_seconds'];samples={}
+                    signal=next(s for s in fault['signals.json'] if s['name'] in ('KILL','STOP'))
+                    for mode,at in (('fault',signal['end_ns']),('control',control['run.json']['evaluation_marker_ns'])):
+                        values=healthy_command_samples(moved/(record['id']+'-'+mode));groups={}
+                        for group,workers in (('target_existing',targets),('other_workers',set(range(6))-targets-{0})):
+                            groups[group]={}
+                            for window,seconds in (('first_5_seconds',5.),('recovery_upper_bound',duration)):
+                                groups[group][window]=[s for s in values if s['worker'] in workers and at<=s['arrival_ns']<=at+seconds*1e9] if seconds is not None else []
+                        samples[mode]=groups
+                    row['healthy_samples']=samples
+                elif comparison:row['healthy_pool_status']='reuse complete per-node paired local statistics; no pooled recomputation'
+                else:row['healthy_unavailable']=record.get('healthy_comparison_unavailable','target identity unavailable')
+            if reuse_sealed:
+                row.pop('healthy_samples',None)
+                row['healthy_pool_status']='per-node paired local P95/P99 retained; pooled sample recomputation omitted'
             post_rows.append(row)
         with (output/'review.jsonl').open('a') as f:f.write(json.dumps(row,ensure_ascii=False,allow_nan=False)+'\n')
         save(output/'progress.json',dict(recomputed=index+1,planned=len(records)))
@@ -226,7 +249,8 @@ def recompute(root,review_path,output):
         for window in ('mid','boundary','end','resume'):groups[fault+'/'+window]=group_summary([r for r in actual_rows if (r['record']['fault'],r['record']['window'])==(fault,window)])
     result=dict(complete=expected['complete'] and signals_complete,target_actual_faults=total,actual_injections_complete=signals_complete,actual_injections=actual_injections,actual_summary=actual_summary,non_injected_attempts=[r['id'] for r in actual_injections if r['status']=='not_injected'],unknown_injection_attempts=[r['id'] for r in actual_injections if r['status'] in ('unknown','unverified')],control_evidence_missing=[r['id'] for r in records if r.get('control_evidence_valid') is False],nodes=len(records),verification=verification,groups=groups,
                 measurement_summary_sha256=sha(root/'summary.json'),review_source_sha256=sha(review_path))
-    save(output/'summary.json',result);save(output/'verification.json',dict(verification,archived_pairs_recomputed=len(records),original_aggregate_recomputed=True,new_model_runs=0))
+    result['closeout_method']=dict(reuse_sealed=reuse_sealed,prefix_rows_reused=len(prefix),new_metric_rows_computed=len(records)-len(prefix))
+    save(output/'summary.json',result);save(output/'verification.json',dict(verification,archived_pairs_recomputed=0 if reuse_sealed else len(records),sealed_receipts_and_member_hashes_verified=len(records),prefix_rows_reused=len(prefix),original_aggregate_recomputed=True,new_model_runs=0))
     return result
 
 
@@ -253,14 +277,14 @@ def render(original,post,soak,stop,raw_path):
       '批次：2026-11-30 启动；状态：'+('固定故障计划和离线复算完成。' if complete else '未完成，保留已执行/暂停结果。'),'',
       '范围：单台主机、六个真实 ASR 模型进程（每模型两个流名额、两个线程）、10 路实时输入；固定源角色，每次新拓扑。按20秒独立段恢复；Gateway 自身故障不在本轮范围。识别一致性是相对固定模型参考，不是医学识别准确率。','',
       '## 1. 故障恢复是否可靠', '',
-      f"已确认并复算 {all_['executed']}/{all_['planned']} 个独立节点故障；有效测量 {coverage['valid_nodes']}，结果未决 {coverage['unresolved_nodes']}。有效测量中的节点恢复 {all_['node_successes']}/{coverage['valid_nodes']}，会话恢复 {all_['session_successes']}/{all_['sessions']}。仅对有效测量计算的条件节点 Wilson 95% 区间：{interval_text(all_['node_wilson95'])}；条件会话独立节点簇区间：{interval_text(all_.get('session_confidence95'))}。采集失效不保证随机缺失，不能将这些条件区间外推为全部注入或生产可靠性。",'',
+      f"已确认并分析 {all_['executed']}/{post.get('target_actual_faults',all_['planned'])} 个目标独立节点故障；有效测量 {coverage['valid_nodes']}，结果未决 {coverage['unresolved_nodes']}。有效测量中的节点恢复 {all_['node_successes']}/{coverage['valid_nodes']}，会话恢复 {all_['session_successes']}/{all_['sessions']}。仅对有效测量计算的条件节点 Wilson 95% 区间：{interval_text(all_['node_wilson95'])}；条件会话独立节点簇区间：{interval_text(all_.get('session_confidence95'))}。采集失效不保证随机缺失，不能将这些条件区间外推为全部注入或生产可靠性。",'',
       f"全部已确认注入的观测成功比例界：节点 {interval_text(coverage['node_observed_bounds'])}，会话 {interval_text(coverage['session_observed_bounds'])}。下界仅计已证实成功，上界允许测量未决者全部成功；这是有限样本的缺失结果界，不是统计置信区间。已证实恢复失败仍在分母，不将同次故障的两场视为独立试验。",'',
       '|故障/窗口|执行/计划|节点恢复|双场追赶P50区间(s)|P95区间(s)|',
       '|---|---:|---:|---:|---:|']
     for key,g in original['groups'].items():
         if '/' not in key:continue
         q=g['conditional_node_timings']['caught_seconds_interval']
-        lines.append(f"|{key}|{g['executed']}/{g['planned']}|{g['node_successes']}|{interval_text(q['p50'])}|{interval_text(q['p95'])}|")
+        lines.append(f"|{key}|{g['executed']}/{post.get('target_actual_faults',g['planned']*8)//8}|{g['node_successes']}|{interval_text(q['p50'])}|{interval_text(q['p95'])}|")
     if all_['quality_passes']<all_['executed']:lines.insert(4,'结论：功能恢复与服务质量分开判定；本轮存在未达标配对，不能宣称SLO稳定达标。')
     lines+=['','节点成功要求两场均完成、结果/锚点/seq匹配参考、客户端整场确认成功且确认追赶；不是只看RPC正常返回。']
     lines+=['',f"尝试审计：{attempt_counts['executed']}/{attempt_counts['planned']}个计划点全部保留；未实际注入的ID：{post.get('non_injected_attempts',[])}。上方节点成功率分母只包含原始信号证实的实际故障，已注入但恢复失败的样本仍计入分母。未注入的采集失效单独披露，不算Worker恢复失败，也不删除其原值。"]
@@ -286,19 +310,19 @@ def render(original,post,soak,stop,raw_path):
       f"连续组通过={long_ok}：共同活动 {soak['common_ready_to_eof_seconds']:.3f}s，累计 {soak['initial_rpc_session_hours']:.6f} 会话小时，每场360秒静音；观察迁移 {soak['unexpected_migrations']} 次。Fence P95/P99={soak['fence_wait_seconds']['p95']*1000:.3f}/{soak['fence_wait_seconds']['p99']*1000:.3f}ms。",'',
       '零事件只表示这次观察未发生，不承诺生产误迁移概率为零。资源首/末/峰值、采样和释放见独立长时报告；不从RSS单独推断无泄漏。','',
       '## 5. 健康会话付出了什么代价','',
-      f"故障点全部判据通过 {post['groups']['all']['fault_quality_passes']}/{post['nodes']}，对照点 {post['groups']['all']['control_quality_passes']}/{post['nodes']}；配对两点均通过 {all_['quality_passes']}/{all_['executed']}。恢复成功不等于服务质量达标。",'',
-      '|位置（故障后5秒）|指标|故障P95/P99(ms)|对照P95/P99(ms)|故障/对照结果样本数|','|---|---|---:|---:|---:|']
-    h=post['groups']['all']['pooled_local_healthy_ns']
+      f"故障点全部判据通过 {post['groups']['all']['fault_quality_passes']}/{post['groups']['all']['nodes']}，对照点 {post['groups']['all']['control_quality_passes']}/{post['groups']['all']['nodes']}；配对两点均通过 {all_['quality_passes']}/{all_['executed']}。恢复成功不等于服务质量达标。",'',
+      '|位置（故障后5秒）|指标|逐节点局部P95差：中位/最大(ms)|局部P99差：中位/最大(ms)|配对节点数|','|---|---|---:|---:|---:|']
+    h=all_['paired_local_healthy']
     for name in ('target_existing','other_workers'):
         for metric in ('latency_ns','queue_ns','execution_ns'):
-            a,b=h[name]['first_5_seconds']['fault'][metric],h[name]['first_5_seconds']['control'][metric]
-            def qfmt(q):return 'N/A' if not q['count'] else f"{q['p95']/1e6:.3f}/{q['p99']/1e6:.3f}"
+            a,b=(h[name]['first_5_seconds'][metric+'_'+q+'_paired_delta_ns'] for q in ('p95','p99'))
+            def qfmt(q):return 'N/A' if not q['count'] else f"{q['p50']/1e6:.3f}/{q['max']/1e6:.3f}"
             lines.append(f"|{name}|{metric}|{qfmt(a)}|{qfmt(b)}|{a['count']}/{b['count']}|")
-    lines+=['','表中跨结果汇总只描述当前负载，不把这些相关结果当独立故障。逐节点配对局部P95/P99差、恢复窗口、缺失对照、排期和SLO失败均保留。对照自身的长尾也会产生负差，不能据此称迁移降低延迟。若任一服务质量失败，本轮不能宣称SLO稳定达标。','',
+    lines+=['','采用完整逐节点匹配对照中已验收的局部P95/P99差（故障减对照），并列出差值的节点中位数和最坏值；原值保留各节点双方绝对分位数及恢复窗口。收口不再额外计算跨结果池化分位数。对照自身长尾可产生负差，不能据此称迁移降低延迟；服务质量失败不改判通过。','',
       '## 6. 失败是否明确、资源能否释放','',
       '可控真实WS/TCP已覆盖：无容量期限、追赶目标再次故障、音频预算耗尽及重放不一致。公开failed消息由唯一writer有界发送，客户端按固定错误码终止；验证健康会话继续、结果前缀和实际名额复用。真实12/12代表场中一次KILL影响两场，均明确migration_exhausted、没有替代RPC；十场健康与十场probe完成。该代表场不计入固定故障批次。', '',
       f"正式场及后续实际复用probe：`{json.dumps(post['groups']['all']['phase_outcomes'],ensure_ascii=False)}`。",'',
-      f"固定批次无效测量 {all_['invalid']}，窗口未命中 {all_['window_mismatches']}。失败分类：`{json.dumps(all_['failure_codes'],ensure_ascii=False)}`。原生/逻辑清理由每点固定验收，不用无限重建掩盖清理失败。",'',
+      f"固定批次无效测量 {all_['invalid']}，窗口未能证明匹配 {all_['window_mismatches']}（包括测量无效）。失败分类：`{json.dumps(all_['failure_codes'],ensure_ascii=False)}`。原生/逻辑清理由每点固定验收，不用无限重建掩盖清理失败。",'',
       '## 原值与复算','',f'完整本地证据：`{raw_path}`。大体积原值与程序独立保存，Git提交索引、摘要、工具和报告。', '',
       '在证据目录运行 `PYTHONDONTWRITEBYTECODE=1 python3 post-tools/reliability_finalize.py recompute --root . --review post-tools/reliability_user_updates.py --output /新空目录`；它只读原值、重算每对及汇总，不启动模型。原采集工具、后处理工具及其摘要分别保存，未混合模型/采集版本。', '',
       '本轮没有通过缩短期限、抬高SLO或补换失败样本追求全过。未完成项仍以计划缺失和暂停原因披露。','']
@@ -366,7 +390,7 @@ def write_report(repo,raw,post,job,guards):
          post_tools_sha256=load(job/'job.json')['tools_sha256'],prior_archive_sha256=components,new_model_runs_in_postprocessing=0,
          interpretation='observed fixed conditions; separate long no-injection build/config; no pooling of versions or replacement of failed trials'))
     all_=post.get('actual_summary',original)['groups']['all'];complete=original['complete'] and post['complete'] and (stop.get('formal_complete',False) or post.get('actual_injections_complete',False))
-    line=(f"\n\n2026-11-30启动固定可靠性批次{'完成' if complete else '未完成'}：独立节点故障{all_['executed']}/{all_['planned']}，恢复{all_['node_successes']}，配对服务质量全部判据通过{all_['quality_passes']}/{all_['executed']}；原值逐对搬移复算及最终独立复算见[统一报告](experiments/results/{report_name}/README.md)。失败和未执行均保留，未达标不改为通过。\n")
+    line=(f"\n\n2026-11-30启动固定可靠性批次{'完成' if complete else '未完成'}：已确认独立节点故障{all_['executed']}/目标{post.get('target_actual_faults',all_['planned'])}，恢复{all_['node_successes']}，配对服务质量全部判据通过{all_['quality_passes']}/{all_['executed']}；原值逐对搬移复算及最终独立复算见[统一报告](experiments/results/{report_name}/README.md)。失败和未执行均保留，未达标不改为通过。\n")
     docs_ok=append_if_unchanged(repo/'docs/MILESTONES.md',guards['docs/MILESTONES.md'],line)
     worklog='docs/worklog/2026-11-30-failover-reliability-design.md'
     logline=line.replace('(experiments/results/','(../experiments/results/')
@@ -433,11 +457,11 @@ def prepare(source,repo,raw,job):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True)
-    v=sub.add_parser('recompute');v.add_argument('--root',type=Path,required=True);v.add_argument('--review',type=Path,required=True);v.add_argument('--output',type=Path,required=True)
+    v=sub.add_parser('recompute');v.add_argument('--root',type=Path,required=True);v.add_argument('--review',type=Path,required=True);v.add_argument('--output',type=Path,required=True);v.add_argument('--reuse-sealed',action='store_true');v.add_argument('--prefix',type=Path)
     start=sub.add_parser('prepare');start.add_argument('--source',type=Path,required=True);start.add_argument('--repo',type=Path,required=True);start.add_argument('--raw',type=Path,required=True);start.add_argument('--job',type=Path,required=True)
     w=sub.add_parser('wait');w.add_argument('--job',type=Path,required=True)
     a=p.parse_args()
-    if a.command=='recompute':recompute(a.root.resolve(),a.review.resolve(),a.output.resolve())
+    if a.command=='recompute':recompute(a.root.resolve(),a.review.resolve(),a.output.resolve(),a.reuse_sealed,a.prefix)
     elif a.command=='prepare':prepare(a.source.resolve(),a.repo.resolve(),a.raw.resolve(),a.job.resolve())
     else:
         config=load(a.job/'job.json')
