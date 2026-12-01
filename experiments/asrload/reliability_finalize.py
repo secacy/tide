@@ -162,7 +162,7 @@ def recompute(root,review_path,output):
     root=root.resolve();output.mkdir();verification=verify_raw(root)
     review=load_review(review_path);records=load(root/'observations.json') if (root/'observations.json').exists() else []
     schedule=load(root/'schedule.json');post_rows=[];actual_injections=[]
-    from reliability_continuation_verify import verify_special,injected
+    from reliability_continuation_verify import verify_special,injected,injection_status
     for index,record in enumerate(records):
         receipt=load(root/'pairs'/(record['id']+'.json'))
         if receipt['record']!=record:raise ValueError('index/observation mismatch')
@@ -182,7 +182,7 @@ def recompute(root,review_path,output):
                 p=moved/(record['id']+'-'+name)
                 return {key:load(p/key) for key in ('signals.json','phases.json','gateway/bindings.json','gateway/rpc.json','gateway/evaluation-events.json','run.json','assessment.json') if (p/key).exists()}
             fault,control=original('fault'),original('control')
-            actual_injections.append(dict(id=record['id'],fault=record['fault'],window=record['window'],injected=injected(fault.get('signals.json'),record['fault'])))
+            actual_injections.append(dict(id=record['id'],fault=record['fault'],window=record['window'],injected=injected(fault.get('signals.json'),record['fault']),status=injection_status(fault.get('signals.json'),record['fault'])))
             users=[review(fault,control if record.get('control_evidence_valid',True) else None,v) for v in (0,6)] if record['evidence_valid'] else [dict(variant=v,status='measurement_invalid',completed=False) for v in (0,6)]
             row=dict(id=record['id'],record=record,user_updates=users,
                      detection_reasons=[e.get('reason','unknown') for e in fault.get('gateway/evaluation-events.json',{}).get('events') or [] if e['kind']=='replay.detected'])
@@ -224,7 +224,7 @@ def recompute(root,review_path,output):
     for fault in ('kill','stop'):
         groups[fault]=group_summary([r for r in actual_rows if r['record']['fault']==fault])
         for window in ('mid','boundary','end','resume'):groups[fault+'/'+window]=group_summary([r for r in actual_rows if (r['record']['fault'],r['record']['window'])==(fault,window)])
-    result=dict(complete=expected['complete'] and signals_complete,actual_injections_complete=signals_complete,actual_injections=actual_injections,actual_summary=actual_summary,non_injected_attempts=[r['id'] for r in actual_injections if not r['injected']],control_evidence_missing=[r['id'] for r in records if r.get('control_evidence_valid') is False],nodes=len(records),verification=verification,groups=groups,
+    result=dict(complete=expected['complete'] and signals_complete,target_actual_faults=total,actual_injections_complete=signals_complete,actual_injections=actual_injections,actual_summary=actual_summary,non_injected_attempts=[r['id'] for r in actual_injections if r['status']=='not_injected'],unknown_injection_attempts=[r['id'] for r in actual_injections if r['status'] in ('unknown','unverified')],control_evidence_missing=[r['id'] for r in records if r.get('control_evidence_valid') is False],nodes=len(records),verification=verification,groups=groups,
                 measurement_summary_sha256=sha(root/'summary.json'),review_source_sha256=sha(review_path))
     save(output/'summary.json',result);save(output/'verification.json',dict(verification,archived_pairs_recomputed=len(records),original_aggregate_recomputed=True,new_model_runs=0))
     return result
@@ -254,6 +254,7 @@ def render(original,post,soak,stop,raw_path):
     if all_['quality_passes']<all_['executed']:lines.insert(4,'结论：功能恢复与服务质量分开判定；本轮存在未达标配对，不能宣称SLO稳定达标。')
     lines+=['','节点成功要求两场均完成、结果/锚点/seq匹配参考、客户端整场确认成功且确认追赶；不是只看RPC正常返回。']
     lines+=['',f"尝试审计：{attempt_counts['executed']}/{attempt_counts['planned']}个计划点全部保留；未实际注入的ID：{post.get('non_injected_attempts',[])}。上方节点成功率分母只包含原始信号证实的实际故障，已注入但恢复失败的样本仍计入分母。未注入的采集失效单独披露，不算Worker恢复失败，也不删除其原值。"]
+    lines+=['',f"实际注入目标：{post.get('target_actual_faults',attempt_counts['planned'])}；已证实：{all_['executed']}。注入未知/未验证ID：{post.get('unknown_injection_attempts',[])}；缺失信号文件与空信号数组分别处理，不把退出中断的未知记录当作已证明未注入。未满足目标仍标未完成，不因跑完计划点而宣告达标。"]
     lines+=['','时间为成功且命中窗口节点的条件分位数；区间反映采样边界，不是P95的统计置信区间。失败、缺失、无效与窗口未命中另列于summary，未执行不算成功。','',
       '## 2. STOP 恢复慢在哪里','',
       '|阶段|样本数|P50(s)|P95(s)|','|---|---:|---:|---:|']
@@ -343,6 +344,7 @@ def write_report(repo,raw,post,job,guards):
     if (raw/'reserve.json').exists():
         shutil.copy2(raw/'reserve.json',out/'reserve.json')
         with (out/'README.md').open('a') as file:file.write('\n用户另授权一个新ID备用试验，以补足注入前采集失效留下的缺口。原160点全部保留，加一个新点共161个计划点；备用位置独立预登记，失败旧点不重跑。实际故障必须以信号核验八组各20次，不以161个计划点冒充故障数。\n')
+    if (raw/'interruption.json').exists():shutil.copy2(raw/'interruption.json',out/'interruption.json')
     for name in ('identity.json','conditions.json','schedule.json','summary.json','stop.json'):
         shutil.copy2(raw/name,out/name)
     for name in ('summary.json','verification.json'):shutil.copy2(raw/'post-output'/name,out/('post-'+name))

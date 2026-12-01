@@ -13,6 +13,12 @@ def injected(signals,fault):
     return len(events)==1 and events[0]['name']==fault.upper() and not events[0].get('error') and not events[0].get('fallback')
 
 
+def injection_status(signals,fault):
+    if signals is None:return 'unknown'
+    if signals==[]:return 'not_injected'
+    return 'verified' if injected(signals,fault) else 'unverified'
+
+
 def verify_special(root,moved,record,receipt,sha):
     from loaded_failover import analyze_case
     from evaluation_analysis import stage_analysis
