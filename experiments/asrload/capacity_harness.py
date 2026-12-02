@@ -568,22 +568,26 @@ def run_steady_stage(
             steady_deadline = t0 + ramp_s + steady_s
             pprof_trigger = t0 + ramp_s + min(15.0, max(5.0, steady_s * 0.2))
 
+            sample_idx = 0
             while not stop_bg.is_set() and time.monotonic() < steady_deadline:
                 now_m = time.monotonic()
                 try:
                     rt = gw.runtime_snapshot()
                     g_snap = gw.gateway_snapshot()
                     ps = sample_proc_ps([gw_pid]).get(gw_pid, {})
-                    steady_series.append(
-                        {
-                            "at_s": round(now_m - t0, 1),
-                            "active_sessions": g_snap.get("active_sessions", 0),
-                            "num_goroutine": rt["num_goroutine"],
-                            "live_heap_bytes": rt["live_heap_bytes"],
-                            "rss_mib": ps.get("rss_mib", 0.0),
-                            "gw_pcpu": ps.get("pcpu", 0.0),
-                        }
-                    )
+                    row_s: dict[str, Any] = {
+                        "at_s": round(now_m - t0, 1),
+                        "active_sessions": g_snap.get("active_sessions", 0),
+                        "num_goroutine": rt["num_goroutine"],
+                        "live_heap_bytes": rt["live_heap_bytes"],
+                        "rss_mib": ps.get("rss_mib", 0.0),
+                        "gw_pcpu": ps.get("pcpu", 0.0),
+                    }
+                    # 每 3 个采样点（约 15s）采集一次 FD，避免高频 lsof 开销。
+                    if sample_idx % 3 == 0:
+                        row_s["open_fds"] = count_open_fds(gw_pid)
+                    steady_series.append(row_s)
+                    sample_idx += 1
                 except Exception:
                     pass
                 if capture_pprof and not pprof_done and now_m >= pprof_trigger:
