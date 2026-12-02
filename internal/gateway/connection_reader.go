@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"github.com/secacy/tide-artisan/internal/streamtrace"
 	"time"
 
@@ -20,6 +21,42 @@ var (
 type connectionReadConn interface {
 	Read(context.Context) (websocket.MessageType, []byte, error)
 	SetReadLimit(int64)
+}
+
+// connectionStreamReadConn 是可选的流式读取能力；*websocket.Conn 直接满足。
+// 复用单连接读缓冲区以避免 Conn.Read 内部 io.ReadAll 的逐帧翻倍扩容分配。
+type connectionStreamReadConn interface {
+	Reader(context.Context) (websocket.MessageType, io.Reader, error)
+}
+
+// readMessageInto 将一条完整 WebSocket 消息读入可复用缓冲区，避免 io.ReadAll 逐帧分配。
+// 调用方须在下一轮读取前完成只读消费或拷贝；单消息大小仍由连接 SetReadLimit 约束。
+func readMessageInto(
+	ctx context.Context,
+	conn connectionStreamReadConn,
+	buf []byte,
+) (websocket.MessageType, []byte, error) {
+	msgType, reader, err := conn.Reader(ctx)
+	if err != nil {
+		return 0, buf[:0], err
+	}
+	buf = buf[:0]
+	for {
+		if len(buf) == cap(buf) {
+			nextCap := max(4096, cap(buf)*2)
+			grown := make([]byte, len(buf), nextCap)
+			copy(grown, buf)
+			buf = grown
+		}
+		n, readErr := reader.Read(buf[len(buf):cap(buf)])
+		buf = buf[:len(buf)+n]
+		if readErr == io.EOF {
+			return msgType, buf, nil
+		}
+		if readErr != nil {
+			return msgType, buf, readErr
+		}
+	}
 }
 
 // connectionReaderConfig 构造后不可变，不转移连接关闭责任。
@@ -161,13 +198,30 @@ func (r *connectionReader) run(
 		r.config.maxMessageBytes,
 	)
 
+	// 仅对真实 *websocket.Conn 启用流式复用缓冲，避免嵌入 *websocket.Conn 覆写 Read 的测试包装被绕过。
+	streamConn, useStream := r.config.conn.(*websocket.Conn)
+	var readBuf []byte
+	if useStream {
+		readBuf = make([]byte, 0, 4096)
+	}
+
 	for {
 		// 停止以后不能开始新的 Read。
 		if cause := r.stopCause(ctx); cause != nil {
 			return r.stoppedExit(cause)
 		}
 
-		messageType, data, err := r.config.conn.Read(ctx)
+		var (
+			messageType websocket.MessageType
+			data        []byte
+			err         error
+		)
+		if useStream {
+			messageType, readBuf, err = readMessageInto(ctx, streamConn, readBuf)
+			data = readBuf
+		} else {
+			messageType, data, err = r.config.conn.Read(ctx)
+		}
 		receivedAt := streamtrace.Now(ctx)
 		var ingressAt time.Time
 		if err == nil && messageType == websocket.MessageBinary && r.config.session.latency != nil {

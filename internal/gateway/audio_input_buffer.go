@@ -58,6 +58,15 @@ func (b *audioInputBuffer) offer(offset uint64, payload []byte) (bool, error) {
 }
 
 func (b *audioInputBuffer) offerAt(offset uint64, payload []byte, receivedAt time.Time) (bool, error) {
+	return b.offerInternal(offset, payload, true, receivedAt)
+}
+
+// offerOwnedAt 接管调用方已独立拷贝且只读的音频切片，避免与 replayHistory 重复拷贝。
+func (b *audioInputBuffer) offerOwnedAt(offset uint64, owned []byte, receivedAt time.Time) (bool, error) {
+	return b.offerInternal(offset, owned, false, receivedAt)
+}
+
+func (b *audioInputBuffer) offerInternal(offset uint64, payload []byte, copyPayload bool, receivedAt time.Time) (bool, error) {
 	size := uint64(len(payload))
 
 	kind, err := b.input.classifyAudio(offset, size)
@@ -91,9 +100,12 @@ func (b *audioInputBuffer) offerAt(offset uint64, payload []byte, receivedAt tim
 		return false, errAudioBufferFull
 	}
 
-	// 到这里才复制，避免错误范围、重复块或容量不足时发生分配。
-	data := make([]byte, len(payload))
-	copy(data, payload)
+	data := payload
+	if copyPayload {
+		// 到这里才复制，避免错误范围、重复块或容量不足时发生分配。
+		data = make([]byte, len(payload))
+		copy(data, payload)
+	}
 
 	// 正式提交输入位置。
 	//

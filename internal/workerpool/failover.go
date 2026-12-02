@@ -146,14 +146,31 @@ func (p *FailoverPool) HealthyMedianEWMAMs() (float64, bool) {
 }
 
 func (p *FailoverPool) healthyMedianLocked() (float64, bool) {
-	vals := make([]float64, 0, len(p.base.entries))
+	// 小集群（<=16 Worker）在栈上原地插入排序求中位数，消除持锁期间的堆分配。
+	var stack [16]float64
+	vals := stack[:0]
+	if len(p.base.entries) > len(stack) {
+		vals = make([]float64, 0, len(p.base.entries))
+	}
 	for i, e := range p.base.entries {
 		if p.quarantined[e.worker.ID] || p.health[i].state != HealthHealthy || p.ewma[i].Samples() == 0 {
 			continue
 		}
-		vals = append(vals, p.ewma[i].ValueMs())
+		v := p.ewma[i].ValueMs()
+		vals = append(vals, v)
+		for j := len(vals) - 1; j > 0 && vals[j-1] > vals[j]; j-- {
+			vals[j-1], vals[j] = vals[j], vals[j-1]
+		}
 	}
-	return medianFloat64(vals)
+	n := len(vals)
+	if n == 0 {
+		return 0, false
+	}
+	mid := n / 2
+	if n%2 == 1 {
+		return vals[mid], true
+	}
+	return (vals[mid-1] + vals[mid]) / 2.0, true
 }
 
 // WorkerSnapshots 返回全部 Worker 的当前观测快照。

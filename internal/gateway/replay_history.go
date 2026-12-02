@@ -28,44 +28,61 @@ type replayFrame struct {
 type replayHistory struct {
 	runtime                         *failoverRuntime
 	frames                          []replayFrame
-	staged                          *replayFrame
+	staged                          replayFrame
+	hasStaged                       bool
 	end, queuedEnd, start, finalEnd uint64
 	bytes                           uint64
 	ledger                          map[replayKey]replaySignature
 }
 
 func (h *replayHistory) reserve(offset uint64, data []byte) error {
-	return h.reserveAt(offset, data, time.Time{})
+	return h.reserveInternal(offset, data, true, time.Time{})
 }
 
 func (h *replayHistory) reserveAt(offset uint64, data []byte, receivedAt time.Time) error {
+	return h.reserveInternal(offset, data, true, receivedAt)
+}
+
+// reserveOwnedAt 接管调用方已独立拷贝且只读的音频切片，避免与 audioInputBuffer 重复拷贝。
+func (h *replayHistory) reserveOwnedAt(offset uint64, owned []byte, receivedAt time.Time) error {
+	return h.reserveInternal(offset, owned, false, receivedAt)
+}
+
+func (h *replayHistory) reserveInternal(offset uint64, data []byte, copyData bool, receivedAt time.Time) error {
 	n := uint64(len(data))
 	c := h.runtime.cfg
-	if h.staged != nil || offset != h.end || n == 0 || n%2 != 0 || n > 3200 || offset > c.MaxAudioBytes || n > c.MaxAudioBytes-offset {
+	if h.hasStaged || offset != h.end || n == 0 || n%2 != 0 || n > 3200 || offset > c.MaxAudioBytes || n > c.MaxAudioBytes-offset {
 		return errReplayProtocol
 	}
 	if n > c.MaxReplayBytes-h.bytes || len(h.frames) >= c.MaxReplayChunks || !h.runtime.budget.reserve(n) {
 		return ErrReplayBudget
 	}
-	h.staged = &replayFrame{offset: offset, data: append([]byte(nil), data...), charge: n, receivedAt: receivedAt}
+	stored := data
+	if copyData {
+		stored = append([]byte(nil), data...)
+	}
+	h.staged = replayFrame{offset: offset, data: stored, charge: n, receivedAt: receivedAt}
+	h.hasStaged = true
 	h.bytes += n
 	return nil
 }
 func (h *replayHistory) admit() error {
-	if h.staged == nil {
+	if !h.hasStaged {
 		return errReplayProtocol
 	}
-	f := *h.staged
-	h.staged = nil
+	f := h.staged
+	h.staged = replayFrame{}
+	h.hasStaged = false
 	h.frames = append(h.frames, f)
 	h.end += uint64(len(f.data))
 	return nil
 }
 func (h *replayHistory) discard() {
-	if h.staged != nil {
+	if h.hasStaged {
 		h.bytes -= h.staged.charge
 		h.runtime.budget.release(h.staged.charge)
-		h.staged = nil
+		h.staged = replayFrame{}
+		h.hasStaged = false
 	}
 }
 func (h *replayHistory) frame(offset uint64) (replayFrame, bool) {
@@ -181,5 +198,5 @@ func (h *replayHistory) close() {
 // caughtUp compares against logical admission, not just frames already handed
 // to the virtual stream. A staged reservation is not yet committed admission.
 func (h *replayHistory) caughtUp(acked uint64) bool {
-	return h.staged == nil && acked <= h.end && h.end-acked <= 6400
+	return !h.hasStaged && acked <= h.end && h.end-acked <= 6400
 }

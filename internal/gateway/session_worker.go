@@ -211,10 +211,14 @@ func (w *sessionWorker) offerAudioAt(offset uint64, payload []byte, receivedAt t
 	}
 
 	if w.failover != nil {
-		if err := w.failover.reserveAt(offset, payload, receivedAt); err != nil {
+		// 仅拷贝一次不可变音频切片，由 replayHistory 与 audioInputBuffer 只读共享，
+		// 避免 failover 路径上对每帧 PCM 重复分配与拷贝。
+		owned := make([]byte, len(payload))
+		copy(owned, payload)
+		if err := w.failover.reserveOwnedAt(offset, owned, receivedAt); err != nil {
 			return false, err
 		}
-		accepted, err := w.input.offerAt(offset, payload, receivedAt)
+		accepted, err := w.input.offerOwnedAt(offset, owned, receivedAt)
 		if err != nil {
 			w.failover.discard()
 			return false, err

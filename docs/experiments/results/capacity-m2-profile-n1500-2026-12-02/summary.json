@@ -1,0 +1,74 @@
+{
+  "tag": "opt12-profile-n1500",
+  "extra_env": {},
+  "slo": {
+    "p95_ms": 5.0,
+    "p99_ms": 15.0,
+    "stw_p99_ms": 10.0
+  },
+  "runs": [],
+  "profile": {
+    "concurrency": 1500,
+    "pprof_captured": {
+      "cpu": true,
+      "allocs": true,
+      "heap": true,
+      "mutex": true,
+      "block": true,
+      "goroutine": true
+    },
+    "steady_resources": {
+      "peak_rss_mib": 1462.42,
+      "avg_live_heap_mib": 992.45,
+      "per_session_live_heap_kib": 677.5,
+      "per_session_rss_kib": 979.0,
+      "peak_goroutines": 16540,
+      "per_session_goroutines": 11.0,
+      "avg_gw_pcpu": 263.6
+    },
+    "runtime_diff": {
+      "window_seconds": 45.219,
+      "alloc_rate_mb_s": 130.733,
+      "alloc_objects_per_s": 1062558.4,
+      "gc_cycles": 10,
+      "gc_cycles_per_min": 13.27,
+      "gc_cpu_fraction": 0.00264,
+      "stw_ms": {
+        "count": 20,
+        "p50_ms": 0.2294,
+        "p95_ms": 0.4588,
+        "p99_ms": 0.6554,
+        "max_ms": 0.6554
+      },
+      "internal_uplink_ms": {
+        "count": 678157,
+        "mean_ms": 0.35,
+        "p50_ms": 0.05,
+        "p95_ms": 1.5,
+        "p99_ms": 7.5,
+        "p999_ms": 20.0,
+        "global_max_ms": 124.766
+      },
+      "internal_downlink_ms": {
+        "count": 0,
+        "mean_ms": 0.0,
+        "p50_ms": 0.0,
+        "p95_ms": 0.0,
+        "p99_ms": 0.0,
+        "p999_ms": 0.0,
+        "global_max_ms": 0.0
+      },
+      "internal_total_upper_p95_ms": 1.5,
+      "internal_total_upper_p99_ms": 7.5
+    },
+    "top_tables": {
+      "cpu": "File: gateway\nType: cpu\nTime: 2026-12-02 23:40:33 CST\nDuration: 25.12s, Total samples = 68.74s (273.59%)\nShowing nodes accounting for 61.54s, 89.53% of 68.74s total\nDropped 606 nodes (cum <= 0.34s)\nShowing top 15 nodes out of 122\n      flat  flat%   sum%        cum   cum%\n    23.65s 34.41% 34.41%     23.66s 34.42%  syscall.rawsyscalln\n    11.08s 16.12% 50.52%     11.08s 16.12%  runtime.pthread_cond_wait\n     8.61s 12.53% 63.05%      8.61s 12.53%  runtime.usleep\n     6.65s  9.67% 72.72%      6.66s  9.69%  runtime.pthread_cond_signal\n     5.71s  8.31% 81.03%      5.72s  8.32%  runtime.kevent\n     1.54s  2.24% 83.27%      1.64s  2.39%  runtime.nanotime1\n     1.18s  1.72% 84.99%     17.98s 26.16%  runtime.selectgo\n     0.76s  1.11% 86.09%      1.42s  2.07%  github.com/secacy/tide-artisan/internal/gateway.(*replayHistory).trim\n     0.53s  0.77% 86.86%      0.56s  0.81%  internal/runtime/maps.(*Iter).Next\n     0.43s  0.63% 87.49%     13.10s 19.06%  runtime.lock2\n     0.43s  0.63% 88.11%      5.88s  8.55%  runtime.unlock2\n     0.40s  0.58% 88.70%      0.40s  0.58%  runtime.walltime\n     0.31s  0.45% 89.15%      0.35s  0.51%  runtime.mutexSampleContention (inline)\n     0.17s  0.25% 89.39%     11.30s 16.44%  runtime.sellock\n     0.09s  0.13% 89.53%      3.11s  4.52%  github.com/secacy/tide-artisan/internal/gateway.(*failoverStream).run\n",
+      "alloc_space": "File: gateway\nType: alloc_space\nTime: 2026-12-02 23:40:58 CST\nShowing nodes accounting for 5758.18MB, 83.92% of 6861.70MB total\nDropped 191 nodes (cum <= 34.31MB)\nShowing top 15 nodes out of 98\n      flat  flat%   sum%        cum   cum%\n 2459.49MB 35.84% 35.84%  2642.51MB 38.51%  github.com/secacy/tide-artisan/internal/gateway.(*sessionWorker).offerAudioAt\n  918.21MB 13.38% 49.23%   918.21MB 13.38%  github.com/secacy/tide-artisan/internal/gateway.(*resumableSession).submitCommand\n  368.04MB  5.36% 54.59%   368.04MB  5.36%  time.newTimer\n  353.53MB  5.15% 59.74%   560.07MB  8.16%  context.AfterFunc\n  283.03MB  4.12% 63.87%   283.03MB  4.12%  github.com/secacy/tide-artisan/internal/gateway.(*failoverStream).submit\n  217.52MB  3.17% 67.04%   692.57MB 10.09%  github.com/secacy/tide-artisan/internal/gateway.sendWithTimeout\n  216.54MB  3.16% 70.19%   219.54MB  3.20%  context.(*cancelCtx).propagateCancel\n  157.47MB  2.29% 72.49%   157.47MB  2.29%  github.com/secacy/tide-artisan/internal/gateway.(*replayHistory).admit (inline)\n  145.01MB  2.11% 74.60%   248.52MB  3.62%  context.WithDeadlineCause\n  124.51MB  1.81% 76.41%   124.51MB  1.81%  github.com/secacy/tide-artisan/internal/gateway.(*sessionWorker).notifyOutputChange\n  109.78MB  1.60% 78.01%   109.78MB  1.60%  github.com/secacy/tide-artisan/internal/gateway.newResultBuffer\n  106.01MB  1.55% 79.56%   292.05MB  4.26%  github.com/secacy/tide-artisan/internal/gateway.(*failoverStream).run\n  102.51MB  1.49% 81.05%   102.51MB  1.49%  context.(*cancelCtx).Done\n  100.01MB  1.46% 82.51%   178.52MB  2.60%  time.NewTimer\n   96.51MB  1.41% 83.92%   205.02MB  2.99%  google.golang.org/grpc.(*clientStream).SendMsg\n",
+      "alloc_objects": "File: gateway\nType: alloc_objects\nTime: 2026-12-02 23:40:58 CST\nShowing nodes accounting for 40921088, 74.05% of 55260838 total\nDropped 178 nodes (cum <= 276304)\nShowing top 15 nodes out of 111\n      flat  flat%   sum%        cum   cum%\n   6174776 11.17% 11.17%    7795735 14.11%  context.AfterFunc\n   4825087  8.73% 19.91%    4825087  8.73%  github.com/secacy/tide-artisan/internal/gateway.(*resumableSession).submitCommand\n   4531626  8.20% 28.11%    4531626  8.20%  github.com/secacy/tide-artisan/internal/gateway.(*failoverStream).submit\n   4522032  8.18% 36.29%    8680443 15.71%  github.com/coder/websocket.(*Conn).setupReadTimeout\n   3445685  6.24% 42.52%    3445685  6.24%  time.newTimer\n   3426813  6.20% 48.73%   10352335 18.73%  github.com/secacy/tide-artisan/internal/gateway.sendWithTimeout\n   2754993  4.99% 53.71%    3725771  6.74%  context.WithDeadlineCause\n   2064406  3.74% 57.45%    5664281 10.25%  github.com/coder/websocket.(*Conn).setupWriteTimeout\n   1730193  3.13% 60.58%    1758281  3.18%  context.(*cancelCtx).propagateCancel\n   1380351  2.50% 63.08%    1521572  2.75%  github.com/secacy/tide-artisan/internal/gateway.(*failoverStream).run\n   1365430  2.47% 65.55%    2100446  3.80%  time.NewTimer\n   1278324  2.31% 67.86%   15207406 27.52%  github.com/secacy/tide-artisan/internal/gateway.(*resultWriter).runLoop\n   1201513  2.17% 70.03%    1372459  2.48%  google.golang.org/grpc/encoding/proto.(*codecV2).Marshal\n   1165726  2.11% 72.14%    1165726  2.11%  github.com/secacy/tide-artisan/internal/gateway.(*sessionWorker).notifyOutputChange\n   1054133  1.91% 74.05%    3835699  6.94%  google.golang.org/grpc.(*clientStream).SendMsg\n",
+      "inuse_space": "File: gateway\nType: inuse_space\nTime: 2026-12-02 23:40:58 CST\nShowing nodes accounting for 610.10MB, 96.90% of 629.64MB total\nDropped 88 nodes (cum <= 3.15MB)\nShowing top 15 nodes out of 31\n      flat  flat%   sum%        cum   cum%\n  498.02MB 79.09% 79.09%   498.02MB 79.09%  github.com/secacy/tide-artisan/internal/gateway.(*sessionWorker).offerAudioAt\n   37.94MB  6.03% 85.12%    37.94MB  6.03%  github.com/secacy/tide-artisan/internal/gateway.newResultBuffer (inline)\n   21.33MB  3.39% 88.51%    21.33MB  3.39%  github.com/secacy/tide-artisan/internal/gateway.newAudioInputBuffer (inline)\n   16.22MB  2.58% 91.08%    16.22MB  2.58%  github.com/secacy/tide-artisan/internal/gateway.(*replayHistory).admit (inline)\n    7.53MB  1.20% 92.28%     7.53MB  1.20%  bufio.NewReaderSize (inline)\n    7.51MB  1.19% 93.47%     7.51MB  1.19%  runtime.mallocgc\n    7.03MB  1.12% 94.59%    10.03MB  1.59%  github.com/secacy/tide-artisan/internal/gateway.(*connectionReader).run\n    6.52MB  1.04% 95.62%     6.52MB  1.04%  bufio.NewWriterSize\n    4.50MB  0.71% 96.34%   502.52MB 79.81%  github.com/secacy/tide-artisan/internal/gateway.(*resumableSession).runCoordinator\n    2.50MB   0.4% 96.74%    21.72MB  3.45%  github.com/secacy/tide-artisan/internal/gateway.(*failoverStream).run\n    0.50MB 0.079% 96.82%    60.77MB  9.65%  github.com/secacy/tide-artisan/internal/gateway.newSessionWorker\n    0.50MB 0.079% 96.90%     3.50MB  0.56%  github.com/secacy/tide-artisan/internal/gateway.(*replayAttempt).run\n         0     0% 96.90%     7.53MB  1.20%  bufio.NewReader\n         0     0% 96.90%    64.29MB 10.21%  github.com/secacy/tide-artisan/internal/gateway.(*Gateway).ServeV2HTTP\n         0     0% 96.90%    61.77MB  9.81%  github.com/secacy/tide-artisan/internal/gateway.(*Gateway).prepareFailoverWorker\n",
+      "mutex": "File: gateway\nType: delay\nTime: 2026-12-02 23:40:58 CST\nShowing nodes accounting for 992.49s, 99.55% of 996.96s total\nDropped 395 nodes (cum <= 4.98s)\nShowing top 15 nodes out of 18\n      flat  flat%   sum%        cum   cum%\n   992.49s 99.55% 99.55%    992.49s 99.55%  runtime.unlock (partial-inline)\n         0     0% 99.55%    436.81s 43.81%  github.com/secacy/tide-artisan/internal/gateway.(*Gateway).runV2Session\n         0     0% 99.55%    128.60s 12.90%  github.com/secacy/tide-artisan/internal/gateway.(*connectionAttachment).run.func2\n         0     0% 99.55%    128.60s 12.90%  github.com/secacy/tide-artisan/internal/gateway.(*resultWriter).runLoop\n         0     0% 99.55%    128.60s 12.90%  github.com/secacy/tide-artisan/internal/gateway.(*resultWriter).runWithReady\n         0     0% 99.55%     17.75s  1.78%  github.com/secacy/tide-artisan/internal/gateway.(*resumableSession).reportResultWritten\n         0     0% 99.55%    436.81s 43.81%  github.com/secacy/tide-artisan/internal/gateway.(*resumableSession).runCoordinator\n         0     0% 99.55%    436.81s 43.81%  github.com/secacy/tide-artisan/internal/gateway.(*resumableSession).runWithConnection\n         0     0% 99.55%     17.92s  1.80%  github.com/secacy/tide-artisan/internal/gateway.(*resumableSession).submitCommand\n         0     0% 99.55%    425.85s 42.71%  runtime.mcall\n         0     0% 99.55%    425.75s 42.71%  runtime.park_m\n         0     0% 99.55%     11.59s  1.16%  runtime.recv\n         0     0% 99.55%    566.20s 56.79%  runtime.selectgo\n         0     0% 99.55%     11.59s  1.16%  runtime.selectgo.func2\n         0     0% 99.55%    102.70s 10.30%  runtime.selectgo.func3\n",
+      "block": "File: gateway\nType: delay\nTime: 2026-12-02 23:40:58 CST\nShowing nodes accounting for 231.37hrs, 100% of 231.44hrs total\nDropped 217 nodes (cum <= 1.16hrs)\nShowing top 15 nodes out of 36\n      flat  flat%   sum%        cum   cum%\n 211.18hrs 91.25% 91.25%  211.18hrs 91.25%  runtime.selectgo\n  20.19hrs  8.72%   100%   20.19hrs  8.72%  sync.(*WaitGroup).Wait\n         0     0%   100%   24.41hrs 10.55%  github.com/secacy/tide-artisan/internal/gateway.(*Gateway).runV2Session\n         0     0%   100%   24.41hrs 10.55%  github.com/secacy/tide-artisan/internal/gateway.(*Gateway).startV2.gowrap1\n         0     0%   100%   20.19hrs  8.72%  github.com/secacy/tide-artisan/internal/gateway.(*connectionAttachment).run\n         0     0%   100%   24.29hrs 10.49%  github.com/secacy/tide-artisan/internal/gateway.(*connectionAttachment).run.func2\n         0     0%   100%   24.40hrs 10.54%  github.com/secacy/tide-artisan/internal/gateway.(*failoverStream).recvTimed\n         0     0%   100%   24.40hrs 10.54%  github.com/secacy/tide-artisan/internal/gateway.(*failoverStream).run\n         0     0%   100%   20.19hrs  8.72%  github.com/secacy/tide-artisan/internal/gateway.(*failoverStream).run.func6.gowrap1\n         0     0%   100%   20.19hrs  8.72%  github.com/secacy/tide-artisan/internal/gateway.(*replayAttempt).run\n         0     0%   100%   24.47hrs 10.57%  github.com/secacy/tide-artisan/internal/gateway.(*replayAttempt).run.func3\n         0     0%   100%   24.35hrs 10.52%  github.com/secacy/tide-artisan/internal/gateway.(*replayAttempt).run.func4\n         0     0%   100%   24.29hrs 10.49%  github.com/secacy/tide-artisan/internal/gateway.(*resultWriter).runLoop\n         0     0%   100%   24.29hrs 10.49%  github.com/secacy/tide-artisan/internal/gateway.(*resultWriter).runWithReady\n         0     0%   100%   24.41hrs 10.55%  github.com/secacy/tide-artisan/internal/gateway.(*resumableSession).runCoordinator\n",
+      "goroutine": "File: gateway\nType: goroutine\nTime: 2026-12-02 23:40:58 CST\nShowing nodes accounting for 16532, 99.94% of 16542 total\nDropped 66 nodes (cum <= 82)\nShowing top 15 nodes out of 52\n      flat  flat%   sum%        cum   cum%\n     16532 99.94% 99.94%      16532 99.94%  runtime.gopark\n         0     0% 99.94%       1441  8.71%  bufio.(*Reader).ReadByte\n         0     0% 99.94%       1441  8.71%  bufio.(*Reader).fill\n         0     0% 99.94%       1441  8.71%  github.com/coder/websocket.(*Conn).Reader\n         0     0% 99.94%       1441  8.71%  github.com/coder/websocket.(*Conn).readFrameHeader\n         0     0% 99.94%       1441  8.71%  github.com/coder/websocket.(*Conn).readLoop\n         0     0% 99.94%       1441  8.71%  github.com/coder/websocket.(*Conn).reader\n         0     0% 99.94%       1441  8.71%  github.com/coder/websocket.readFrameHeader\n         0     0% 99.94%       1500  9.07%  github.com/secacy/tide-artisan/internal/gateway.(*Gateway).runV2Session\n         0     0% 99.94%       1500  9.07%  github.com/secacy/tide-artisan/internal/gateway.(*connectionAttachment).run\n         0     0% 99.94%       1500  9.07%  github.com/secacy/tide-artisan/internal/gateway.(*connectionAttachment).run.func1\n         0     0% 99.94%       1500  9.07%  github.com/secacy/tide-artisan/internal/gateway.(*connectionAttachment).run.func2\n         0     0% 99.94%       1500  9.07%  github.com/secacy/tide-artisan/internal/gateway.(*connectionReader).run\n         0     0% 99.94%       1500  9.07%  github.com/secacy/tide-artisan/internal/gateway.(*failoverStream).recvTimed\n         0     0% 99.94%       1500  9.07%  github.com/secacy/tide-artisan/internal/gateway.(*failoverStream).run\n"
+    }
+  }
+}

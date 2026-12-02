@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"errors"
@@ -358,4 +359,81 @@ func TestConnectionReaderBorrowedAudioCopyAndOrderedReads(t *testing.T) {
 		}
 		closeDeliveryFixture(t, f)
 	})
+}
+
+type fakeStreamReadConn struct {
+	next func(context.Context) (websocket.MessageType, io.Reader, error)
+}
+
+func (f *fakeStreamReadConn) Reader(ctx context.Context) (websocket.MessageType, io.Reader, error) {
+	return f.next(ctx)
+}
+
+type chunkedErrReader struct {
+	chunks [][]byte
+	err    error
+}
+
+func (r *chunkedErrReader) Read(p []byte) (int, error) {
+	if len(r.chunks) == 0 {
+		if r.err != nil {
+			return 0, r.err
+		}
+		return 0, io.EOF
+	}
+	n := copy(p, r.chunks[0])
+	if n == len(r.chunks[0]) {
+		r.chunks = r.chunks[1:]
+	} else {
+		r.chunks[0] = r.chunks[0][n:]
+	}
+	return n, nil
+}
+
+func TestReadMessageIntoReusesAndGrowsBuffer(t *testing.T) {
+	ctx := context.Background()
+	step := 0
+	large := bytes.Repeat([]byte("a"), 5000)
+	conn := &fakeStreamReadConn{next: func(context.Context) (websocket.MessageType, io.Reader, error) {
+		step++
+		switch step {
+		case 1:
+			return websocket.MessageBinary, &chunkedErrReader{chunks: [][]byte{[]byte("hello"), []byte("-world")}}, nil
+		case 2:
+			return websocket.MessageText, bytes.NewReader([]byte(`{"type":"end"}`)), nil
+		case 3:
+			return websocket.MessageBinary, bytes.NewReader(large), nil
+		default:
+			return websocket.MessageBinary, &chunkedErrReader{chunks: [][]byte{[]byte("partial")}, err: websocket.ErrMessageTooBig}, nil
+		}
+	}}
+
+	buf := make([]byte, 0, 4096)
+	basePtr := &buf[:1][0]
+
+	typ, buf, err := readMessageInto(ctx, conn, buf)
+	if err != nil || typ != websocket.MessageBinary || string(buf) != "hello-world" {
+		t.Fatalf("read 1 mismatch: typ=%v len=%d err=%v", typ, len(buf), err)
+	}
+	if &buf[0] != basePtr {
+		t.Fatal("read 1 unexpectedly reallocated buffer")
+	}
+
+	typ, buf, err = readMessageInto(ctx, conn, buf)
+	if err != nil || typ != websocket.MessageText || string(buf) != `{"type":"end"}` {
+		t.Fatalf("read 2 mismatch: typ=%v data=%q err=%v", typ, buf, err)
+	}
+	if &buf[0] != basePtr {
+		t.Fatal("read 2 unexpectedly reallocated buffer")
+	}
+
+	typ, buf, err = readMessageInto(ctx, conn, buf)
+	if err != nil || typ != websocket.MessageBinary || !bytes.Equal(buf, large) || cap(buf) < len(large) {
+		t.Fatalf("read 3 growth mismatch: typ=%v len=%d cap=%d err=%v", typ, len(buf), cap(buf), err)
+	}
+
+	_, _, err = readMessageInto(ctx, conn, buf)
+	if !errors.Is(err, websocket.ErrMessageTooBig) {
+		t.Fatalf("read 4 expected ErrMessageTooBig, got %v", err)
+	}
 }
