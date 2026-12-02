@@ -28,9 +28,15 @@ type gatewayConfig struct {
 	WorkerStrategy string  // 已校验的选择策略，默认为普通轮询。
 	WorkerWeights  []int64 // 加权策略的正权重列表；普通轮询时为 nil。
 
-	MetricsListenAddr string         // 空字符串关闭 Prometheus 抓取入口。
-	ListenAddr        string         // HTTP/WebSocket 监听地址，默认 :8080。
-	Gateway           gateway.Config // 会话处理与保护配置。
+	MetricsListenAddr         string         // 空字符串关闭 Prometheus 抓取入口。
+	PprofListenAddr           string         // 空字符串关闭独立 pprof HTTP 入口。
+	MutexProfileFraction      int            // >0 时开启 runtime.SetMutexProfileFraction。
+	BlockProfileRate          int            // >0 时开启 runtime.SetBlockProfileRate。
+	GRPCInitialWindowSize     int            // gRPC 客户端单流初始窗口（字节）；0 使用默认。
+	GRPCInitialConnWindowSize int            // gRPC 客户端单连接初始窗口（字节）；0 使用默认。
+	GRPCConnsPerWorker        int            // 每个 Worker 的独立 gRPC 连接数；0 或 1 使用单连接。
+	ListenAddr                string         // HTTP/WebSocket 监听地址，默认 :8080。
+	Gateway                   gateway.Config // 会话处理与保护配置。
 }
 
 // parseGatewayConfig 解析启动参数，不创建连接或启动服务。
@@ -44,16 +50,26 @@ func parseGatewayConfig(args []string) (gatewayConfig, error) {
 	workerAddrs := strings.Join(cfg.WorkerAddrs, ",")
 	var workerWeights string
 	var enableV2, enableFailover bool
+	var v2MaxHandshakes int
 	var fc gateway.FailoverConfig
 	fs := flag.NewFlagSet("gateway", flag.ContinueOnError)
 	fs.StringVar(&cfg.ListenAddr, "listen", "", "HTTP/WebSocket listen address; empty uses :8080")
 	fs.StringVar(&cfg.MetricsListenAddr, "metrics-listen", "", "Prometheus scrape address, e.g. 127.0.0.1:9091; empty disables it")
+	fs.StringVar(&cfg.PprofListenAddr, "pprof-listen", "", "pprof HTTP listen address, e.g. 127.0.0.1:6060; empty disables it")
+	fs.IntVar(&cfg.MutexProfileFraction, "mutex-profile-fraction", 0, "runtime.SetMutexProfileFraction value; 0 disables it")
+	fs.IntVar(&cfg.BlockProfileRate, "block-profile-rate", 0, "runtime.SetBlockProfileRate nanoseconds value; 0 disables it")
+	fs.IntVar(&cfg.GRPCInitialWindowSize, "grpc-initial-window-size", 0, "gRPC client InitialWindowSize in bytes; 0 uses default")
+	fs.IntVar(&cfg.GRPCInitialConnWindowSize, "grpc-initial-conn-window-size", 0, "gRPC client InitialConnWindowSize in bytes; 0 uses default")
+	fs.IntVar(&cfg.GRPCConnsPerWorker, "grpc-conns-per-worker", 0, "number of independent gRPC connections per Worker; 0 or 1 uses single connection")
 	fs.IntVar(&cfg.Gateway.MaxSessions, "max-sessions", 0, "logical session limit including detached retention; 0 uses Gateway default")
+	fs.IntVar(&v2MaxHandshakes, "v2-max-handshakes", 0, "v2 concurrent handshake limit; 0 uses Gateway default (64)")
 	fs.BoolVar(&enableFailover, "enable-worker-failover", false, "opt in to segmented Worker failover on v2")
 	fs.IntVar(&cfg.WorkerCapacity, "worker-capacity", 2, "local slots per independent Worker in failover mode")
 	fs.StringVar(&fc.Profile, "replay-profile", "", "matching Worker replay_profile SHA256")
 	fs.Uint64Var(&fc.SegmentBytes, "replay-segment-bytes", 0, "fixed PCM segment bytes; must match Workers")
 	fs.Uint64Var(&fc.MaxAudioBytes, "replay-max-audio-bytes", 0, "logical session PCM limit; must match Workers")
+	fs.Uint64Var(&fc.MaxReplayBytes, "replay-max-bytes", 0, "per-session replay PCM retention cap in bytes; 0 uses default 2MiB")
+	fs.Uint64Var(&fc.GlobalReplayBytes, "replay-global-bytes", 0, "global replay PCM retention cap in bytes; 0 uses default 64MiB")
 	fs.DurationVar(&fc.FenceInterval, "replay-fence-interval", 0, "execution fence interval in failover mode; 0 uses default")
 	fs.Uint64Var(&cfg.Adaptive.Seed, "adaptive-seed", 0, "P2C random seed in failover mode")
 	fs.Float64Var(&cfg.Adaptive.AbsThresholdMs, "slow-abs-threshold-ms", 0, "absolute EWMA threshold (ms) to mark SlowDegraded")
@@ -180,7 +196,7 @@ func parseGatewayConfig(args []string) (gatewayConfig, error) {
 	}
 	cfg.WorkerAddrs = addrs
 	if enableV2 {
-		cfg.Gateway.V2 = &gateway.V2Config{}
+		cfg.Gateway.V2 = &gateway.V2Config{MaxHandshakes: v2MaxHandshakes}
 	}
 	return cfg, nil
 }

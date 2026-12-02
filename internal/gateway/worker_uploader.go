@@ -40,6 +40,7 @@ type workerUploadResult struct {
 // 协调者处理完前一个结果后，才可提交下一任务。
 type workerUploader struct {
 	metrics *Metrics                 // 可选；在任务启动前注入。
+	latency *internalLatencyTracker  // 非 failover 路径物理发送时记录上行内部附加延迟。
 	jobs    chan workerUploadCommand // 无缓冲，协调者发送。
 	results chan workerUploadResult  // 容量为 1，上传任务发送。
 	done    chan struct{}            // 上传任务退出时关闭，不表示 Worker 响应流完成。
@@ -133,6 +134,9 @@ func (u *workerUploader) run(
 			result.err = sendWithTimeout(rpcCtx, cancelRPC, stream, req, sendTimeout)
 			if u.metrics != nil {
 				u.metrics.sendSeconds.Observe(time.Since(started).Seconds())
+			}
+			if result.err == nil && u.latency != nil && !job.chunk.receivedAt.IsZero() {
+				u.latency.observeIngressToSend(time.Since(job.chunk.receivedAt))
 			}
 
 			if result.err != nil {

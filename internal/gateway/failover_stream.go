@@ -19,25 +19,32 @@ import (
 var replayDiagnosticSequence atomic.Uint64
 
 type replayCommand struct {
-	kind     string
-	offset   uint64
-	data     []byte
-	segment  string
-	revision uint64
-	permit   *slowMigrationPermit
-	reply    chan error
+	kind       string
+	offset     uint64
+	data       []byte
+	receivedAt time.Time
+	segment    string
+	revision   uint64
+	permit     *slowMigrationPermit
+	reply      chan error
 }
 type attemptJob struct {
-	kind    string
-	request *asrv1.StreamingRecognizeRequest
-	end     uint64
+	kind       string
+	request    *asrv1.StreamingRecognizeRequest
+	end        uint64
+	receivedAt time.Time
 }
 type attemptEvent struct {
 	id       uint64
 	kind     string
 	response *asrv1.StreamingRecognizeResponse
+	recvAt   time.Time
 	job      attemptJob
 	err      error
+}
+type timedWorkerResponse struct {
+	response *asrv1.StreamingRecognizeResponse
+	recvAt   time.Time
 }
 type replayAttempt struct {
 	base   uint64
@@ -51,7 +58,7 @@ type replayAttempt struct {
 
 // run owns one sender/receiver and joins both. Every event is immutable and
 // fenced by attempt ID. Cancel releases local I/O, not the remote native slot.
-func (a *replayAttempt) run(parent context.Context, events chan<- attemptEvent, timeout time.Duration, metrics *Metrics) {
+func (a *replayAttempt) run(parent context.Context, events chan<- attemptEvent, timeout time.Duration, metrics *Metrics, latency *internalLatencyTracker) {
 	emit := func(e attemptEvent) {
 		e.id = a.id
 		select {
@@ -87,8 +94,13 @@ func (a *replayAttempt) run(parent context.Context, events chan<- attemptEvent, 
 				} else {
 					err = sendWithTimeout(a.ctx, a.cancel, stream, job.request, timeout)
 				}
-				if metrics != nil && job.kind == "audio" {
-					metrics.sendSeconds.Observe(time.Since(started).Seconds())
+				if job.kind == "audio" {
+					if metrics != nil {
+						metrics.sendSeconds.Observe(time.Since(started).Seconds())
+					}
+					if err == nil && latency != nil && !job.receivedAt.IsZero() {
+						latency.observeIngressToSend(time.Since(job.receivedAt))
+					}
 				}
 				emit(attemptEvent{kind: "write", job: job, err: err})
 				if err != nil || job.kind == "close" {
@@ -105,7 +117,11 @@ func (a *replayAttempt) run(parent context.Context, events chan<- attemptEvent, 
 				emit(attemptEvent{kind: "terminal", err: e})
 				return
 			}
-			emit(attemptEvent{kind: "response", response: r})
+			var recvAt time.Time
+			if latency != nil {
+				recvAt = time.Now()
+			}
+			emit(attemptEvent{kind: "response", response: r, recvAt: recvAt})
 			if a.ctx.Err() != nil {
 				return
 			}
@@ -121,7 +137,7 @@ type failoverStream struct {
 	ctx         context.Context
 	runtime     *failoverRuntime
 	commands    chan replayCommand
-	output      chan *asrv1.StreamingRecognizeResponse
+	output      chan timedWorkerResponse
 	done        chan struct{}
 	terminal    error // published by done.
 	sendTimeout time.Duration
@@ -139,7 +155,7 @@ func newFailoverStream(ctx context.Context, r *failoverRuntime, timeout time.Dur
 	if streamtrace.Enabled(ctx) {
 		ctx = streamtrace.WithIdentity(ctx, replayDiagnosticSequence.Add(1), 0)
 	}
-	s := &failoverStream{ctx: ctx, runtime: r, commands: make(chan replayCommand), output: make(chan *asrv1.StreamingRecognizeResponse), done: make(chan struct{}), sendTimeout: timeout, initial: lease}
+	s := &failoverStream{ctx: ctx, runtime: r, commands: make(chan replayCommand), output: make(chan timedWorkerResponse), done: make(chan struct{}), sendTimeout: timeout, initial: lease}
 	go s.run()
 	return s, nil
 }
@@ -183,15 +199,23 @@ func (s *failoverStream) Send(r *asrv1.StreamingRecognizeRequest) error {
 }
 func (s *failoverStream) CloseSend() error { return s.submit(replayCommand{kind: "end"}) }
 func (s *failoverStream) Recv() (*asrv1.StreamingRecognizeResponse, error) {
+	r, _, err := s.recvTimed()
+	return r, err
+}
+
+func (s *failoverStream) recvTimed() (*asrv1.StreamingRecognizeResponse, time.Time, error) {
 	select {
-	case r := <-s.output:
-		return r, nil
+	case item := <-s.output:
+		return item.response, item.recvAt, nil
 	case <-s.done:
-		return nil, s.stopError()
+		return nil, time.Time{}, s.stopError()
 	}
 }
 func (s *failoverStream) reserve(offset uint64, data []byte) error {
-	return s.submit(replayCommand{kind: "reserve", offset: offset, data: data})
+	return s.reserveAt(offset, data, time.Time{})
+}
+func (s *failoverStream) reserveAt(offset uint64, data []byte, receivedAt time.Time) error {
+	return s.submit(replayCommand{kind: "reserve", offset: offset, data: data, receivedAt: receivedAt})
 }
 func (s *failoverStream) admit() error { return s.submit(replayCommand{kind: "admit"}) }
 func (s *failoverStream) discard()     { _ = s.submit(replayCommand{kind: "discard"}) }
@@ -247,6 +271,7 @@ func (s *failoverStream) run() {
 	excluded := map[string]bool{}
 	var cursor, acked, target uint64
 	var pending *asrv1.StreamingRecognizeResponse
+	var pendingRecvAt time.Time
 	offered := false
 	var deferredFailure error
 	var ready, writing, closed, closing, ended, readEOF bool
@@ -350,7 +375,7 @@ func (s *failoverStream) run() {
 		terminalDeadline = time.Time{}
 		seenFinal = false
 		current.jobs <- attemptJob{kind: "start", request: &asrv1.StreamingRecognizeRequest{Start: &asrv1.ReplayStart{Profile: s.runtime.cfg.Profile, BaseOffset: h.start, SegmentBytes: s.runtime.cfg.SegmentBytes}}}
-		go current.run(ctx, events, s.sendTimeout, s.runtime.metrics)
+		go current.run(ctx, events, s.sendTimeout, s.runtime.metrics, s.runtime.latency)
 	}
 	start(s.initial)
 	// startSlowMigration 切出当前慢节点（不 Quarantine），立即用预占好的健康目标启动新 attempt。
@@ -544,7 +569,11 @@ func (s *failoverStream) run() {
 					s.terminal = errReplayProtocol
 					return
 				}
-				send(attemptJob{kind: "audio", end: cursor + uint64(len(f.data)), request: &asrv1.StreamingRecognizeRequest{Data: f.data}})
+				var recvAt time.Time
+				if !migrating {
+					recvAt = f.receivedAt
+				}
+				send(attemptJob{kind: "audio", end: cursor + uint64(len(f.data)), receivedAt: recvAt, request: &asrv1.StreamingRecognizeRequest{Data: f.data}})
 			} else if ended && cursor == h.queuedEnd && awaiting == nil && acked == cursor {
 				closing = true
 				terminalDeadline = now.Add(s.runtime.cfg.FenceTimeout)
@@ -566,7 +595,7 @@ func (s *failoverStream) run() {
 			s.terminal = nil
 			return
 		}
-		var offer chan<- *asrv1.StreamingRecognizeResponse
+		var offer chan<- timedWorkerResponse
 		if pending != nil && !offered {
 			offer = s.output
 		}
@@ -581,13 +610,13 @@ func (s *failoverStream) run() {
 		case <-tick.C:
 		case <-poolWake:
 		case <-budgetWake:
-		case offer <- pending:
+		case offer <- timedWorkerResponse{response: pending, recvAt: pendingRecvAt}:
 			offered = true
 		case c := <-s.commands:
 			var err error
 			switch c.kind {
 			case "reserve":
-				err = h.reserve(c.offset, c.data)
+				err = h.reserveAt(c.offset, c.data, c.receivedAt)
 			case "admit":
 				err = h.admit()
 			case "discard":
@@ -787,6 +816,7 @@ func (s *failoverStream) run() {
 					return
 				}
 				pending = r
+				pendingRecvAt = event.recvAt
 				offered = false
 			}
 		}

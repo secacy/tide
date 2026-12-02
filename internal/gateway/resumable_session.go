@@ -15,6 +15,7 @@ type resumableSession struct {
 	commands    chan sessionControlCommand // 无缓冲，向唯一协调者提交命令。
 	controlDone chan struct{}              // 控制循环退出时关闭。
 	entryGate   *entryGate                 // 公开入口在发布前绑定；nil 仅用于内部部件模式。
+	latency     *internalLatencyTracker    // 可选，公开入口绑定用于记录 Gateway 内部附加延迟。
 }
 
 // newResumableSession 组合身份与恢复状态。

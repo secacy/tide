@@ -59,9 +59,28 @@ func workerSnapshotHandler(worker *mockasr.Worker) http.HandlerFunc {
 	}
 }
 
+// mockStatsHandler 返回 Mock Worker 的实时流数与处理耗时统计，供压测有效性自检（I1）。
+func mockStatsHandler(worker *mockasr.Worker) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		data, err := json.Marshal(worker.StatsSnapshot())
+		if err != nil {
+			slog.Error("marshal mock stats", "error", err)
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusOK)
+		if _, err := w.Write(data); err != nil {
+			slog.Error("write mock stats response", "error", err)
+		}
+	}
+}
+
 // routes 创建 Worker 的私有 HTTP 路由，不监听端口。
 func routes(worker *mockasr.Worker) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /debug/worker", workerSnapshotHandler(worker))
+	mux.HandleFunc("GET /debug/mock", mockStatsHandler(worker))
 	return mux
 }

@@ -2,6 +2,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -16,7 +17,6 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/secacy/tide-artisan/internal/loadgen"
 	"github.com/secacy/tide-artisan/internal/telemetry"
 	"github.com/secacy/tide-artisan/internal/wsclient"
 	"github.com/secacy/tide-artisan/internal/wsprotocol"
@@ -31,15 +31,23 @@ type config struct {
 	resultLatencies             bool
 	recordTranscripts           bool
 	timingChunks, timingResults int
+	steadyConcurrency           int
+	rampDuration                time.Duration
+	steadyDuration              time.Duration
+	audioSeconds                int
+	cancelRate                  float64
+	seed                        uint64
+	summaryOut                  string
+	quiet                       bool
 }
 
 func main() {
 	var c config
 	flag.StringVar(&c.url, "url", "ws://127.0.0.1:8080/v2/asr", "v2 WebSocket URL")
 	flag.StringVar(&c.addr, "metrics-listen", "127.0.0.1:9092", "Prometheus scrape address")
-	flag.StringVar(&c.audioPath, "pcm", "", "16 kHz mono S16LE raw PCM input; empty generates six seconds of silence")
-	flag.IntVar(&c.sessions, "sessions", 1, "number of planned session attempts")
-	flag.DurationVar(&c.interval, "interval", 0, "time between scheduled starts")
+	flag.StringVar(&c.audioPath, "pcm", "", "16 kHz mono S16LE raw PCM input; empty generates silence of -audio-seconds")
+	flag.IntVar(&c.sessions, "sessions", 1, "number of planned session attempts (batch mode)")
+	flag.DurationVar(&c.interval, "interval", 0, "time between scheduled starts (batch mode)")
 	flag.DurationVar(&c.timeout, "timeout", time.Minute, "deadline per session, including setup and completion")
 	flag.DurationVar(&c.startDelay, "start-delay", 5*time.Second, "wait for an initial scrape before starting the batch")
 	flag.DurationVar(&c.linger, "scrape-linger", 10*time.Second, "keep serving metrics after the batch finishes")
@@ -48,8 +56,16 @@ func main() {
 	flag.BoolVar(&c.recordTranscripts, "record-transcripts", false, "include ordered transcript updates in per-session JSON report for I1 verification")
 	flag.IntVar(&c.timingChunks, "max-timing-chunks", 4096, "maximum original audio write timestamps per session")
 	flag.IntVar(&c.timingResults, "max-timing-results", 4096, "maximum unique result measurements per session")
+	flag.IntVar(&c.steadyConcurrency, "steady-concurrency", 0, "if > 0, maintain N concurrent rolling sessions over ramp+steady window")
+	flag.DurationVar(&c.rampDuration, "ramp-duration", 20*time.Second, "staggered ramp duration in steady mode")
+	flag.DurationVar(&c.steadyDuration, "steady-duration", 120*time.Second, "steady-state measurement duration in steady mode")
+	flag.IntVar(&c.audioSeconds, "audio-seconds", 6, "generated silence length in seconds when -pcm is empty")
+	flag.Float64Var(&c.cancelRate, "cancel-rate", 0, "fraction [0,1] of steady-mode sessions canceled mid-stream")
+	flag.Uint64Var(&c.seed, "seed", 42, "deterministic PRNG seed for steady-mode cancel injection")
+	flag.StringVar(&c.summaryOut, "summary-out", "", "path to write steady-mode JSON summary")
+	flag.BoolVar(&c.quiet, "quiet", false, "suppress stdout JSON output in steady mode")
 	flag.Parse()
-	if flag.NArg() != 0 || c.sessions <= 0 || c.interval < 0 || c.timeout <= 0 || c.linger < 0 || c.startDelay < 0 || c.addr == "" || c.timingChunks < 0 || c.timingResults < 0 {
+	if flag.NArg() != 0 || c.sessions <= 0 || c.interval < 0 || c.timeout <= 0 || c.linger < 0 || c.startDelay < 0 || c.addr == "" || c.timingChunks < 0 || c.timingResults < 0 || c.steadyConcurrency < 0 || c.rampDuration < 0 || c.steadyDuration < 0 || c.audioSeconds <= 0 || c.cancelRate < 0 || c.cancelRate > 1 {
 		log.Fatal("invalid load configuration")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -228,15 +244,10 @@ func run(ctx context.Context, c config, output io.Writer) error {
 	if err != nil {
 		return err
 	}
-	const silenceBytes = 192000
-	expected := uint64(silenceBytes)
-	openSource := func() (io.ReadCloser, error) {
-		reader, err := loadgen.NewSilenceSource(silenceBytes)
-		if err != nil {
-			return nil, err
-		}
-		return io.NopCloser(reader), nil
+	if c.audioSeconds <= 0 {
+		c.audioSeconds = 6
 	}
+	var pcmBytes []byte
 	if c.audioPath != "" {
 		info, err := os.Stat(c.audioPath)
 		if err != nil {
@@ -245,8 +256,19 @@ func run(ctx context.Context, c config, output io.Writer) error {
 		if !info.Mode().IsRegular() || info.Size() <= 0 || info.Size()%2 != 0 {
 			return errors.New("PCM input must be a nonempty, sample-aligned regular file")
 		}
-		expected = uint64(info.Size())
-		openSource = func() (io.ReadCloser, error) { return os.Open(c.audioPath) }
+		pcmBytes, err = os.ReadFile(c.audioPath)
+		if err != nil {
+			return err
+		}
+	} else {
+		pcmBytes = make([]byte, c.audioSeconds*32000)
+	}
+	if c.steadyConcurrency > 0 {
+		return runSteady(ctx, c, pcmBytes, output)
+	}
+	expected := uint64(len(pcmBytes))
+	openSource := func() (io.ReadCloser, error) {
+		return io.NopCloser(bytes.NewReader(pcmBytes)), nil
 	}
 	registry := telemetry.NewRegistry()
 	m := newObservations(registry)

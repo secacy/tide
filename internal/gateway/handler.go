@@ -30,6 +30,7 @@ type Gateway struct {
 	ctx       context.Context
 	allocator WorkerAllocator // 新逻辑会话共享同一分配器；凭证由会话持有至清理完成。
 	cfg       Config
+	latency   *internalLatencyTracker // 实例级上下行内部附加延迟直方图（零锁零分配）。
 
 	tracker  *sessionTracker  // 跟踪本 Gateway 已接纳但尚未完成清理的会话。用于停止接入以及等待所有会话退出。
 	gate     *entryGate       // 独立握手预算及共同停服提交边界，与 v1 共用 tracker。
@@ -129,6 +130,7 @@ func newGateway(ctx context.Context, allocator WorkerAllocator, cfg Config) (*Ga
 		ctx:       ctx,
 		allocator: allocator,
 		cfg:       cfg,
+		latency:   &internalLatencyTracker{metrics: cfg.Metrics},
 		tracker:   tracker,
 		gate:      gate,
 		registry:  newSessionRegistry(),

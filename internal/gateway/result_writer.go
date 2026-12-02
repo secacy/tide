@@ -169,6 +169,9 @@ func (w *resultWriter) runLoop(ctx context.Context, lastInput *inputAcceptance) 
 			traceStart := streamtrace.Now(ctx)
 			writeErr := w.writeMessage(ctx, data)
 			streamtrace.Emit(ctx, streamtrace.Event{Kind: "gateway.result_write", StartedAt: traceStart, Seq: message.Seq, Failed: writeErr != nil})
+			if writeErr == nil && w.config.session.latency != nil && !offer.result.workerRecvAt.IsZero() {
+				w.config.session.latency.observeRecvToWSWrite(time.Since(offer.result.workerRecvAt))
+			}
 			if err := writeErr; err != nil {
 				// 生命周期取消优先于 I/O 分类。
 				if cause := w.stopCause(ctx); cause != nil {

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime"
 	"syscall"
 	"time"
 
@@ -50,6 +51,21 @@ func main() {
 // run 根据启动配置组装后端客户端、选择器和 Gateway，并协调退出。
 // 所有后端客户端由本函数创建和关闭，会话只拥有自己的 RPC stream。
 func run(ctx context.Context, cfg gatewayConfig) error {
+	if cfg.MutexProfileFraction > 0 {
+		runtime.SetMutexProfileFraction(cfg.MutexProfileFraction)
+	}
+	if cfg.BlockProfileRate > 0 {
+		runtime.SetBlockProfileRate(cfg.BlockProfileRate)
+	}
+	if cfg.PprofListenAddr != "" {
+		pprofServer, err := startPprofServer(cfg.PprofListenAddr)
+		if err != nil {
+			return fmt.Errorf("listen for gateway pprof: %w", err)
+		}
+		defer pprofServer.Close()
+		slog.Info("gateway pprof listening", "address", pprofServer.Addr)
+	}
+
 	var conns []*grpc.ClientConn
 	defer func() {
 		for _, conn := range conns {
@@ -57,20 +73,45 @@ func run(ctx context.Context, cfg gatewayConfig) error {
 		}
 	}()
 
+	dialOpts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
+	if cfg.GRPCInitialWindowSize > 0 {
+		dialOpts = append(dialOpts, grpc.WithInitialWindowSize(int32(cfg.GRPCInitialWindowSize)))
+	}
+	if cfg.GRPCInitialConnWindowSize > 0 {
+		dialOpts = append(dialOpts, grpc.WithInitialConnWindowSize(int32(cfg.GRPCInitialConnWindowSize)))
+	}
+	connsPerWorker := cfg.GRPCConnsPerWorker
+	if connsPerWorker <= 0 {
+		connsPerWorker = 1
+	}
+
 	workers := make([]workerpool.Worker, 0, len(cfg.WorkerAddrs))
 
 	for _, addr := range cfg.WorkerAddrs {
-		conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
-		if err != nil {
-			return fmt.Errorf("create worker grpc client %q: %w", addr, err)
+		var client asrv1.ASRServiceClient
+		if connsPerWorker == 1 {
+			conn, err := grpc.NewClient(addr, dialOpts...)
+			if err != nil {
+				return fmt.Errorf("create worker grpc client %q: %w", addr, err)
+			}
+			conns = append(conns, conn)
+			client = asrv1.NewASRServiceClient(conn)
+		} else {
+			subClients := make([]asrv1.ASRServiceClient, 0, connsPerWorker)
+			for range connsPerWorker {
+				conn, err := grpc.NewClient(addr, dialOpts...)
+				if err != nil {
+					return fmt.Errorf("create worker grpc client %q: %w", addr, err)
+				}
+				conns = append(conns, conn)
+				subClients = append(subClients, asrv1.NewASRServiceClient(conn))
+			}
+			client = &multiConnASRClient{clients: subClients}
 		}
-
-		// 必须在成功创建后立即登记，确保后续任一步骤失败时都能关闭。
-		conns = append(conns, conn)
 
 		workers = append(workers, workerpool.Worker{
 			ID:     addr,
-			Client: asrv1.NewASRServiceClient(conn),
+			Client: client,
 		})
 	}
 
@@ -171,9 +212,11 @@ func routes(wsGateway *gateway.Gateway) http.Handler {
 	// 显式启用实验配置后可新建/接回逻辑会话；禁用时返回 404。
 	mux.HandleFunc("/v2/asr", wsGateway.ServeV2HTTP)
 
-	// 查询 Gateway 当前会话状态与各 Worker 调度快照，不占用会话名额。
+	// 查询 Gateway 当前会话状态、Worker 调度快照与 Go 运行时指标，不占用会话名额。
 	mux.HandleFunc("GET /debug/gateway", gatewaySnapshotHandler(wsGateway))
 	mux.HandleFunc("GET /debug/workers", workerSnapshotsHandler(wsGateway))
+	mux.HandleFunc("GET /debug/runtime", runtimeSnapshotHandler(wsGateway))
+	mux.HandleFunc("POST /debug/gc", forceGCHandler(wsGateway))
 
 	// 简单的进程存活检查
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
