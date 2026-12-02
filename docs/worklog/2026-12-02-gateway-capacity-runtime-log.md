@@ -43,3 +43,66 @@
 | 日期 | 阶段/实验 | 现象（含路数、配置与 commit） | Profile 证据 | 采取动作（采纳 / 否决） | 前后对比数据 |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-02 | M0 / E0-3b | 720 路全功能路径下默认 gRPC 64KB 窗口触发流控排队，CPU 达 189.8%，`send_lag` P99 16.92ms | 上行内部 P99 `5.0ms`、对比大窗口与双连接实测 | **采纳**：HTTP/2 窗口 `1MiB/8MiB` + 单连接；**否决**：2 conns/Worker | 上行 P99 `5.0→3.0ms`(-40%)，合计 P99 `6.5→4.5ms`，CPU `189.8%→159.2%`，`send_lag` `16.92→8.11ms` |
+
+---
+
+## M1：优化前基线阶梯扫描（E1）与拐点深度 Profile 归因（E2）（2026-12-02）
+
+### 测量口径修正（Run 1 → Run 2）
+
+- **Run 1 踩坑（原始归档保留：`docs/experiments/results/capacity-m1-e1-e2-2026-12-02`）**：初版 `loadgen` 用单场 200 块音频的 `MaxAudioWriteLag` 再取 700+ 场的 P99，统计学上等同于全集群 **P99.995 极值**，导致 macOS 单次 35ms 定时器抖动就让 I1 误报失败并在 `N=500` 提前止步。
+- **修正**：在 `internal/wsclient` 与 `cmd/v2-loadgen` 新增无分配逐块直方图 `AudioWriteLagBuckets`，按 SPEC §3.1 统计真实的**逐块 `chunk_send_lag` P99**（Run 2 实测 250–1250 路均稳定在 `0.5–1.0ms << 10ms`，彻底排除压测端失真）。
+
+### E1 优化前基线容量阶梯曲线（120s 稳态，冻结 SLO：P95 < 5ms / P99 < 15ms / STW P99 < 10ms）
+
+- **实验条件**：M2 Pro（8P+4E, 32GiB），`go1.26.5`，6 台独立 Mock Worker（`1MiB/8MiB` HTTP/2 窗口，单连接），Gateway `MaxSessions=4096`、`GlobalReplayBytes=3GiB`、`FenceInterval=250ms`、`P2C/EWMA + 慢迁移`，按每 ~200 路拆分独立 `v2-loadgen` 进程，`caffeinate -i` 防休眠。
+- **归档路径**：`docs/experiments/results/capacity-m1-e1-e2-r2-2026-12-02/summary.json`（100 路基线见 Run 1 归档）。
+
+| 路径模式 | 并发路数 N | 稳态场次 / 失败 | `chunk_send_lag` P99 (ms) | Gateway 内部 P95 / P99 (ms) | 客户端 `partial` P95 / P99 (ms) | Alloc Rate (MB/s) | GC (/min) / CPU% / STW P99 | Live Heap / RSS (单路 KiB) | Goroutine (/路) | GW CPU% | 判定 (I1–I5) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **全功能 (20s)** | 100 (R1) | 700 / 0 | — (maxP99 8.8) | 0.50 / 1.75 | 1.68 / 3.06 | 20.1 | 32.4 / 0.12% / 0.52ms | 57.9M (592) / 119.7M (935) | 11.0 | 44.0% | **PASS** |
+| | 250 | 1750 / 0 | 0.50 | 0.20 / 0.70 | 0.47 / 1.39 | 50.2 | 32.0 / 0.17% / 0.20ms | 144.2M (591) / 257.1M (935) | 11.0 | 56.0% | **PASS** |
+| | 500 | 3498 / 0 | 0.50 | 0.60 / 3.75 | 1.55 / 4.15 | 100.5 | 31.5 / 0.25% / 0.26ms | 291.6M (597) / 493.1M (951) | 11.0 | 105.0% | **PASS** |
+| | **750 (最高达标)** | **5248 / 0** | **0.50** | **2.00 / 7.00** | **4.63 / 8.43** | **150.6** | **31.0 / 0.28% / 0.46ms** | **456.0M (623) / 768.3M (1010)** | **11.0** | **181.9%** | **PASS** |
+| | **1000 (首个拐点)** | 7000 / 0 | 0.50 | **8.00 / 25.00** | **18.15 / 55.59** | 200.6 | 30.9 / 0.34% / 0.39ms | 587.6M (602) / 1001.5M (996) | 11.0 | 259.5% | **FAIL (I3)** |
+| | 1250 (拐点恶化) | 8697 / **13** | 1.00 | **45.0 / 150.0** | **157.7 / 421.1** | 248.4 | 31.1 / 0.42% / 0.66ms | 756.2M (620) / 1195.7M (956) | 11.0 | 291.6% | **FAIL (I2, I3)** |
+| **全功能 (30s 跨段)** | **750 (Q2 校验)** | **3000 / 0** | **0.50** | **2.00 / 10.00** | **3.61 / 7.24** | 149.1 | 35.3 / 0.32% / 0.33ms | **391.9M (535)** / 649.4M (848) | 11.0 | 168.7% | **PASS** |
+| **精简转发 (20s)** | 250 | 1750 / 0 | 1.00 | 0.30 / 0.60 | 0.84 / 1.42 | 39.7 | 129.6 / 0.62% / 0.33ms | 25.4M (104) / 75.5M (195) | 7.0 | 83.9% | **PASS** |
+| | 500 | 3500 / 0 | 0.50 | 0.10 / 0.20 | 0.39 / 0.76 | 79.2 | 128.8 / 0.72% / 0.23ms | 50.0M (102) / 124.3M (198) | 7.0 | 82.1% | **PASS** |
+| | 750 *(单机偶发停顿)* | 5067 / 754 | 6661.6 | 325 / 7000 | 5408 / 9772 | 30.9 | 29.5 / 1.96% / 25.2ms | 91.8M / 322.2M | 7.1 | 129.5% | FAIL (I1 失真) |
+| | **1000** | **7000 / 0** | **1.00** | **0.40 / 1.00** | **0.95 / 9.74** | **158.1** | **127.8 / 1.06% / 0.66ms** | **109.1M (112) / 226.5M (204)** | **7.0** | **199.7%** | **PASS** |
+
+- **G1 / G2 核心定量结论**：
+  1. **优化前容量上限与拐点**：全功能路径最高达标 **750 路**（相对真实 ASR 12 路为 **62.5× 裕量**）；**1000 路**出现尖锐拐点（I1 `send_lag=0.5ms` 完全有效、CPU 仅用 2.6/12 核，但内部 P99 飙升至 `25.0ms`，1250 路雪崩至 `150ms` 并出现 13 场 `audio_backlog_exceeded`）。
+  2. **有状态高可用真实成本（1000 路同条件对比全功能 vs 精简）**：开启方向 4 重放保留 + `250ms Fence` + `P2C/EWMA` 每路多耗 **Live Heap `+490 KiB/路`**（`112→602 KiB`，其中 `~320 KiB` 为 20s 满段音频物理必需内存）、**RSS `+793 KiB/路`**、**Alloc Rate `+42.5 MB/s`（`+42.5 KiB/s/路`）**、**Goroutine `+4.0 个/路`（`7→11`）**；而精简路径在 1000 路内部 P99 仅 `1.00ms`（全功能 `25.0ms`），说明拐点根因100% 落在全功能路径内部！
+  3. **Q2 跨段反直觉发现**：750 路下 `30s` 跨段活堆（`535 KiB/路`）反而低于 `20s` 满段（`623 KiB/路`），因为 `20s` 边界触发 `checkpoint` 裁剪第 1 段，生命周期平均保留时长由 `10s` 降至 `8.33s`。
+
+### E2 拐点档（N=1000）深度 Profile 归因报告
+
+归档目录：`docs/experiments/results/capacity-m1-e1-e2-r2-2026-12-02/e2-profile-first_inflection-n1000/pprof/`
+
+1. **第一瓶颈（核心罪魁，绝非 GC！）：全局共享 Channel `selectgo` 锁风暴 + `FailoverPool` 全局大锁**
+   - **反直觉证据**：1000 路拐点时 STW P99 仅 **`0.39ms`**、GC CPU 仅 **`0.34%`**、总 CPU 才用 `2.6 / 12` 核——瓶颈既非算力也非 GC！
+   - **`mutex.pb.gz`（累计 `1,922.23s` 互斥锁等待）行号级归因**：
+     - `failover_stream.go:606` (`select` 监听全局 `poolWake` / `budgetWake`)：**`806.22s` (41.9%)**；
+     - `failover_stream.go:531` (`s.runtime.pool.Changed()`)：**`203.37s` (10.6%)**；
+     - `failover_stream.go:721-723` (`ObserveDecodeTiming` + `ObserveFenceWait` 抢 `FailoverPool.base.mu`)：**`117.73s` (6.1%)**；
+     - `failover_stream.go:458` (`releaseRetired` → `lease.Release()`)：**`15.22s` (0.8%)**；
+   - **`cpu.pb.gz`（`74.13s` 样本）相互印证**：`runtime.selectgo` cum **`44.56%`**、`runtime.lock2` **`36.09%`**、`runtime.sellock` **`34.52%`**、`(*failoverStream).run` **`38.51%`**，`usleep`/`pthread_cond_wait`/`pthread_cond_signal` 合计 **`57.30%`** CPU 全耗在锁自旋与线程唤醒上！
+   - **根因**：1,000 条根本没在迁移的稳态 `failoverStream`，每 50ms tick + 每次消息循环都在无条件调用 `pool.Changed()` / `budget.wake()`（抢全局锁），并把这 2 个全集群共享的 channel 塞进 `select`（Go `selectgo` 必须对所有非 nil case 的 `hchan.lock` 加解锁），制造每秒 `>10 万次` 全局互斥锁风暴！同时所有流的 `ObserveDecodeTiming` 也在抢同一把 `FailoverPool.base.mu`。
+
+2. **第二瓶颈（总内存分配 `200.6 MB/s`，30s 分配 `11.60 GB` / `60.5M` 对象）**：
+   - **`alloc_space` Top 3（合计 `67.48%`！）**：
+     1. `io.ReadAll`（`coder/websocket.(*Conn).Read` 内部 512B→4096B 翻倍扩容读 3208B 帧）：**`36.67%` (`4.25 GB`)**；
+     2. `(*replayHistory).reserveAt`（为重放缓冲拷贝 3200B PCM）：**`15.47%` (`1.79 GB`)**；
+     3. `(*audioInputBuffer).offerAt`（为上传队列再拷贝一份相同的 3200B PCM）：**`15.34%` (`1.78 GB`)**；
+   - **`alloc_objects` 其余热点**：`context.AfterFunc`（`16.3%`）+ `websocket.setupReadTimeout`（`13.9%`）+ `failoverStream.submit` / `submitCommand` 每消息 `make(chan)`（`13.0%`）+ `sendWithTimeout` 每次发送创建 timer（`3.9%`）。
+   - **`inuse_space`（`381.17 MB`）**：`replayHistory.reserveAt` 占 **`78.42%` (`298.91 MB`)**（业务物理必需重放内存），框架本身仅占 `21.6%`。
+
+### M2 定向优化排序清单（严格按 Profile 收益排序，逐项独立 A/B 验证）
+
+| 优先级 | 优化项 | 瞄准的 Profile 证据 | 预期收益与止损/否决判据 |
+| --- | --- | --- | --- |
+| **Opt-1（最高优）** | **消除 `failoverStream` 全局 `selectgo` 锁风暴 + 细化 `FailoverPool` 观测锁** | `mutex` 59.6%（`1,146s`）+ `cpu` `selectgo/sellock` 44.6% | ① 仅当 `current == nil && pending == nil` 时才监听 `poolWake`/`budgetWake`（稳态流置 `nil` 零加锁）；② 给每个 Worker 的 EWMA/健康观测拆分独立每节点锁或减少 `base.mu` 临界区竞争。预期 1000 路内部 P99 从 `25ms` 暴降至 `<5ms`，容量上限大幅跃升！ |
+| **Opt-2（次优）** | **消除 WS 读帧 `io.ReadAll` 扩容浪费 + 音频双拷贝** | `alloc_space` 67.5%（`io.ReadAll` 36.7% + `offerAt` 15.3% + `reserveAt` 15.5%） | ① `connectionReader` 改用 `conn.Reader(ctx)` + 单连接独占复用读缓冲（免 `sync.Pool`、零 `-race` 风险），干掉 `io.ReadAll` 36.7% 分配；② 评估 `audioInputBuffer` 与 `replayHistory` 共享只读 PCM 切片或单次拷贝。预期 Alloc Rate 降 **35%–50%**！ |
+| **Opt-3（对照评估，允许否决）** | **`GOGC` / `GOMEMLIMIT` 调优评估** | 当前 1000 路活堆 ~600MiB、GC 31 次/分、STW 0.39ms、GC CPU 0.34% | 在 Opt-1+Opt-2 推高新容量上限后，A/B 实测固定内存上限下提高 `GOGC` + `GOMEMLIMIT` 对 GC 频率/CPU/P99 的影响；若主指标改善 `<10%` 则按 D4 否决并保留实测数据。 |

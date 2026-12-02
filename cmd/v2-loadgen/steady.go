@@ -44,9 +44,47 @@ type steadySummaryJSON struct {
 	SessionsFailed          int                `json:"sessions_failed"`
 	SeqErrors               int                `json:"seq_errors"`
 	FailureBreakdown        map[string]int     `json:"failure_breakdown"`
+	ChunkSendLagMs          latencySummaryJSON `json:"chunk_send_lag_ms"`
 	SendLagMs               latencySummaryJSON `json:"send_lag_ms"`
 	AudioPartialMs          latencySummaryJSON `json:"audio_partial_ms"`
 	EndToCompletedMs        latencySummaryJSON `json:"end_to_completed_ms"`
+}
+
+func summarizeLagBuckets(buckets []int, maxMs float64) latencySummaryJSON {
+	var total int
+	for _, c := range buckets {
+		total += c
+	}
+	if total == 0 {
+		return latencySummaryJSON{}
+	}
+	pct := func(q float64) *float64 {
+		target := max(1, int(math.Ceil(q*float64(total))))
+		acc := 0
+		for i, c := range buckets {
+			acc += c
+			if acc >= target {
+				var v float64
+				if i < len(wsclient.AudioWriteLagBoundsMs) {
+					v = wsclient.AudioWriteLagBoundsMs[i]
+				} else {
+					v = math.Round(maxMs*1000) / 1000
+				}
+				return &v
+			}
+		}
+		v := math.Round(maxMs*1000) / 1000
+		return &v
+	}
+	maxV := math.Round(maxMs*1000) / 1000
+	return latencySummaryJSON{
+		Count:  total,
+		P50Ms:  pct(0.50),
+		P95Ms:  pct(0.95),
+		P99Ms:  pct(0.99),
+		P999Ms: pct(0.999),
+		MaxMs:  &maxV,
+	}
 }
 
 func summarizeMs(vals []float64) latencySummaryJSON {
@@ -115,6 +153,8 @@ func runSteady(ctx context.Context, c config, pcmBytes []byte, output io.Writer)
 		failedSteady     int
 		seqErrors        int
 		failureBreakdown = map[string]int{}
+		chunkLagBuckets  = make([]int, len(wsclient.AudioWriteLagBoundsMs)+1)
+		chunkLagMaxMs    float64
 		sendLagMs        []float64
 		partialMs        []float64
 		tailMs           []float64
@@ -215,7 +255,14 @@ func runSteady(ctx context.Context, c config, pcmBytes []byte, output io.Writer)
 						failureBreakdown[key]++
 					}
 					if r.SendLag != nil {
-						sendLagMs = append(sendLagMs, *r.SendLag*1000.0)
+						ms := *r.SendLag * 1000.0
+						sendLagMs = append(sendLagMs, ms)
+						if ms > chunkLagMaxMs {
+							chunkLagMaxMs = ms
+						}
+					}
+					for bi, cnt := range result.Timings.AudioWriteLagBuckets {
+						chunkLagBuckets[bi] += cnt
 					}
 					if r.Tail != nil {
 						tailMs = append(tailMs, *r.Tail*1000.0)
@@ -249,6 +296,7 @@ func runSteady(ctx context.Context, c config, pcmBytes []byte, output io.Writer)
 		SessionsFailed:          failedSteady,
 		SeqErrors:               seqErrors,
 		FailureBreakdown:        failureBreakdown,
+		ChunkSendLagMs:          summarizeLagBuckets(chunkLagBuckets, chunkLagMaxMs),
 		SendLagMs:               summarizeMs(sendLagMs),
 		AudioPartialMs:          summarizeMs(partialMs),
 		EndToCompletedMs:        summarizeMs(tailMs),

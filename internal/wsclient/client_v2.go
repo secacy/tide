@@ -66,14 +66,20 @@ type V2RunResult struct {
 	CancelConfirmed      bool               // 同代cancelled确认终止，不确认远端资源释放。
 }
 
+// AudioWriteLagBoundsMs 定义逐块发送滞后（chunk send_lag）直方图桶上界（单位毫秒）。
+var AudioWriteLagBoundsMs = [...]float64{
+	0.25, 0.5, 1, 2, 3, 5, 7.5, 10, 15, 20, 30, 50, 75, 100, 200,
+}
+
 // V2RunTimings 记录本场同一进程的时间点。未到达的事件保留零值。
 type V2RunTimings struct {
-	RunStartedAt      time.Time     // 进入 Run，包含首次握手。
-	FirstTextAt       time.Time     // 首条成功应用的非空结果的接收时刻。
-	EndWriteStartedAt time.Time     // 首次成功写入 end 的开始时刻。
-	CompletedAt       time.Time     // 首次核实 completed 的消息接收时刻。
-	MaxAudioWriteLag  time.Duration // 各音频位置首次实际写入前的最大排期落后。
-	AudioWriteSamples int           // 实时模式下有计划时间的首次音频写入计数。
+	RunStartedAt         time.Time                           // 进入 Run，包含首次握手。
+	FirstTextAt          time.Time                           // 首条成功应用的非空结果的接收时刻。
+	EndWriteStartedAt    time.Time                           // 首次成功写入 end 的开始时刻。
+	CompletedAt          time.Time                           // 首次核实 completed 的消息接收时刻。
+	MaxAudioWriteLag     time.Duration                       // 各音频位置首次实际写入前的最大排期落后。
+	AudioWriteSamples    int                                 // 实时模式下有计划时间的首次音频写入计数。
+	AudioWriteLagBuckets [len(AudioWriteLagBoundsMs) + 1]int // 逐块音频发送滞后直方图计数，用于计算真实 chunk_send_lag 分位数。
 }
 
 // V2Client 保存不可变配置；每个 Run 独占状态、连接和任务。
