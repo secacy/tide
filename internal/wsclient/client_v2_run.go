@@ -574,7 +574,20 @@ func (r *v2ClientRun) observeWrite(receipt v2WriteReceipt) {
 		if !r.sourceEpoch.IsZero() && receipt.offset >= r.measuredAudioUntil {
 			seconds, remainder := receipt.offset/audio.BytesPerSecond, receipt.offset%audio.BytesPerSecond
 			planned := r.sourceEpoch.Add(time.Duration(seconds)*time.Second + audio.DurationFromBytes(int(remainder)))
-			r.timings.MaxAudioWriteLag = max(r.timings.MaxAudioWriteLag, receipt.startedAt.Sub(planned))
+			lag := receipt.startedAt.Sub(planned)
+			if lag < 0 {
+				lag = 0
+			}
+			r.timings.MaxAudioWriteLag = max(r.timings.MaxAudioWriteLag, lag)
+			lagMs := float64(lag.Microseconds()) / 1000.0
+			bidx := len(AudioWriteLagBoundsMs)
+			for i, bound := range AudioWriteLagBoundsMs {
+				if lagMs <= bound {
+					bidx = i
+					break
+				}
+			}
+			r.timings.AudioWriteLagBuckets[bidx]++
 			r.timings.AudioWriteSamples++
 			r.measuredAudioUntil = receipt.offset + uint64(receipt.audioBytes)
 		}
