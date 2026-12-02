@@ -47,6 +47,7 @@ func (g *Gateway) prepareFailoverWorker(entryCtx context.Context) (w *sessionWor
 	w.buffers.metrics = g.cfg.Metrics
 	// Actor admission is not a physical gRPC Send; the attempt writer observes it.
 	w.uploader.metrics = nil
+	w.receiver.latency = g.latency
 	stop()
 	if cause := context.Cause(entryCtx); cause != nil {
 		return nil, cause
