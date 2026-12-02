@@ -97,7 +97,17 @@ func run(ctx context.Context, cfg workerConfig) error {
 		defer debugListener.Close()
 	}
 
-	grpcServer := grpc.NewServer()
+	var serverOpts []grpc.ServerOption
+	if cfg.GRPCMaxConcurrentStreams > 0 {
+		serverOpts = append(serverOpts, grpc.MaxConcurrentStreams(uint32(cfg.GRPCMaxConcurrentStreams)))
+	}
+	if cfg.GRPCInitialWindowSize > 0 {
+		serverOpts = append(serverOpts, grpc.InitialWindowSize(int32(cfg.GRPCInitialWindowSize)))
+	}
+	if cfg.GRPCInitialConnWindowSize > 0 {
+		serverOpts = append(serverOpts, grpc.InitialConnWindowSize(int32(cfg.GRPCInitialConnWindowSize)))
+	}
+	grpcServer := grpc.NewServer(serverOpts...)
 
 	// gRPC 和 HTTP 必须使用同一个 Worker 实例。
 	asrv1.RegisterASRServiceServer(grpcServer, worker)

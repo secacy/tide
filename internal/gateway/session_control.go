@@ -36,6 +36,7 @@ type sessionControlCommand struct {
 	reply      chan<- sessionControlResult // 独立、容量为 1，循环只发送一次。
 	offset     uint64                      // audio 起点、end/completed_ack 最终位置。
 	payload    []byte                      // 仅 audio 使用；从请求开始到回复前只读，调用方不得修改。
+	receivedAt time.Time                   // 仅 audio 使用；WS 读到音频帧的时刻。
 	resultSeq  uint64                      // resume 已应用位置，written/ack 序号，completed_ack 最后序号。
 	candidate  *connectionCandidate        // 仅 controlResumeConnection 使用；命令成功以前仍由提交者负责关闭。
 }
@@ -668,12 +669,13 @@ func (s *resumableSession) runCoordinator(
 			switch event.kind {
 			case workerReceiveResult:
 				// 只有保存成功才消耗结果序号。
-				if _, err := worker.results.appendAnchored(
+				if _, err := worker.results.appendAnchoredAt(
 					event.segmentID,
 					event.text,
 					event.isFinal,
 					event.inputAnchor,
 					event.hasInputAnchor,
+					event.receivedAt,
 				); err != nil {
 					return err
 				}
@@ -1132,9 +1134,10 @@ func (s *resumableSession) runCoordinator(
 						cmd.payload,
 					)
 				} else {
-					accepted, err = worker.offerAudio(
+					accepted, err = worker.offerAudioAt(
 						cmd.offset,
 						cmd.payload,
+						cmd.receivedAt,
 					)
 				}
 
@@ -1560,11 +1563,22 @@ func (s *resumableSession) requestAudio(
 	offset uint64,
 	payload []byte,
 ) (bool, uint64, error) {
+	return s.requestAudioAt(ctx, generation, offset, payload, time.Time{})
+}
+
+func (s *resumableSession) requestAudioAt(
+	ctx context.Context,
+	generation uint64,
+	offset uint64,
+	payload []byte,
+	receivedAt time.Time,
+) (bool, uint64, error) {
 	result := s.submitCommand(ctx, sessionControlCommand{
 		kind:       controlAudio,
 		generation: generation,
 		offset:     offset,
 		payload:    payload,
+		receivedAt: receivedAt,
 	})
 
 	if result.err != nil {

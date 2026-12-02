@@ -12,10 +12,13 @@ import (
 // workerConfig 描述 Worker 的启动配置。
 // 监听地址由命令运行层使用，Mock 描述音频处理与响应行为。
 type workerConfig struct {
-	MetricsListenAddr string         // 空字符串关闭 Prometheus 抓取入口。
-	ListenAddr        string         // gRPC TCP 监听地址，不能为空。
-	DebugListenAddr   string         // HTTP 状态查询监听地址；空字符串表示关闭。
-	Mock              mockasr.Config // 传给 mockasr.New 的行为配置。
+	MetricsListenAddr         string         // 空字符串关闭 Prometheus 抓取入口。
+	ListenAddr                string         // gRPC TCP 监听地址，不能为空。
+	DebugListenAddr           string         // HTTP 状态查询监听地址；空字符串表示关闭。
+	GRPCMaxConcurrentStreams  uint           // gRPC 单连接最大并发流上限；0 使用 gRPC 默认值。
+	GRPCInitialWindowSize     int            // gRPC 单流初始流控窗口（字节）；0 使用默认值。
+	GRPCInitialConnWindowSize int            // gRPC 单连接初始流控窗口（字节）；0 使用默认值。
+	Mock                      mockasr.Config // 传给 mockasr.New 的行为配置。
 }
 
 // parseWorkerConfig 将命令行参数转换成 Worker 启动配置。
@@ -67,6 +70,15 @@ func parseWorkerConfig(args []string) (workerConfig, error) {
 		cfg.DebugListenAddr,
 		"HTTP status query listen address; empty disables it (for example 127.0.0.1:50081)",
 	)
+	fs.BoolVar(&cfg.Mock.EnableReplay, "enable-replay", false, "enable segmented replay protocol mode (ReplayStart/Ready/Fence/Timing)")
+	fs.StringVar(&cfg.Mock.ReplayProfile, "replay-profile", "", "replay profile identifier in replay mode")
+	fs.Uint64Var(&cfg.Mock.SegmentBytes, "segment-audio-bytes", 0, "replay segment bytes; 0 uses default 640000")
+	fs.Uint64Var(&cfg.Mock.MaxAudioBytes, "max-audio-bytes", 0, "replay max audio bytes per session; 0 uses default 19200000")
+	fs.BoolVar(&cfg.Mock.EmitInputAnchors, "result-input-anchors", false, "emit InputAnchor on partial/final responses in non-replay mode")
+	fs.DurationVar(&cfg.Mock.PartialEvery, "partial-every", cfg.Mock.PartialEvery, "audio duration interval between partial responses")
+	fs.UintVar(&cfg.GRPCMaxConcurrentStreams, "grpc-max-concurrent-streams", 0, "gRPC server MaxConcurrentStreams; 0 uses gRPC default")
+	fs.IntVar(&cfg.GRPCInitialWindowSize, "grpc-initial-window-size", 0, "gRPC server InitialWindowSize in bytes; 0 uses default")
+	fs.IntVar(&cfg.GRPCInitialConnWindowSize, "grpc-initial-conn-window-size", 0, "gRPC server InitialConnWindowSize in bytes; 0 uses default")
 
 	if err := fs.Parse(args); err != nil {
 		return workerConfig{}, err

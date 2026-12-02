@@ -139,6 +139,7 @@ func (g *Gateway) startV2(entryCtx context.Context, candidate *connectionCandida
 		return err
 	}
 	s.entryGate = g.gate
+	s.latency = g.latency
 	worker, err = g.prepareV2Worker(entryCtx)
 	if err != nil {
 		return err
@@ -222,6 +223,7 @@ func (g *Gateway) prepareV2Worker(entryCtx context.Context) (prepared *sessionWo
 	worker.lease = lease
 	worker.buffers.metrics = g.cfg.Metrics
 	worker.uploader.metrics = g.cfg.Metrics
+	worker.uploader.latency = g.latency
 	transferred = true
 	return worker, nil
 }

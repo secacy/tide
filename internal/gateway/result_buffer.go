@@ -4,6 +4,7 @@ import (
 	"errors"
 	"math"
 	"strings"
+	"time"
 
 	"github.com/secacy/tide-artisan/internal/wsprotocol"
 )
@@ -30,6 +31,7 @@ type retainedResult struct {
 	isFinal        bool                         // 此片段是否定稿，不表示整场结束。
 	inputAnchor    wsprotocol.ResultInputAnchor // 固定大小元数据，受条目数预算约束。
 	hasInputAnchor bool
+	workerRecvAt   time.Time // Gateway 从 Worker 收到该结果的时刻，用于计算下行内部附加延迟。
 }
 
 // resultBuffer 保存尚未获得累计确认的连续结果。
@@ -77,6 +79,10 @@ func (b *resultBuffer) append(
 // appendAnchored 与 append 共用预算，复制锚点值，重放时保持不变。
 // maxBytes 仍只统计文本，锚点存储由固定槽位数约束。
 func (b *resultBuffer) appendAnchored(segmentID, text string, isFinal bool, anchor wsprotocol.ResultInputAnchor, present bool) (uint64, error) {
+	return b.appendAnchoredAt(segmentID, text, isFinal, anchor, present, time.Time{})
+}
+
+func (b *resultBuffer) appendAnchoredAt(segmentID, text string, isFinal bool, anchor wsprotocol.ResultInputAnchor, present bool, workerRecvAt time.Time) (uint64, error) {
 	// 序号不能回绕。
 	if b.lastSeq == math.MaxUint64 {
 		return 0, errResultSequenceExhausted
@@ -116,6 +122,7 @@ func (b *resultBuffer) appendAnchored(segmentID, text string, isFinal bool, anch
 		isFinal:        isFinal,
 		inputAnchor:    anchor,
 		hasInputAnchor: present,
+		workerRecvAt:   workerRecvAt,
 	}
 
 	b.count++

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
 	"strconv"
+	"time"
 )
 
 type replayKey struct{ segment, revision uint64 }
@@ -15,9 +16,10 @@ type replaySignature struct {
 	final  bool
 }
 type replayFrame struct {
-	offset uint64
-	data   []byte
-	charge uint64
+	offset     uint64
+	data       []byte
+	charge     uint64
+	receivedAt time.Time
 }
 
 // replayHistory is owned solely by the replay actor. Staged admission cannot
@@ -33,6 +35,10 @@ type replayHistory struct {
 }
 
 func (h *replayHistory) reserve(offset uint64, data []byte) error {
+	return h.reserveAt(offset, data, time.Time{})
+}
+
+func (h *replayHistory) reserveAt(offset uint64, data []byte, receivedAt time.Time) error {
 	n := uint64(len(data))
 	c := h.runtime.cfg
 	if h.staged != nil || offset != h.end || n == 0 || n%2 != 0 || n > 3200 || offset > c.MaxAudioBytes || n > c.MaxAudioBytes-offset {
@@ -41,7 +47,7 @@ func (h *replayHistory) reserve(offset uint64, data []byte) error {
 	if n > c.MaxReplayBytes-h.bytes || len(h.frames) >= c.MaxReplayChunks || !h.runtime.budget.reserve(n) {
 		return ErrReplayBudget
 	}
-	h.staged = &replayFrame{offset, append([]byte(nil), data...), n}
+	h.staged = &replayFrame{offset: offset, data: append([]byte(nil), data...), charge: n, receivedAt: receivedAt}
 	h.bytes += n
 	return nil
 }
@@ -66,7 +72,7 @@ func (h *replayHistory) frame(offset uint64) (replayFrame, bool) {
 	for _, f := range h.frames {
 		end := f.offset + uint64(len(f.data))
 		if offset >= f.offset && offset < end {
-			return replayFrame{offset, f.data[offset-f.offset:], f.charge}, true
+			return replayFrame{offset: offset, data: f.data[offset-f.offset:], charge: f.charge, receivedAt: f.receivedAt}, true
 		}
 	}
 	return replayFrame{}, false

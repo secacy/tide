@@ -145,7 +145,7 @@ func NewWithFailover(ctx context.Context, pool *workerpool.FailoverPool, cfg Con
 	if err != nil {
 		return nil, err
 	}
-	rt := &failoverRuntime{metrics: g.cfg.Metrics, cfg: fc, pool: pool, budget: &replayBudget{cfg: fc, metrics: g.cfg.Metrics, changed: make(chan struct{})}}
+	rt := &failoverRuntime{metrics: g.cfg.Metrics, latency: g.latency, cfg: fc, pool: pool, budget: &replayBudget{cfg: fc, metrics: g.cfg.Metrics, changed: make(chan struct{})}}
 	if fc.SlowMigration.Enabled || fc.SlowMigration.BacklogHardBytes > 0 {
 		rt.slow = newSlowMigrationController(rt, fc.SlowMigration)
 		if fc.SlowMigration.Enabled {
@@ -158,6 +158,7 @@ func NewWithFailover(ctx context.Context, pool *workerpool.FailoverPool, cfg Con
 
 type failoverRuntime struct {
 	metrics *Metrics
+	latency *internalLatencyTracker
 	stats   failoverCounters
 	cfg     FailoverConfig
 	pool    *workerpool.FailoverPool

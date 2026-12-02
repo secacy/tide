@@ -175,6 +175,10 @@ func (w *sessionWorker) acknowledgeProgress(n uint64) error {
 // offset 是字节起点，payload 在调用期间只读；失败不推进接纳位置。
 // 完整历史重发不增加任何计量；代次/附着资格由协调者在调用前校验。
 func (w *sessionWorker) offerAudio(offset uint64, payload []byte) (bool, error) {
+	return w.offerAudioAt(offset, payload, time.Time{})
+}
+
+func (w *sessionWorker) offerAudioAt(offset uint64, payload []byte, receivedAt time.Time) (bool, error) {
 	size := uint64(len(payload))
 
 	kind, err := w.input.input.classifyAudio(offset, size)
@@ -207,10 +211,10 @@ func (w *sessionWorker) offerAudio(offset uint64, payload []byte) (bool, error) 
 	}
 
 	if w.failover != nil {
-		if err := w.failover.reserve(offset, payload); err != nil {
+		if err := w.failover.reserveAt(offset, payload, receivedAt); err != nil {
 			return false, err
 		}
-		accepted, err := w.input.offer(offset, payload)
+		accepted, err := w.input.offerAt(offset, payload, receivedAt)
 		if err != nil {
 			w.failover.discard()
 			return false, err
@@ -220,7 +224,7 @@ func (w *sessionWorker) offerAudio(offset uint64, payload []byte) (bool, error) 
 		}
 		return accepted, nil
 	}
-	return w.input.offer(offset, payload)
+	return w.input.offerAt(offset, payload, receivedAt)
 }
 
 // offerHistoricalAudio 用于 Worker 已停止输入后的幂等重放。

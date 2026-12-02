@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"sync/atomic"
 	"time"
 
 	"github.com/secacy/tide-artisan/internal/audio"
@@ -26,14 +27,24 @@ type Config struct {
 	PauseAfterChunks      int           // 指定处理多少个有效音频块后暂停一次。大于 0 且 PauseDuration 大于 0 时启用；每条 stream 独立计数
 	PauseDuration         time.Duration // 一次暂停的持续时间。暂停期间不读取下一块音频，仍响应 RPC context 取消。小于等于 0 时关闭暂停注入
 	ProcessingConcurrency int           // 限制同一 Worker 同时处理的音频块数量; 0 关闭共享限制，正值启用，负值属于无效配置
+	EnableReplay          bool          // 是否启用方向 4 兼容的 Replay 协议模式（ReplayStart/Ready/Fence/Timing）
+	ReplayProfile         string        // Replay 模式下的配置指纹，留空则使用默认标识
+	SegmentBytes          uint64        // Replay 模式下的分段字节数，0 使用默认 640000B (20s)
+	MaxAudioBytes         uint64        // Replay 模式下的单会话最大音频字节数，0 使用默认 19200000B (600s)
+	EmitInputAnchors      bool          // 非 Replay 模式下是否附带 InputAnchor 并持续按周期输出 partial（供压测延迟统计）
 }
 
 // Worker 实现 ASRWorker gRPC 服务。
 type Worker struct {
 	asrv1.UnimplementedASRServiceServer
 
-	cfg   Config
-	slots *processingSlots // 由本 Worker 的所有会话共享；nil 表示关闭共享处理限制
+	cfg             Config
+	slots           *processingSlots // 由本 Worker 的所有会话共享；nil 表示关闭共享处理限制
+	activeStreams   atomic.Int64
+	totalStreams    atomic.Uint64
+	chunksProcessed atomic.Uint64
+	fencesProcessed atomic.Uint64
+	procHist        latencyHistogram
 }
 
 // New 创建 Mock ASR Worker，并初始化实例共享的处理名额。
@@ -65,6 +76,20 @@ func New(cfg Config) (*Worker, error) {
 	if cfg.FinalText == "" {
 		cfg.FinalText = "你好，这里是 Mock ASR 的最终识别结果"
 	}
+	if cfg.EnableReplay {
+		if cfg.ReplayProfile == "" {
+			cfg.ReplayProfile = "mock-replay-v1"
+		}
+		if cfg.SegmentBytes == 0 {
+			cfg.SegmentBytes = 640_000
+		}
+		if cfg.MaxAudioBytes == 0 {
+			cfg.MaxAudioBytes = 19_200_000
+		}
+		if cfg.SegmentBytes%audio.BytesDepth != 0 || cfg.MaxAudioBytes < cfg.SegmentBytes || cfg.MaxAudioBytes%audio.BytesDepth != 0 {
+			return nil, status.Error(codes.InvalidArgument, "invalid replay segment/max audio bytes")
+		}
+	}
 
 	return &Worker{
 		cfg:   cfg,
@@ -94,6 +119,14 @@ func (w *Worker) processChunk(ctx context.Context) error {
 
 // StreamingRecognize 模拟真实 ASR 的双向流式 RPC。
 func (w *Worker) StreamingRecognize(stream asrv1.ASRService_StreamingRecognizeServer) error {
+	w.activeStreams.Add(1)
+	w.totalStreams.Add(1)
+	defer w.activeStreams.Add(-1)
+
+	if w.cfg.EnableReplay {
+		return w.streamingRecognizeReplay(stream)
+	}
+
 	ctx := stream.Context()
 
 	var (
@@ -129,7 +162,7 @@ func (w *Worker) StreamingRecognize(stream asrv1.ASRService_StreamingRecognizeSe
 				return status.Error(codes.InvalidArgument, "no audio received")
 			}
 
-			return w.sendFinal(ctx, stream)
+			return w.sendFinal(ctx, stream, uint64(totalBytes))
 
 		case err != nil:
 			if ctx.Err() != nil {
@@ -147,9 +180,17 @@ func (w *Worker) StreamingRecognize(stream asrv1.ASRService_StreamingRecognizeSe
 			return status.Errorf(codes.InvalidArgument, "invalid PCM chunk size %d: must align to %d-byte samples", len(audioChunk), audio.BytesDepth)
 		}
 		// 模拟处理耗时: 获取名额、处理、释放
+		procStart := time.Now()
 		if err := w.processChunk(ctx); err != nil {
 			return status.FromContextError(err).Err()
 		}
+		elapsedUs := uint64(time.Since(procStart).Microseconds())
+		if elapsedUs == 0 {
+			elapsedUs = 1
+		}
+		w.procHist.observe(elapsedUs)
+		w.chunksProcessed.Add(1)
+
 		totalBytes += len(audioChunk)
 		processedChunks++
 
@@ -160,8 +201,9 @@ func (w *Worker) StreamingRecognize(stream asrv1.ASRService_StreamingRecognizeSe
 
 		audioElapsed := audio.DurationFromBytes(totalBytes)
 
-		for partialIndex < len(w.cfg.PartialTexts) && audioElapsed >= nextPartialAt {
-			if err := w.sendPartial(ctx, stream, w.cfg.PartialTexts[partialIndex]); err != nil {
+		for (w.cfg.EmitInputAnchors || partialIndex < len(w.cfg.PartialTexts)) && audioElapsed >= nextPartialAt {
+			text := w.cfg.PartialTexts[partialIndex%len(w.cfg.PartialTexts)]
+			if err := w.sendPartial(ctx, stream, text, uint64(totalBytes)); err != nil {
 				return err
 			}
 			partialIndex++
@@ -171,7 +213,7 @@ func (w *Worker) StreamingRecognize(stream asrv1.ASRService_StreamingRecognizeSe
 }
 
 // sendPartial 向客户端发送一次模拟的中间识别结果。
-func (w *Worker) sendPartial(ctx context.Context, stream asrv1.ASRService_StreamingRecognizeServer, text string) error {
+func (w *Worker) sendPartial(ctx context.Context, stream asrv1.ASRService_StreamingRecognizeServer, text string, endOffset uint64) error {
 	// 模拟真实 ASR 推理产生的处理延迟。
 	if err := wait(ctx, w.cfg.ResponseDelay); err != nil {
 		return err
@@ -182,6 +224,12 @@ func (w *Worker) sendPartial(ctx context.Context, stream asrv1.ASRService_Stream
 		Text:      text,
 		IsFinal:   false,
 	}
+	if w.cfg.EmitInputAnchors {
+		resp.InputAnchor = &asrv1.ResultInputAnchor{
+			EndOffset: endOffset,
+			Origin:    asrv1.ResultInputAnchor_AUDIO_CHUNK,
+		}
+	}
 
 	if err := stream.Send(resp); err != nil {
 		return fmt.Errorf("send partial ASR result: %w", err)
@@ -191,7 +239,7 @@ func (w *Worker) sendPartial(ctx context.Context, stream asrv1.ASRService_Stream
 }
 
 // sendFinal 在客户端音频发送结束后返回最终识别结果。
-func (w *Worker) sendFinal(ctx context.Context, stream asrv1.ASRService_StreamingRecognizeServer) error {
+func (w *Worker) sendFinal(ctx context.Context, stream asrv1.ASRService_StreamingRecognizeServer, endOffset uint64) error {
 	if err := wait(ctx, w.cfg.ResponseDelay); err != nil {
 		return err
 	}
@@ -200,6 +248,12 @@ func (w *Worker) sendFinal(ctx context.Context, stream asrv1.ASRService_Streamin
 		SegmentId: "1",
 		Text:      w.cfg.FinalText,
 		IsFinal:   true,
+	}
+	if w.cfg.EmitInputAnchors {
+		resp.InputAnchor = &asrv1.ResultInputAnchor{
+			EndOffset: endOffset,
+			Origin:    asrv1.ResultInputAnchor_INPUT_END,
+		}
 	}
 
 	if err := stream.Send(resp); err != nil {

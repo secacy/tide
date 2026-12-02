@@ -1,6 +1,9 @@
 package gateway
 
-import "errors"
+import (
+	"errors"
+	"time"
+)
 
 var (
 	// errInvalidAudioBufferLimits 表示音频缓冲区的字节数或块数上限非法。
@@ -16,8 +19,9 @@ var (
 // bufferedAudio 是缓冲区拥有的一块音频。
 // 借给发送任务后，data 必须保持只读。
 type bufferedAudio struct {
-	offset uint64 // 音频在逻辑会话中的字节起点。
-	data   []byte // 独立副本，不与 offer 的调用方共享底层数组。
+	offset     uint64    // 音频在逻辑会话中的字节起点。
+	data       []byte    // 独立副本，不与 offer 的调用方共享底层数组。
+	receivedAt time.Time // Gateway 从 WS 读到该音频帧的时刻，用于计算上行内部附加延迟。
 }
 
 // audioInputBuffer 组合连续输入状态与有界音频存储。
@@ -50,6 +54,10 @@ func newAudioInputBuffer(maxBytes uint64, maxChunks int) (*audioInputBuffer, err
 // 范围错误或容量不足时，全部状态保持不变。
 // 非阻塞；调用期间不得并发修改 payload，返回后不持有原切片的底层数组。
 func (b *audioInputBuffer) offer(offset uint64, payload []byte) (bool, error) {
+	return b.offerAt(offset, payload, time.Time{})
+}
+
+func (b *audioInputBuffer) offerAt(offset uint64, payload []byte, receivedAt time.Time) (bool, error) {
 	size := uint64(len(payload))
 
 	kind, err := b.input.classifyAudio(offset, size)
@@ -102,8 +110,9 @@ func (b *audioInputBuffer) offer(offset uint64, payload []byte) (bool, error) {
 	tail := (b.head + b.count) % len(b.slots)
 
 	b.slots[tail] = bufferedAudio{
-		offset: offset,
-		data:   data,
+		offset:     offset,
+		data:       data,
+		receivedAt: receivedAt,
 	}
 	b.count++
 	b.retainedBytes += size

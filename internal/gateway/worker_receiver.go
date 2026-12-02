@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/secacy/tide-artisan/internal/wsprotocol"
 	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
@@ -33,6 +34,7 @@ type workerReceiveEvent struct {
 	processedBytes uint64                       // progress 的累计处理字节数。
 	inputAnchor    wsprotocol.ResultInputAnchor // 从 protobuf 复制的只读输入前缀，不是处理确认。
 	hasInputAnchor bool                         // 缺失与零值锚点分别表示。
+	receivedAt     time.Time                    // 物理 gRPC Recv 返回时刻，用于计算下行内部附加延迟。
 }
 
 // workerReceiver 独占一条 Worker 流的 Recv。
@@ -115,7 +117,19 @@ func (r *workerReceiver) run(rpcCtx context.Context, stream workerStream) {
 			return
 		}
 
-		response, err := stream.Recv()
+		var (
+			response *asrv1.StreamingRecognizeResponse
+			recvAt   time.Time
+			err      error
+		)
+		if fs, ok := stream.(*failoverStream); ok {
+			response, recvAt, err = fs.recvTimed()
+		} else {
+			response, err = stream.Recv()
+			if err == nil {
+				recvAt = time.Now()
+			}
+		}
 
 		// Recv 可能因为 RPC 取消而返回 EOF、nil 或某个底层错误。
 		// 这里优先保留原 RPC 的取消原因。
@@ -140,6 +154,7 @@ func (r *workerReceiver) run(rpcCtx context.Context, stream workerStream) {
 			r.err = err
 			return
 		}
+		event.receivedAt = recvAt
 
 		select {
 		case r.events <- event:
