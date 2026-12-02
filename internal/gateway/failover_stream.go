@@ -22,6 +22,7 @@ type replayCommand struct {
 	kind       string
 	offset     uint64
 	data       []byte
+	owned      bool
 	receivedAt time.Time
 	segment    string
 	revision   uint64
@@ -216,6 +217,9 @@ func (s *failoverStream) reserve(offset uint64, data []byte) error {
 }
 func (s *failoverStream) reserveAt(offset uint64, data []byte, receivedAt time.Time) error {
 	return s.submit(replayCommand{kind: "reserve", offset: offset, data: data, receivedAt: receivedAt})
+}
+func (s *failoverStream) reserveOwnedAt(offset uint64, owned []byte, receivedAt time.Time) error {
+	return s.submit(replayCommand{kind: "reserve", offset: offset, data: owned, owned: true, receivedAt: receivedAt})
 }
 func (s *failoverStream) admit() error { return s.submit(replayCommand{kind: "admit"}) }
 func (s *failoverStream) discard()     { _ = s.submit(replayCommand{kind: "discard"}) }
@@ -528,19 +532,25 @@ func (s *failoverStream) run() {
 				continue
 			}
 		}
-		poolWake := s.runtime.pool.Changed()
-		budgetWake := s.runtime.budget.wake()
+		// 仅在失去物理流且等待迁移名额/目标空槽时才订阅全局唤醒通道，避免稳态流在 selectgo 上争抢全局 hchan.lock。
+		var poolWake, budgetWake <-chan struct{}
 		if current == nil && pending == nil {
 			if replacement >= s.runtime.cfg.MaxAttempts {
 				s.terminal = ErrMigrationExpired
 				return
 			}
 			if !token {
+				budgetWake = s.runtime.budget.wake()
 				token = s.runtime.budget.tryMigration()
+				if token {
+					budgetWake = nil
+				}
 			}
 			if token {
+				poolWake = s.runtime.pool.Changed()
 				lease, e := s.runtime.pool.TryAcquireExcluding(excluded)
 				if e == nil {
+					poolWake = nil
 					replacement++
 					s.runtime.stats.attempts.Add(1)
 					s.runtime.event("attempt")
@@ -616,7 +626,11 @@ func (s *failoverStream) run() {
 			var err error
 			switch c.kind {
 			case "reserve":
-				err = h.reserveAt(c.offset, c.data, c.receivedAt)
+				if c.owned {
+					err = h.reserveOwnedAt(c.offset, c.data, c.receivedAt)
+				} else {
+					err = h.reserveAt(c.offset, c.data, c.receivedAt)
+				}
 			case "admit":
 				err = h.admit()
 			case "discard":

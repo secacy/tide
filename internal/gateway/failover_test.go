@@ -511,11 +511,11 @@ func TestReplayCatchupUsesLogicalAdmissionNotUploaderHandoff(t *testing.T) {
 	if !h.caughtUp(4) {
 		t.Fatal("equal execution frontier not caught up")
 	}
-	h.staged = &replayFrame{}
+	h.hasStaged = true
 	if h.caughtUp(4) {
 		t.Fatal("uncommitted reservation ignored")
 	}
-	h.staged = nil
+	h.hasStaged = false
 	if h.caughtUp(5) {
 		t.Fatal("future ACK accepted")
 	}

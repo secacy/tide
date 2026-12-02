@@ -40,9 +40,10 @@ type workerReceiveEvent struct {
 // workerReceiver 独占一条 Worker 流的 Recv。
 // 使用构造器创建，以指针使用，run 恰好启动一次。
 type workerReceiver struct {
-	events chan workerReceiveEvent // 无缓冲，向唯一协调者交付。
-	done   chan struct{}           // run 写好 err 后关闭。
-	err    error                   // 仅 run 写；done 关闭后才能读。
+	latency *internalLatencyTracker // 非 nil 时记录物理 gRPC Recv 时刻，用于计算下行内部附加延迟。
+	events  chan workerReceiveEvent // 无缓冲，向唯一协调者交付。
+	done    chan struct{}           // run 写好 err 后关闭。
+	err     error                   // 仅 run 写；done 关闭后才能读。
 }
 
 // newWorkerReceiver 创建独立通道，不启动任务或 I/O。
@@ -126,7 +127,7 @@ func (r *workerReceiver) run(rpcCtx context.Context, stream workerStream) {
 			response, recvAt, err = fs.recvTimed()
 		} else {
 			response, err = stream.Recv()
-			if err == nil {
+			if err == nil && r.latency != nil {
 				recvAt = time.Now()
 			}
 		}
@@ -154,7 +155,9 @@ func (r *workerReceiver) run(rpcCtx context.Context, stream workerStream) {
 			r.err = err
 			return
 		}
-		event.receivedAt = recvAt
+		if r.latency != nil && event.kind == workerReceiveResult {
+			event.receivedAt = recvAt
+		}
 
 		select {
 		case r.events <- event:

@@ -106,3 +106,42 @@
 | **Opt-1（最高优）** | **消除 `failoverStream` 全局 `selectgo` 锁风暴 + 细化 `FailoverPool` 观测锁** | `mutex` 59.6%（`1,146s`）+ `cpu` `selectgo/sellock` 44.6% | ① 仅当 `current == nil && pending == nil` 时才监听 `poolWake`/`budgetWake`（稳态流置 `nil` 零加锁）；② 给每个 Worker 的 EWMA/健康观测拆分独立每节点锁或减少 `base.mu` 临界区竞争。预期 1000 路内部 P99 从 `25ms` 暴降至 `<5ms`，容量上限大幅跃升！ |
 | **Opt-2（次优）** | **消除 WS 读帧 `io.ReadAll` 扩容浪费 + 音频双拷贝** | `alloc_space` 67.5%（`io.ReadAll` 36.7% + `offerAt` 15.3% + `reserveAt` 15.5%） | ① `connectionReader` 改用 `conn.Reader(ctx)` + 单连接独占复用读缓冲（免 `sync.Pool`、零 `-race` 风险），干掉 `io.ReadAll` 36.7% 分配；② 评估 `audioInputBuffer` 与 `replayHistory` 共享只读 PCM 切片或单次拷贝。预期 Alloc Rate 降 **35%–50%**！ |
 | **Opt-3（对照评估，允许否决）** | **`GOGC` / `GOMEMLIMIT` 调优评估** | 当前 1000 路活堆 ~600MiB、GC 31 次/分、STW 0.39ms、GC CPU 0.34% | 在 Opt-1+Opt-2 推高新容量上限后，A/B 实测固定内存上限下提高 `GOGC` + `GOMEMLIMIT` 对 GC 频率/CPU/P99 的影响；若主指标改善 `<10%` 则按 D4 否决并保留实测数据。 |
+
+---
+
+## M2：逐项定向优化、A/B 对照与新容量上限重扫（E3）
+
+> 严格执行 **Profile-First + 逐项独立 A/B + `<10%` 否决** 纪律。在 Opt-1+2 后对新拐点 `N=1500` 补抓 pprof 时，进一步挖出第二处隐蔽的全局共享 Channel 锁风暴（Opt-3：`runV2Session` 透传全局 `g.ctx`）；最后对原计划的 GC 参数调优（编号顺延为 Opt-4）做严格同档 A/B 并按 D4 原则明确否决。
+
+### 1. 逐项优化 A/B 对照与采纳/否决决策总表
+
+| 编号 | 改动摘要 | Profile 触发证据 | A/B 对照关键数据（同档均值） | 复检 pprof 变化 | 决策 |
+| --- | --- | --- | --- | --- | --- |
+| **Opt-1** | `failoverStream.run` 稳态置 `poolWake`/`budgetWake=nil` 仅迁移缺额时订阅；`healthyMedianLocked` 改栈上 `[16]float64` 插入排序 | `N=1000` `mutex` 总等待 **`1,922.23s`**（`selectgo` 共享广播通道占 52.5%，`FailoverPool.base.mu` 占 6.1%）；CPU `selectgo` 44.6% | `N=1000` (3轮): 内部 P95/P99 `8.0/25.0ms → 0.43/0.87ms` (**-96%**), 客户端 P99 `55.6→1.67ms` (**-97%**), CPU `259.5→214.6%` (**-17%**); `N=1250` (3轮): 失败 `13→0`, 内部 P99 `150→2.58ms` (**-98%**) | `N=1000` `mutex` 总等待 `1,922.23s → 68.18s` (**-96.5%**)，`failover_stream`/`FailoverPool` 退出 Top 15 | **采纳** |
+| **Opt-2** | `connectionReader` 对 `*websocket.Conn` 改用 `Reader(ctx)` + 单连接独占 4096B 复用读缓冲；`sessionWorker.offerAudioAt` 单次拷贝不可变 PCM 切片供 `replayHistory` 与 `audioInputBuffer` 只读共享；`replayHistory.staged` 改值类型去指针分配 | Opt-1 后 `N=1000` `alloc_space` `9.81GB`：`io.ReadAll` 占 **37.18%**（且触发 `16.5M` 次对象分配）、`reserveAt`+`offerAt` 双拷贝占 **29.97%** | `N=1000` (3轮): Alloc Rate `199.6 → 87.15 MB/s` (**-56.3%**), GC/min `31.3 → 13.3` (**-57.5%**), GC CPU `0.40→0.18%` (**-55.7%**), 内部 P95/P99 `0.43/0.87ms → 0.20/0.50ms` (**-50%**); `N=1250` Alloc Rate `249.5 → 108.9 MB/s` (**-56.4%**) | `alloc_space` `9.81GB → 4.03GB` (**-58.9%**)，`io.ReadAll` 清零；`alloc_objects` `51.4M → 32.8M` (**-36.1%**)，`setupReadTimeout` 对象降 **71.6%** | **采纳** |
+| **Opt-3** | `handler_v2.go` `runV2Session` 为每条会话派生独立子 `sessionCtx, cancel := context.WithCancelCause(g.ctx)`（2 行代码） | Opt-1+2 重扫后在 `N=1500` 补抓 pprof，发现 `mutex` 总等待再次暴涨 30× 至 **`996.96s`**，全部指向 `session_control.go:544`（436.7s）与 `result_writer.go:220`（110.8s）——所有并发会话在 `selectgo` 中共抢全局唯一的 `g.ctx.Done()` `hchan.lock` | `N=1250` (120s): 内部 P99 `1.5→0.3ms` (**-80%**), 客户端 P99 `23.35→1.38ms` (**-94%**, 转为全过!), CPU `275.8→237.5%` (**-14%**); `N=1750`: 内部 P99 `35.0→1.5ms` (**-96%**), 客户端 P99 `429.7→14.12ms` (**-97%**); `N=2000`: 失败 `246→0`, 内部 P99 `75.0→5.0ms` (**-93%**) | `N=1500` `mutex` 总等待 `996.96s → 57.70s` (**-94.2%**)，Gateway CPU 降 **16.2%**，其中 `syscall+kevent` 纯 I/O 升至 **58.7%** | **采纳** |
+| **Opt-4** | `GOGC=200` + `GOMEMLIMIT=2GiB` 对比默认 `GOGC=100`（`N=1250, 1500` 各重复 2 轮，60s 稳态） | 验证在 Opt-2 已将 GC CPU 压至 `0.25%–0.33%` 后，放宽 `GOGC` 是否仍有延迟/CPU 收益 | `N=1250`: GC/min `12.97→6.99`，但内部 P99 `0.25→0.30ms`（无收益）、客户端 P99 `1.09→1.59ms`（略劣化）、CPU `243.6→245.3%`（+0.7%）、**Peak RSS `1147→1688 MiB`（+47.2%）**；`N=1500`: 客户端 P99 `13.99→19.70ms`（劣化）、**Peak RSS `1450→1949 MiB`（+34.4%）** | 收益 `<10%`（延迟与 CPU 零提升反略劣化），且内存占用激增 34%–47% | **明确否决**（保持 `GOGC=100` 默认；仅生产容器可按需配 `GOMEMLIMIT` 作 OOM 兜底） |
+
+原始 A/B 与复检归档目录：
+- Opt-1：`docs/experiments/results/capacity-m2-opt1-lock-2026-12-02/summary.json`（含 `profile-n1000/pprof/`）
+- Opt-2：`docs/experiments/results/capacity-m2-opt2-alloc-2026-12-02/summary.json`（含 `profile-n1000/pprof/`）
+- Opt-1+2 120s 重扫与 `N=1500` 画像：`docs/experiments/results/capacity-m2-ladder-2026-12-02/summary.json`、`docs/experiments/results/capacity-m2-profile-n1500-2026-12-02/summary.json`
+- Opt-3 120s 重扫与 `N=1500` 复检：`docs/experiments/results/capacity-m2-opt3-sessionctx-2026-12-02/summary.json`（含 `profile-n1500/pprof/`）
+- Opt-4 GC A/B 否决证据：`docs/experiments/results/capacity-m2-opt4-gc-default-2026-12-02/summary.json` vs `docs/experiments/results/capacity-m2-opt4-gc-tuned-2026-12-02/summary.json`
+
+### 2. 优化前后 120s 稳态容量阶梯完整对比（Full Mode，20s 音频，冻结 SLO: P95<5ms / P99<15ms）
+
+| 并发路数 N | 阶段 | I1–I4 / I5 | 稳态完成 / 失败 | 网关内部 P95/P99 (ms) | 客户端净 P95/P99 (ms) | Alloc (MB/s) | GC/min / STW P99 | Live Heap (MiB / KiB/路) | Peak RSS (MiB) | GW CPU / Loadgen CPU |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **750** | 优化前 (M1) | PASS / PASS | 5248 / 0 | `2.00 / 7.00` | `4.63 / 8.43` | 150.6 | 30.8 / `0.46ms` | 456 / 623 | 768 | 181.9% / 138.3% |
+| **1000** | 优化前 (M1) | **FAIL(I3)** / PASS | 7000 / 0 | `8.00 / 25.00` | `18.15 / 55.59` | 200.6 | 31.3 / `0.39ms` | 588 / 602 | 1001 | 259.5% / 206.7% |
+| **1000** | **优化后 (Opt-1+2)** | **PASS / PASS** | 7000 / 0 | **`0.20 / 0.30`** | **`0.57 / 0.97`** | **87.1** | **13.0** / `0.52ms` | 602 / 617 | 1009 | 207.7% / 194.1% |
+| **1250** | 优化前 (M1) | **FAIL(I2+I3)** / PASS | 8737 / **13** | `45.0 / 150.0` | `157.7 / 421.1` | 248.8 | 30.8 / `0.52ms` | 735 / 602 | 1152 | 291.6% / 309.5% |
+| **1250** | **优化后 (Opt-1+2+3)** | **PASS / PASS** | **8750 / 0** | **`0.10 / 0.30`** | **`0.62 / 1.38`** | **108.9** | **13.0** / `0.52ms` | 737 / 604 | 1153 | **237.5%** / 291.9% |
+| **1500** | **优化后 (Opt-1+2+3)** | I3边界* / HWM* | 10500 / 0 | **`0.20 / 1.50`** | `8.24 / 16.41` | 130.7 | 13.5 / `0.92ms` | 861 / 588 | 1447 | 247.4% / 287.5% |
+| **1750** | **优化后 (Opt-1+2+3)** | **PASS(I1–I4)** / HWM* | **12250 / 0** | **`0.20 / 1.50`** | **`1.87 / 14.12`** | 152.4 | 13.0 / `0.33ms` | 1051 / 615 | 1677 | 291.4% / 428.1% |
+| **2000** | **优化后 (Opt-1+2+3)** | FAIL(I3-cli) / HWM* | **14000 / 0** | **`0.75 / 5.00`** | `23.37 / 59.83` | 174.1 | 13.5 / `1.31ms` | 1169 / 599 | 1944 | 290.0% / 397.3% |
+
+> **关键口径与单机边界说明**：
+> 1. **严格全项达标上限（含固定 `base + 8 MiB` I5 门槛）**：从优化前 **`750` 路**提升至 **`1,250` 路（+66.7%）**；且在 **`1,750` 路**（12,250 场零失败，相对真实 ASR 12 路达 **145× 裕量**）下仍满足 I1–I4 全部严格延迟与稳定性 SLO（网关内部 `0.20/1.50ms`、客户端 `1.87/14.12ms`、STW `0.33ms`）；甚至在 **`2,000` 路**（14,000 场零失败）下，Gateway 自身内部附加延迟仍仅 **`0.75 / 5.00 ms`**，端到端 `client P99 = 59.8ms` 已进入单机 M2 Pro（12 核同时承载 Gateway + 10 进程 Loadgen + 6 Mock Worker + 内核 TCP 回环）的宿主调度饱和区。
+> 2. **Go 运行时 `6.0 KiB × 峰值并发` 排空后高水位发现（解释表中的 `HWM*`）**：在 `N=1000..2000` 全档位下，排空 + 2×GC 后 `active_sessions=0, replay_bytes=0, goroutine_delta=0, fd_delta=0`，但 `post_gc_live_heap` 精确收敛到 `base(~1.2 MB) + 6.0 KiB × peak_N`（例如 `N=1000` 跑 60s/4000 场为 `+5.99 MB`，跑 120s/7000 场为 `+6.03 MB`；`N=1250` 跑 5000 场为 `+7.46 MB`，跑 8750 场为 `+7.50 MB`；`N=1500/1750/2000` 分别为 `10.25 / 11.68 / 13.11 MB`）。它只与峰值并发相关、与累计会话数完全无关（98.9% 稳态活堆已归还），源于 Go 运行时/容器按峰值并发扩张的高水位常驻结构（如 `gFree`/map 桶不收缩），并非内存泄漏；仅因越过 checker 固定的 `+8 MiB` 绝对容差在 `N>=1500` 触发 I5 告警。M3 E4 高频长跑将进一步用数万场滚动验证其与会话总数零相关。
