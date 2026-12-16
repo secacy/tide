@@ -2,7 +2,6 @@ package workerpool
 
 import (
 	"math"
-	"sort"
 	"time"
 )
 
@@ -158,18 +157,4 @@ type WorkerStatsSnapshot struct {
 	ActiveLeases  int
 	Limit         int
 	CatchingUp    int
-}
-
-func medianFloat64(values []float64) (float64, bool) {
-	if len(values) == 0 {
-		return 0, false
-	}
-	sorted := make([]float64, len(values))
-	copy(sorted, values)
-	sort.Float64s(sorted)
-	mid := len(sorted) / 2
-	if len(sorted)%2 == 1 {
-		return sorted[mid], true
-	}
-	return (sorted[mid-1] + sorted[mid]) / 2.0, true
 }

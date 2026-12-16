@@ -28,11 +28,6 @@ func NewFailoverPool(workers []WorkerCapacity) (*FailoverPool, error) {
 	return NewAdaptivePool(workers, AdaptiveConfig{Strategy: StrategyHealthyMaxFree})
 }
 
-// NewFailoverPoolWithEWMA 使用指定 EWMA 配置和默认选路策略创建调度池。
-func NewFailoverPoolWithEWMA(workers []WorkerCapacity, ewmaCfg EWMAConfig) (*FailoverPool, error) {
-	return NewAdaptivePool(workers, AdaptiveConfig{Strategy: StrategyHealthyMaxFree, EWMA: ewmaCfg})
-}
-
 // NewAdaptivePool 按指定策略（swrr / p2c_ewma / fullscan_ewma / healthy_max_free）创建统一调度池。
 func NewAdaptivePool(workers []WorkerCapacity, cfg AdaptiveConfig) (*FailoverPool, error) {
 	p, err := NewCapacityRoundRobin(workers)
@@ -136,13 +131,6 @@ func (p *FailoverPool) BeginCatchingUp(workerID string) func() {
 			p.base.mu.Unlock()
 		})
 	}
-}
-
-// HealthyMedianEWMAMs 计算健康 Worker 的 EWMA 中位数。
-func (p *FailoverPool) HealthyMedianEWMAMs() (float64, bool) {
-	p.base.mu.Lock()
-	defer p.base.mu.Unlock()
-	return p.healthyMedianLocked()
 }
 
 func (p *FailoverPool) healthyMedianLocked() (float64, bool) {
