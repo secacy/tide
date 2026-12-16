@@ -267,7 +267,7 @@ func retryableReplay(err error) bool {
 
 func (s *failoverStream) run() {
 	ctx, cancel := context.WithCancel(s.ctx)
-	h := replayHistory{runtime: s.runtime, ledger: map[replayKey]replaySignature{}}
+	h := replayHistory{runtime: s.runtime}
 	events := make(chan attemptEvent, 8)
 	attempts := []*replayAttempt{}
 	var current *replayAttempt
@@ -354,6 +354,9 @@ func (s *failoverStream) run() {
 	}()
 	start := func(lease *workerpool.WorkerLease) {
 		number++
+		if number > 1 {
+			h.onFailover()
+		}
 		actx, acancel := context.WithCancelCause(streamtrace.WithIdentity(ctx, 0, number))
 		current = &replayAttempt{id: number, base: h.start, lease: lease, ctx: actx, cancel: acancel, jobs: make(chan attemptJob, 1), done: make(chan struct{})}
 		if migrating && slowPermit == nil {
@@ -591,14 +594,13 @@ func (s *failoverStream) run() {
 			}
 		}
 		if current != nil && readEOF && closed && pending == nil {
-			// EOF must not hide missing/unreproduced committed revisions or finals.
-			complete := true
-			for key := range h.ledger {
-				if key.segment > seenSeg || key.segment == seenSeg && key.revision > seenRevision {
-					complete = false
-				}
+			// 正常 EOF 必须覆盖完整逻辑音频并完成末段定稿。
+			if h.end == 0 {
+				s.terminal = ErrReplayMismatch
+				return
 			}
-			if !complete || h.finalEnd != h.end || seenSeg != (h.end-1)/s.runtime.cfg.SegmentBytes+1 || !seenFinal {
+			lastSeg := (h.end-1)/s.runtime.cfg.SegmentBytes + 1
+			if h.finalEnd != h.end || h.committedFinalSeg != lastSeg || seenSeg != lastSeg || seenEnd != h.end || !seenFinal {
 				s.terminal = ErrReplayMismatch
 				return
 			}
@@ -746,11 +748,6 @@ func (s *failoverStream) run() {
 					awaiting = nil
 					fenceDeadline = time.Time{}
 					lastFence = now
-					// Every previously committed key at/before the fence must have replayed.
-					if k, ok := lastCommittedAt(h.ledger, acked); ok && (seenSeg < k.segment || seenSeg == k.segment && seenRevision < k.revision) {
-						s.terminal = ErrReplayMismatch
-						return
-					}
 					if migrating {
 						if h.caughtUp(acked) {
 							migrating = false
@@ -800,29 +797,30 @@ func (s *failoverStream) run() {
 					s.terminal = errReplayProtocol
 					return
 				}
-				key, _, err := h.signature(r)
+				meta, err := h.validate(r)
 				if err != nil {
 					s.terminal = err
 					return
 				}
-				if key.segment == seenSeg+1 && seenFinal {
+				if meta.segment == seenSeg+1 && seenFinal {
 					seenSeg++
 					seenRevision = 0
 					seenFinal = false
 				}
-				if key.segment != seenSeg || key.revision != seenRevision+1 || seenFinal || r.InputAnchor.EndOffset < seenEnd {
+				// 单条 attempt 内校验段号连续、revision 递增与偏移单调。
+				if meta.segment != seenSeg || r.Revision != seenRevision+1 || seenFinal || meta.end < seenEnd {
 					s.terminal = ErrReplayMismatch
 					return
 				}
-				seenRevision = key.revision
-				seenEnd = r.InputAnchor.EndOffset
-				seenFinal = r.IsFinal
-				duplicate, err := h.check(r)
+				seenRevision = r.Revision
+				seenEnd = meta.end
+				seenFinal = meta.isFinal
+				suppress, err := h.shouldSuppress(meta)
 				if err != nil {
 					s.terminal = err
 					return
 				}
-				if duplicate {
+				if suppress {
 					continue
 				}
 				if pending != nil {
@@ -835,15 +833,4 @@ func (s *failoverStream) run() {
 			}
 		}
 	}
-}
-func lastCommittedAt(ledger map[replayKey]replaySignature, end uint64) (replayKey, bool) {
-	var last replayKey
-	ok := false
-	for k, s := range ledger {
-		if s.origin != asrv1.ResultInputAnchor_INPUT_END && s.end <= end && (!ok || k.segment > last.segment || k.segment == last.segment && k.revision > last.revision) {
-			last = k
-			ok = true
-		}
-	}
-	return last, ok
 }

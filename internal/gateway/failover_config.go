@@ -11,24 +11,22 @@ import (
 
 var (
 	ErrReplayBudget     = errors.New("worker replay budget exceeded")
-	ErrReplayMismatch   = errors.New("worker replay result mismatch")
+	ErrReplayMismatch   = errors.New("worker replay structure mismatch")
 	ErrMigrationExpired = errors.New("worker migration budget expired")
 	errFenceTimeout     = errors.New("worker execution fence timeout")
 	errReplayProtocol   = errors.New("invalid worker replay protocol")
 )
 
-// FailoverConfig explicitly opts v2 into replay. Profile identifies immutable
-// model/SDK/decoding configuration, not an arbitrary model display name.
+// FailoverConfig 是 v2 分段故障迁移配置，Profile 为兼容模型与配置标识。
 type FailoverConfig struct {
 	Profile                                                     string
 	SegmentBytes                                                uint64
-	MaxAudioBytes                                               uint64 // logical whole-session cap, must match Ready.
-	MaxReplayBytes                                              uint64 // PCM including pinned/in-flight history per session.
+	MaxAudioBytes                                               uint64 // 逻辑整场音频字节上限，需与 Worker Ready 一致。
+	MaxReplayBytes                                              uint64 // 单会话保留回放 PCM 上限。
 	MaxReplayChunks                                             int
-	MaxRevisions                                                int // fingerprint entries, retained independently of client ACK.
 	GlobalReplayBytes                                           uint64
 	MaxConcurrentMigrations                                     int
-	MaxAttempts                                                 int // replacement attempts for the whole logical session.
+	MaxAttempts                                                 int // 单场逻辑会话最大替代尝试次数。
 	ReadyTimeout, FenceInterval, FenceTimeout, MigrationTimeout time.Duration
 	SlowMigration                                               SlowMigrationConfig // 可选慢节点迁移与积压软/硬水位配置
 }
@@ -42,9 +40,6 @@ func normalizeFailover(c FailoverConfig) (FailoverConfig, error) {
 	}
 	if c.MaxReplayChunks == 0 {
 		c.MaxReplayChunks = 2048
-	}
-	if c.MaxRevisions == 0 {
-		c.MaxRevisions = 2048
 	}
 	if c.GlobalReplayBytes == 0 {
 		c.GlobalReplayBytes = 64 << 20
@@ -67,7 +62,7 @@ func normalizeFailover(c FailoverConfig) (FailoverConfig, error) {
 	if c.MigrationTimeout == 0 {
 		c.MigrationTimeout = 10 * time.Second
 	}
-	if c.MaxReplayBytes < c.SegmentBytes || c.GlobalReplayBytes < c.MaxReplayBytes || c.MaxReplayChunks < 1 || c.MaxRevisions < 1 || c.MaxAttempts < 1 || c.MaxAttempts > 8 || c.MaxConcurrentMigrations < 1 || c.ReadyTimeout < 0 || c.FenceInterval < 0 || c.FenceTimeout < 0 || c.MigrationTimeout < 0 {
+	if c.MaxReplayBytes < c.SegmentBytes || c.GlobalReplayBytes < c.MaxReplayBytes || c.MaxReplayChunks < 1 || c.MaxAttempts < 1 || c.MaxAttempts > 8 || c.MaxConcurrentMigrations < 1 || c.ReadyTimeout < 0 || c.FenceInterval < 0 || c.FenceTimeout < 0 || c.MigrationTimeout < 0 {
 		return c, errReplayProtocol
 	}
 	var err error

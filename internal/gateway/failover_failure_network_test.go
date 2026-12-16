@@ -33,7 +33,8 @@ type failureNetworkBackend struct {
 	longSegment   bool
 	failNext      atomic.Bool
 	calls, active atomic.Int32
-	corrupt       bool          // Immutable after server starts.
+	corrupt       bool          // 注入结构违规（跳过 revision），用于验证 replay_mismatch 分类。
+	altText       bool          // 改写响应文本，用于验证非确定性重放可正常恢复。
 	replayGate    chan struct{} // Optional barrier at the second replayed audio frame.
 	replayReached chan struct{}
 }
@@ -64,9 +65,14 @@ func (s *failureNetworkStream) Recv() (*asrv1.StreamingRecognizeRequest, error) 
 	return r, nil
 }
 func (s *failureNetworkStream) Send(r *asrv1.StreamingRecognizeResponse) error {
-	if s.owner.corrupt && r.Revision > 0 {
+	if (s.owner.corrupt || s.owner.altText) && r.Revision > 0 {
 		r = proto.Clone(r).(*asrv1.StreamingRecognizeResponse)
-		r.Text = "injected mismatch"
+		if s.owner.corrupt {
+			r.Revision++
+		}
+		if s.owner.altText {
+			r.Text = "alt:" + r.Text
+		}
 	}
 	return s.ASRService_StreamingRecognizeServer.Send(r)
 }
@@ -345,4 +351,47 @@ func TestFailoverFailurePathsOverWebSocketTCP(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestFailoverNonDeterministicReplayOverWebSocketTCP 验证真实 WS/TCP 下目标节点输出不同文本时仍可无感恢复。
+func TestFailoverNonDeterministicReplayOverWebSocketTCP(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
+	defer cancel()
+	a, b := &failureNetworkBackend{}, &failureNetworkBackend{altText: true}
+	pool, err := workerpool.NewFailoverPool([]workerpool.WorkerCapacity{
+		failureNetworkWorker(t, "A", a),
+		failureNetworkWorker(t, "B", b),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fc := FailoverConfig{Profile: "test", SegmentBytes: 16, MaxAudioBytes: 128, MigrationTimeout: 3 * time.Second, FenceInterval: time.Second, FenceTimeout: 2 * time.Second}
+	g, err := NewWithFailover(ctx, pool, Config{MaxSessions: 2, V2: &V2Config{}, TailTimeout: 4 * time.Second}, fc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(g.ServeV2HTTP))
+	defer server.Close()
+
+	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(server.URL, "http"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.CloseNow() }()
+	v2WriteJSON(t, ctx, conn, map[string]string{"type": "start", "version": "v2"})
+	var ready wsprotocol.ReadyMessage
+	v2ReadJSON(t, ctx, conn, &ready)
+
+	// 先在 A 上完成首块 partial，再触发故障切到文本不同的 B。
+	failureAudio(t, ctx, conn, 0, 2)
+	v2ReadResult(t, ctx, conn, 1, "1")
+	a.failNext.Store(true)
+	failureAudio(t, ctx, conn, 2, 2)
+	// 重放首块被水位抑制，直接收到第 2 块（seq=2）的新文本。
+	v2ReadResult(t, ctx, conn, 2, "alt:2")
+	failureFinishAt(t, ctx, conn, 4, 3, "alt:2!")
+
+	failureWait(t, ctx, func() bool {
+		return g.Snapshot().ActiveSessions == 0 && g.FailoverSnapshot().ReplayBytes == 0 && a.active.Load() == 0 && b.active.Load() == 0
+	})
 }

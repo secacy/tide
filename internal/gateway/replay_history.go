@@ -1,20 +1,19 @@
 package gateway
 
 import (
-	"crypto/sha256"
-	"fmt"
 	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
 	"strconv"
 	"time"
 )
 
-type replayKey struct{ segment, revision uint64 }
-type replaySignature struct {
-	hash   [32]byte
-	end    uint64
-	origin asrv1.ResultInputAnchor_Origin
-	final  bool
+// replayMeta 是通过结构校验的单条识别结果坐标。
+type replayMeta struct {
+	segment uint64
+	end     uint64
+	origin  asrv1.ResultInputAnchor_Origin
+	isFinal bool
 }
+
 type replayFrame struct {
 	offset     uint64
 	data       []byte
@@ -22,17 +21,17 @@ type replayFrame struct {
 	receivedAt time.Time
 }
 
-// replayHistory is owned solely by the replay actor. Staged admission cannot
-// be sent until the logical coordinator commits it. Original chunk suffixes
-// survive checkpoint trimming; a clipped allocation retains its full charge.
+// replayHistory 由重放 actor 独占，维护未回收音频历史、段级定稿位置与 partial 抑制水位。
 type replayHistory struct {
 	runtime                         *failoverRuntime
 	frames                          []replayFrame
 	staged                          replayFrame
 	hasStaged                       bool
 	end, queuedEnd, start, finalEnd uint64
+	committedFinalSeg               uint64 // 已提交定稿的最大段号，用于段级 final 幂等。
+	deliveredEnd                    uint64 // 已交付结果的最大音频偏移。
+	replayWatermark                 uint64 // 迁移切换时冻结的 partial 抑制水位。
 	bytes                           uint64
-	ledger                          map[replayKey]replaySignature
 }
 
 func (h *replayHistory) reserve(offset uint64, data []byte) error {
@@ -131,24 +130,28 @@ func (h *replayHistory) trim(pin uint64) {
 	}
 	clear(h.frames[len(kept):])
 	h.frames = kept
-	for key := range h.ledger {
-		if key.segment <= h.start/h.runtime.cfg.SegmentBytes {
-			delete(h.ledger, key)
-		}
+}
+
+// onFailover 在切换到替代 attempt 时冻结 partial 抑制水位。
+func (h *replayHistory) onFailover() {
+	if h.deliveredEnd > h.replayWatermark {
+		h.replayWatermark = h.deliveredEnd
 	}
 }
-func (h *replayHistory) signature(r *asrv1.StreamingRecognizeResponse) (replayKey, replaySignature, error) {
+
+// validate 校验响应字段、段范围和 final 边界是否符合协议约定。
+func (h *replayHistory) validate(r *asrv1.StreamingRecognizeResponse) (replayMeta, error) {
 	seg, e := strconv.ParseUint(r.SegmentId, 10, 64)
 	a := r.InputAnchor
 	if e != nil || seg == 0 || r.Revision == 0 || a == nil || r.Progress != nil || r.Ready != nil || r.FenceAck != nil || len(r.Text) > 4096 {
-		return replayKey{}, replaySignature{}, errReplayProtocol
+		return replayMeta{}, errReplayProtocol
 	}
 	c := h.runtime.cfg
 	if seg > (c.MaxAudioBytes-1)/c.SegmentBytes+1 || (seg-1)*c.SegmentBytes >= a.EndOffset || a.EndOffset > min(seg*c.SegmentBytes, h.queuedEnd) || a.Origin < asrv1.ResultInputAnchor_AUDIO_CHUNK || a.Origin > asrv1.ResultInputAnchor_INPUT_END {
-		return replayKey{}, replaySignature{}, errReplayProtocol
+		return replayMeta{}, errReplayProtocol
 	}
 	if a.Origin == asrv1.ResultInputAnchor_SEGMENT_END && a.EndOffset%c.SegmentBytes != 0 {
-		return replayKey{}, replaySignature{}, errReplayProtocol
+		return replayMeta{}, errReplayProtocol
 	}
 	expectedFinalEnd := min(seg*c.SegmentBytes, h.end)
 	expectedOrigin := asrv1.ResultInputAnchor_INPUT_END
@@ -156,43 +159,53 @@ func (h *replayHistory) signature(r *asrv1.StreamingRecognizeResponse) (replayKe
 		expectedOrigin = asrv1.ResultInputAnchor_SEGMENT_END
 	}
 	if r.IsFinal && (a.EndOffset != expectedFinalEnd || a.Origin != expectedOrigin) {
-		return replayKey{}, replaySignature{}, errReplayProtocol
+		return replayMeta{}, errReplayProtocol
 	}
-	return replayKey{seg, r.Revision}, replaySignature{sha256.Sum256([]byte(r.Text)), a.EndOffset, a.Origin, r.IsFinal}, nil
+	return replayMeta{segment: seg, end: a.EndOffset, origin: a.Origin, isFinal: r.IsFinal}, nil
 }
-func (h *replayHistory) check(r *asrv1.StreamingRecognizeResponse) (bool, error) {
-	k, s, e := h.signature(r)
-	if e != nil {
-		return false, e
-	}
-	if old, ok := h.ledger[k]; ok {
-		if old != s {
-			return false, fmt.Errorf("%w: segment %d revision %d", ErrReplayMismatch, k.segment, k.revision)
+
+// shouldSuppress 按段级 final 幂等与 partial 进度水位判定结果是否应静默抑制。
+func (h *replayHistory) shouldSuppress(m replayMeta) (bool, error) {
+	if m.isFinal {
+		if m.segment <= h.committedFinalSeg {
+			return true, nil
 		}
-		return true, nil
+		if m.segment != h.committedFinalSeg+1 {
+			return false, ErrReplayMismatch
+		}
+		return false, nil
 	}
-	if len(h.ledger) >= h.runtime.cfg.MaxRevisions {
-		return false, ErrReplayBudget
+	if m.segment <= h.committedFinalSeg || m.end <= h.replayWatermark {
+		return true, nil
 	}
 	return false, nil
 }
+
+// commit 记录已落盘的识别结果，推进已交付偏移水位与段级定稿号。
 func (h *replayHistory) commit(r *asrv1.StreamingRecognizeResponse) error {
-	k, s, e := h.signature(r)
+	m, e := h.validate(r)
 	if e != nil {
 		return e
 	}
-	h.ledger[k] = s
-	if r.IsFinal {
-		h.finalEnd = s.end
+	if m.end > h.deliveredEnd {
+		h.deliveredEnd = m.end
+	}
+	if m.isFinal {
+		if m.segment > h.committedFinalSeg {
+			h.committedFinalSeg = m.segment
+		}
+		if m.end > h.finalEnd {
+			h.finalEnd = m.end
+		}
 	}
 	return nil
 }
+
 func (h *replayHistory) close() {
 	h.discard()
 	h.runtime.budget.release(h.bytes)
 	h.bytes = 0
 	h.frames = nil
-	h.ledger = nil
 }
 
 // caughtUp compares against logical admission, not just frames already handed

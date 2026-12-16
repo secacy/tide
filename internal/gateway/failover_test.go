@@ -25,7 +25,7 @@ type memoryResult struct {
 }
 type memoryReplayServer struct {
 	startGate                                                               <-chan struct{}
-	failNext, paused, ghost, corrupt, reject, failClose, pauseClose, silent atomic.Bool
+	failNext, paused, ghost, corrupt, skipRevision, multiStep, reject, failClose, pauseClose, silent atomic.Bool
 	opens                                                                   atomic.Int32
 	mu                                                                      sync.Mutex
 	bases                                                                   []uint64
@@ -89,6 +89,9 @@ func (s *memoryReplayRPC) Send(r *asrv1.StreamingRecognizeRequest) error {
 	}
 	s.n += uint64(len(r.Data))
 	s.result(false, asrv1.ResultInputAnchor_AUDIO_CHUNK)
+	if s.server.multiStep.Load() {
+		s.result(false, asrv1.ResultInputAnchor_AUDIO_CHUNK)
+	}
 	if s.n%16 == 0 {
 		s.result(true, asrv1.ResultInputAnchor_SEGMENT_END)
 	}
@@ -99,12 +102,18 @@ func (s *memoryReplayRPC) result(final bool, origin asrv1.ResultInputAnchor_Orig
 		return
 	}
 	s.revision++
+	if s.server.skipRevision.Load() {
+		s.revision++
+	}
 	text := fmt.Sprint(s.n - (s.segment-1)*16)
+	if s.server.multiStep.Load() && !final {
+		text = fmt.Sprintf("%s#%d", text, s.revision)
+	}
 	if s.server.silent.Load() {
 		text = ""
 	}
 	if s.server.corrupt.Load() {
-		text = "corrupt"
+		text = fmt.Sprintf("alt-%d-%d", s.n, s.revision)
 	}
 	s.emit(&asrv1.StreamingRecognizeResponse{SegmentId: strconv.FormatUint(s.segment, 10), Text: text, IsFinal: final, Revision: s.revision, InputAnchor: &asrv1.ResultInputAnchor{EndOffset: s.n, Origin: origin}})
 }
@@ -148,7 +157,7 @@ func newReplayFixture(t *testing.T, servers ...*memoryReplayServer) (*failoverSt
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := normalizeFailover(FailoverConfig{Profile: "test", SegmentBytes: 16, MaxAudioBytes: 128, MaxReplayBytes: 64, GlobalReplayBytes: 128, MaxReplayChunks: 64, MaxRevisions: 64, FenceInterval: 5 * time.Millisecond, FenceTimeout: 50 * time.Millisecond, ReadyTimeout: 50 * time.Millisecond, MigrationTimeout: time.Second})
+	cfg, err := normalizeFailover(FailoverConfig{Profile: "test", SegmentBytes: 16, MaxAudioBytes: 128, MaxReplayBytes: 64, GlobalReplayBytes: 128, MaxReplayChunks: 64, FenceInterval: 5 * time.Millisecond, FenceTimeout: 50 * time.Millisecond, ReadyTimeout: 50 * time.Millisecond, MigrationTimeout: time.Second})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -260,17 +269,114 @@ func TestFailoverDetectsSilentPausedWorkerDespiteSuccessfulSends(t *testing.T) {
 		}
 	})
 }
-func TestFailoverRejectsChangedReplayInsteadOfHidingIt(t *testing.T) {
+func TestFailoverToleratesNonDeterministicReplayAndSuppressesWatermark(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, b := &memoryReplayServer{}, &memoryReplayServer{}
+		// 目标节点输出不同文本且同块触发多步 partial，验证不触发误杀且不倒带。
+		b.corrupt.Store(true)
+		b.multiStep.Store(true)
+		s, _, _ := newReplayFixture(t, a, b)
+		admitReplay(t, s, 0, []byte{0, 0})
+		first := readReplay(t, s)
+		if first.InputAnchor.EndOffset != 2 || first.Text != "2" {
+			t.Fatal(first)
+		}
+		a.failNext.Store(true)
+		admitReplay(t, s, 2, []byte{1, 0})
+		// 重放 offset<=2 的所有 partial 均被水位抑制，直接收到 offset=4 的新 partial。
+		p1 := readReplay(t, s)
+		p2 := readReplay(t, s)
+		if p1.InputAnchor.EndOffset != 4 || p2.InputAnchor.EndOffset != 4 || p1.Text == p2.Text {
+			t.Fatalf("unexpected post-watermark multi-step partials: p1=%v p2=%v", p1, p2)
+		}
+		tail := finishReplay(t, s)
+		if len(tail) != 2 || tail[0].IsFinal || !tail[1].IsFinal || tail[1].InputAnchor.EndOffset != 4 {
+			t.Fatalf("unexpected tail: %v", tail)
+		}
+	})
+}
+
+func TestFailoverRejectsStructuralReplayMismatch(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		a, b := &memoryReplayServer{}, &memoryReplayServer{}
 		s, _, _ := newReplayFixture(t, a, b)
 		admitReplay(t, s, 0, []byte{0, 0})
 		readReplay(t, s)
-		b.corrupt.Store(true)
+		b.skipRevision.Store(true)
 		a.failNext.Store(true)
 		admitReplay(t, s, 2, []byte{0, 0})
 		if _, err := s.Recv(); !errors.Is(err, ErrReplayMismatch) {
 			t.Fatalf("got %v", err)
+		}
+	})
+}
+
+func TestFailoverEndAfterPartialAtEndOffsetStillDeliversFinal(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, b := &memoryReplayServer{}, &memoryReplayServer{}
+		a.paused.Store(false)
+		b.corrupt.Store(true)
+		s, _, _ := newReplayFixture(t, a, b)
+		admitReplay(t, s, 0, []byte{0, 0})
+		got := readReplay(t, s)
+		if got.InputAnchor.EndOffset != 2 {
+			t.Fatal(got)
+		}
+		// 故障前已交付 offset=2 的 partial（replayWatermark=2），随后在 CloseSend 阶段故障。
+		a.paused.Store(true)
+		tail := finishReplay(t, s)
+		// 重放期 <=2 的 partial 被抑制，但同偏移的 final 不受水位拦截，必须正常交付。
+		if len(tail) != 1 || !tail[0].IsFinal || tail[0].InputAnchor.EndOffset != 2 {
+			t.Fatalf("expected single final without rewound partial, got %v", tail)
+		}
+	})
+}
+
+func TestFailoverAfterInputEndSuppressesDifferentFinalAndCompletes(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, b := &memoryReplayServer{}, &memoryReplayServer{}
+		a.failClose.Store(true)
+		// 新节点重放末段产出的 final 文本不同，仍按段号幂等抑制并正常完成 EOF。
+		b.corrupt.Store(true)
+		s, r, _ := newReplayFixture(t, a, b)
+		admitReplay(t, s, 0, []byte{0, 0})
+		readReplay(t, s)
+		tail := finishReplay(t, s)
+		if len(tail) != 2 || !tail[1].IsFinal || tail[1].Text != "2" {
+			t.Fatalf("expected original committed final without duplicate, got %v", tail)
+		}
+		if snap := r.snapshot(); snap.Attempts != 1 {
+			t.Fatal(snap)
+		}
+	})
+}
+
+func TestFailoverConsecutiveFailoversPreserveMonotonicWatermark(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, b, c := &memoryReplayServer{}, &memoryReplayServer{}, &memoryReplayServer{}
+		b.corrupt.Store(true)
+		c.corrupt.Store(true)
+		s, r, _ := newReplayFixture(t, a, b, c)
+		admitReplay(t, s, 0, []byte{0, 0})
+		readReplay(t, s)
+		admitReplay(t, s, 2, []byte{1, 0})
+		if got := readReplay(t, s); got.InputAnchor.EndOffset != 4 {
+			t.Fatal(got)
+		}
+		// 第一次故障切到 b，b 在重放第一块后即失败（未追平水位 4），二次切到 c。
+		a.failNext.Store(true)
+		b.failNext.Store(true)
+		admitReplay(t, s, 4, []byte{2, 0})
+		got := readReplay(t, s)
+		if got.InputAnchor.EndOffset != 6 {
+			t.Fatalf("watermark regressed across consecutive failovers: %v", got)
+		}
+		tail := finishReplay(t, s)
+		if len(tail) != 2 || tail[0].IsFinal || !tail[1].IsFinal || tail[1].InputAnchor.EndOffset != 6 {
+			t.Fatalf("unexpected tail: %v", tail)
+		}
+		if snap := r.snapshot(); snap.Attempts != 2 {
+			t.Fatalf("expected 2 replacement attempts, got %+v", snap)
 		}
 	})
 }
@@ -296,7 +402,7 @@ func TestFailoverBudgetAndCancellationDuringCapacityWait(t *testing.T) {
 func TestReplayCheckpointKeepsFinalUntilNextInputAndClipsOriginalChunk(t *testing.T) {
 	cfg, _ := normalizeFailover(FailoverConfig{Profile: "test", SegmentBytes: 16, MaxAudioBytes: 128, MaxReplayBytes: 64, GlobalReplayBytes: 128})
 	runtime := &failoverRuntime{cfg: cfg, budget: &replayBudget{cfg: cfg, changed: make(chan struct{})}}
-	h := replayHistory{runtime: runtime, ledger: map[replayKey]replaySignature{}}
+	h := replayHistory{runtime: runtime}
 	defer h.close()
 	if err := h.reserve(0, make([]byte, 20)); err != nil {
 		t.Fatal(err)
@@ -525,11 +631,11 @@ func TestReplayRejectsPartialBoundaryFinalWithWrongOrigin(t *testing.T) {
 	cfg, _ := normalizeFailover(FailoverConfig{Profile: "test", SegmentBytes: 16, MaxAudioBytes: 128})
 	h := replayHistory{runtime: &failoverRuntime{cfg: cfg}, end: 2, queuedEnd: 2}
 	r := &asrv1.StreamingRecognizeResponse{SegmentId: "1", Revision: 1, IsFinal: true, InputAnchor: &asrv1.ResultInputAnchor{EndOffset: 2, Origin: asrv1.ResultInputAnchor_SEGMENT_END}}
-	if _, _, err := h.signature(r); err == nil {
+	if _, err := h.validate(r); err == nil {
 		t.Fatal("partial segment masqueraded as a normal segment boundary")
 	}
 	r.InputAnchor.Origin = asrv1.ResultInputAnchor_INPUT_END
-	if _, _, err := h.signature(r); err != nil {
+	if _, err := h.validate(r); err != nil {
 		t.Fatal(err)
 	}
 }
