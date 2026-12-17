@@ -78,7 +78,9 @@ func run(ctx context.Context, cfg workerConfig) error {
 	defer grpcListener.Close()
 
 	if cfg.MetricsListenAddr != "" {
-		metricsServer, err := telemetry.Listen(cfg.MetricsListenAddr, telemetry.NewRegistry())
+		registry := telemetry.NewRegistry()
+		registerWorkerMetrics(registry, worker)
+		metricsServer, err := telemetry.Listen(cfg.MetricsListenAddr, registry)
 		if err != nil {
 			return fmt.Errorf("listen for worker metrics: %w", err)
 		}

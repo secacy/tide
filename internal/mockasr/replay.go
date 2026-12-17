@@ -112,7 +112,12 @@ func (a *replayTimingAcc) add(us uint64) {
 	}
 }
 
+const mockReplayMaxChunkBytes = 3200
+
 func (a *replayTimingAcc) drain(fenceWaitUs uint64) *asrv1.WorkerTiming {
+	if a.count == 0 && fenceWaitUs == 0 {
+		return nil
+	}
 	t := &asrv1.WorkerTiming{
 		DecodeCount:      a.count,
 		DecodeSumTotalUs: a.sumUs,
@@ -143,7 +148,7 @@ func (w *Worker) streamingRecognizeReplay(stream asrv1.ASRService_StreamingRecog
 	if startReq.Profile != w.cfg.ReplayProfile || startReq.SegmentBytes != w.cfg.SegmentBytes {
 		return status.Error(codes.FailedPrecondition, "replay profile or segment_bytes mismatch")
 	}
-	if startReq.BaseOffset > w.cfg.MaxAudioBytes || startReq.BaseOffset%w.cfg.SegmentBytes != 0 {
+	if startReq.BaseOffset >= w.cfg.MaxAudioBytes || startReq.BaseOffset%w.cfg.SegmentBytes != 0 {
 		return status.Error(codes.InvalidArgument, "invalid replay base_offset")
 	}
 
@@ -153,7 +158,7 @@ func (w *Worker) streamingRecognizeReplay(stream asrv1.ASRService_StreamingRecog
 			BaseOffset:    startReq.BaseOffset,
 			SegmentBytes:  w.cfg.SegmentBytes,
 			MaxAudioBytes: w.cfg.MaxAudioBytes,
-			MaxChunkBytes: 3200,
+			MaxChunkBytes: mockReplayMaxChunkBytes,
 		},
 	}); err != nil {
 		return err
@@ -171,6 +176,7 @@ func (w *Worker) streamingRecognizeReplay(stream asrv1.ASRService_StreamingRecog
 	segEnd := seg * segBytes
 	nextPartialAt := segStart + partialStepBytes
 	var revision uint64
+	var lastFence uint64
 	segFinalized := false
 	var timing replayTimingAcc
 
@@ -212,7 +218,7 @@ func (w *Worker) streamingRecognizeReplay(stream asrv1.ASRService_StreamingRecog
 			return status.Error(codes.InvalidArgument, "duplicate replay start")
 		}
 		if fence := req.GetFence(); fence != nil {
-			if len(req.GetData()) != 0 || fence.EndOffset != cursor {
+			if len(req.GetData()) != 0 || fence.Id == 0 || fence.Id <= lastFence || fence.EndOffset != cursor {
 				return status.Error(codes.InvalidArgument, "invalid replay fence")
 			}
 			w.fencesProcessed.Add(1)
@@ -225,15 +231,19 @@ func (w *Worker) streamingRecognizeReplay(stream asrv1.ASRService_StreamingRecog
 			}); err != nil {
 				return err
 			}
+			lastFence = fence.Id
 			continue
 		}
 
 		chunk := req.GetData()
 		if len(chunk) == 0 {
-			continue
+			return status.Error(codes.InvalidArgument, "empty replay audio")
 		}
 		if len(chunk)%audio.BytesDepth != 0 {
 			return status.Errorf(codes.InvalidArgument, "invalid PCM chunk size %d", len(chunk))
+		}
+		if len(chunk) > mockReplayMaxChunkBytes {
+			return status.Error(codes.ResourceExhausted, "audio chunk limit exceeded")
 		}
 		if cursor+uint64(len(chunk)) > w.cfg.MaxAudioBytes {
 			return status.Error(codes.ResourceExhausted, "max_audio_bytes exceeded")

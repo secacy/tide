@@ -8,6 +8,8 @@ import (
 
 	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type fakeReplayServerStream struct {
@@ -90,5 +92,78 @@ func TestReplayModeSegmentsFencesAnchorsAndStats(t *testing.T) {
 	stats := w.StatsSnapshot()
 	if stats.ActiveStreams != 0 || stats.TotalStreams != 1 || stats.ChunksProcessed != 3 || stats.FencesProcessed != 1 {
 		t.Fatalf("unexpected mock stats: %+v", stats)
+	}
+	// EOF final 在无新 decode 时不应携带空 WorkerTiming（与 realasr 保持一致）。
+	if stream.sent[5].GetTiming() != nil {
+		t.Fatalf("expected nil timing on EOF final without new decode, got %+v", stream.sent[5].GetTiming())
+	}
+}
+
+func TestReplayModeProtocolAlignmentWithRealASR(t *testing.T) {
+	w, err := New(Config{
+		EnableReplay:  true,
+		ReplayProfile: "mock-prof",
+		SegmentBytes:  6400,
+		MaxAudioBytes: 12800,
+		PartialEvery:  100 * time.Millisecond,
+		ResponseDelay: 0,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name string
+		in   []*asrv1.StreamingRecognizeRequest
+		want codes.Code
+	}{
+		{
+			name: "base_offset_equals_max_audio",
+			in: []*asrv1.StreamingRecognizeRequest{
+				{Start: &asrv1.ReplayStart{Profile: "mock-prof", BaseOffset: 12800, SegmentBytes: 6400}},
+			},
+			want: codes.InvalidArgument,
+		},
+		{
+			name: "zero_fence_id",
+			in: []*asrv1.StreamingRecognizeRequest{
+				{Start: &asrv1.ReplayStart{Profile: "mock-prof", BaseOffset: 0, SegmentBytes: 6400}},
+				{Fence: &asrv1.ReplayFence{Id: 0, EndOffset: 0}},
+			},
+			want: codes.InvalidArgument,
+		},
+		{
+			name: "non_monotonic_fence_id",
+			in: []*asrv1.StreamingRecognizeRequest{
+				{Start: &asrv1.ReplayStart{Profile: "mock-prof", BaseOffset: 0, SegmentBytes: 6400}},
+				{Fence: &asrv1.ReplayFence{Id: 2, EndOffset: 0}},
+				{Fence: &asrv1.ReplayFence{Id: 2, EndOffset: 0}},
+			},
+			want: codes.InvalidArgument,
+		},
+		{
+			name: "empty_audio_chunk",
+			in: []*asrv1.StreamingRecognizeRequest{
+				{Start: &asrv1.ReplayStart{Profile: "mock-prof", BaseOffset: 0, SegmentBytes: 6400}},
+				{Data: nil},
+			},
+			want: codes.InvalidArgument,
+		},
+		{
+			name: "oversized_audio_chunk",
+			in: []*asrv1.StreamingRecognizeRequest{
+				{Start: &asrv1.ReplayStart{Profile: "mock-prof", BaseOffset: 0, SegmentBytes: 6400}},
+				{Data: make([]byte, 3202)},
+			},
+			want: codes.ResourceExhausted,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			stream := &fakeReplayServerStream{ctx: context.Background(), in: tc.in}
+			err := w.StreamingRecognize(stream)
+			if status.Code(err) != tc.want {
+				t.Fatalf("got code=%v (%v), want %v", status.Code(err), err, tc.want)
+			}
+		})
 	}
 }

@@ -90,13 +90,12 @@ type replayServer struct {
 	firstErr  error
 	worker    *Worker
 	start     *asrv1.ReplayStart
-	engine    SegmentedEngine
+	fence     fenceEngine
 	timing    *replayTimingCollector
 	submitted uint64
 	lastFence uint64
 	segment   string
 	revision  uint64
-	fatal     error
 }
 
 func (w *Worker) recognizeReplay(stream asrv1.ASRService_StreamingRecognizeServer) error {
@@ -113,32 +112,35 @@ func (w *Worker) recognizeReplay(stream asrv1.ASRService_StreamingRecognizeServe
 	}
 	timing := &replayTimingCollector{}
 	wrapper := &replayServer{ASRService_StreamingRecognizeServer: stream, worker: w, start: start, timing: timing}
-	copyWorker := *w
-	copyWorker.cfg.EmitInputAnchors = true
-	copyWorker.segmentedFactory = func(ctx context.Context) (SegmentedEngine, error) {
-		prev := commandObserver(ctx)
-		observedCtx := WithCommandObserver(ctx, func(o ExecutorObservation) {
-			timing.observe(o)
-			if prev != nil {
-				prev(o)
+	return w.recognizeSegmentedWithOptions(wrapper, segmentedRunOptions{
+		emitInputAnchors: true,
+		factory: func(ctx context.Context) (SegmentedEngine, error) {
+			prev := commandObserver(ctx)
+			observedCtx := WithCommandObserver(ctx, func(o ExecutorObservation) {
+				timing.observe(o)
+				if prev != nil {
+					prev(o)
+				}
+			})
+			return w.segmentedFactory(observedCtx)
+		},
+		onEngineReady: func(engine SegmentedEngine) error {
+			fe, ok := engine.(fenceEngine)
+			if !ok {
+				return status.Error(codes.FailedPrecondition, "engine lacks execution fence")
 			}
-		})
-		engine, err := w.segmentedFactory(observedCtx)
-		if err != nil {
-			return engine, err
-		}
-		if engine == nil {
-			return nil, status.Error(codes.Internal, "nil replay engine")
-		}
-		wrapper.engine = engine
-		if _, ok := engine.(interface{ Fence() error }); !ok {
-			wrapper.fatal = status.Error(codes.FailedPrecondition, "engine lacks execution fence")
-			return engine, nil
-		}
-		wrapper.fatal = stream.Send(&asrv1.StreamingRecognizeResponse{Ready: &asrv1.ReplayReady{Profile: start.Profile, BaseOffset: start.BaseOffset, SegmentBytes: start.SegmentBytes, MaxAudioBytes: uint64(w.cfg.MaxAudioBytes), MaxChunkBytes: uint64(w.cfg.MaxChunkBytes)}})
-		return engine, nil // common runner owns Close even if Ready sending failed.
-	}
-	return copyWorker.recognizeSegmented(wrapper)
+			wrapper.fence = fe
+			return stream.Send(&asrv1.StreamingRecognizeResponse{
+				Ready: &asrv1.ReplayReady{
+					Profile:       start.Profile,
+					BaseOffset:    start.BaseOffset,
+					SegmentBytes:  start.SegmentBytes,
+					MaxAudioBytes: uint64(w.cfg.MaxAudioBytes),
+					MaxChunkBytes: uint64(w.cfg.MaxChunkBytes),
+				},
+			})
+		},
+	})
 }
 
 func (s *replayServer) Recv() (*asrv1.StreamingRecognizeRequest, error) {
@@ -150,9 +152,6 @@ func (s *replayServer) Recv() (*asrv1.StreamingRecognizeRequest, error) {
 			return r, e
 		}
 		return s.ASRService_StreamingRecognizeServer.Recv()
-	}
-	if s.fatal != nil {
-		return nil, s.fatal
 	}
 	for {
 		r, err := s.ASRService_StreamingRecognizeServer.Recv()
@@ -170,11 +169,10 @@ func (s *replayServer) Recv() (*asrv1.StreamingRecognizeRequest, error) {
 				return nil, status.Error(codes.InvalidArgument, "invalid execution fence")
 			}
 			// The execution fence traverses the native owner even between segments.
-			probe, ok := s.engine.(interface{ Fence() error })
-			if !ok {
+			if s.fence == nil {
 				return nil, status.Error(codes.FailedPrecondition, "engine lacks execution fence")
 			}
-			if e := probe.Fence(); e != nil {
+			if e := s.fence.Fence(); e != nil {
 				return nil, modelFailure(e, "execution fence failed")
 			}
 

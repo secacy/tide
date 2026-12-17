@@ -156,7 +156,7 @@ func (w *Worker) recognizeSingle(stream asrv1.ASRService_StreamingRecognizeServe
 
 	// 成功取得 Engine 后立即注册清理。
 	// 即使已经取消，也必须等待 Close 执行完成。
-	if factoryErr == nil && engine != nil {
+	if factoryErr == nil && !executorIsNil(engine) {
 		defer finishEngine(engine, &runErr)
 	}
 
@@ -167,7 +167,7 @@ func (w *Worker) recognizeSingle(stream asrv1.ASRService_StreamingRecognizeServe
 		// 创建失败时，Factory 负责清理部分创建的资源。
 		return modelFailure(factoryErr, "model creation failed")
 	}
-	if engine == nil {
+	if executorIsNil(engine) {
 		return status.Error(codes.Internal, "model factory returned nil engine")
 	}
 	// 每场 RPC 使用独立映射器
@@ -196,7 +196,7 @@ func (w *Worker) recognizeSingle(stream asrv1.ASRService_StreamingRecognizeServe
 				return status.Error(codes.InvalidArgument, "audio stream is empty")
 			}
 
-			if err := w.finishSegment(stream, engine, mapper, uint64(total), asrv1.ResultInputAnchor_INPUT_END); err != nil {
+			if err := w.finishSegment(stream, engine, mapper, uint64(total), asrv1.ResultInputAnchor_INPUT_END, w.cfg.EmitInputAnchors); err != nil {
 				return err
 			}
 
@@ -208,27 +208,12 @@ func (w *Worker) recognizeSingle(stream asrv1.ASRService_StreamingRecognizeServe
 			return recvErr
 		}
 
-		if req == nil {
-			return status.Error(codes.InvalidArgument, "nil audio request")
+		data, err := validateAudioRequest(req, w.cfg.MaxChunkBytes)
+		if err != nil {
+			return err
 		}
-
-		if req.Start != nil || req.Fence != nil {
-			return status.Error(codes.FailedPrecondition, "replay controls require replay mode")
-		}
-		data := req.GetData()
-
-		// 空数据块不进入模型。
 		if len(data) == 0 {
 			continue
-		}
-
-		// PCM S16LE 每个样本占两个字节。
-		if len(data)%2 != 0 {
-			return status.Error(codes.InvalidArgument, "unaligned PCM audio")
-		}
-
-		if len(data) > w.cfg.MaxChunkBytes {
-			return status.Error(codes.ResourceExhausted, "audio chunk limit exceeded")
 		}
 
 		// 超限块不得进入模型。
@@ -257,17 +242,38 @@ func (w *Worker) recognizeSingle(stream asrv1.ASRService_StreamingRecognizeServe
 		total += len(data)
 
 		// 每次提交音频后，处理当前所有可执行解码步骤。
-		if err := w.drain(stream, engine, mapper, uint64(total), asrv1.ResultInputAnchor_AUDIO_CHUNK); err != nil {
+		if err := w.drain(stream, engine, mapper, uint64(total), asrv1.ResultInputAnchor_AUDIO_CHUNK, w.cfg.EmitInputAnchors); err != nil {
 			return err
 		}
 	}
+}
 
+// validateAudioRequest 统一校验单段/分段模式下的非 EOF 请求帧，返回原始 PCM 切片。
+// 空数据块返回 (nil, nil)，由调用方跳过而不进入模型。
+func validateAudioRequest(req *asrv1.StreamingRecognizeRequest, maxChunkBytes int) ([]byte, error) {
+	if req == nil {
+		return nil, status.Error(codes.InvalidArgument, "nil audio request")
+	}
+	if req.Start != nil || req.Fence != nil {
+		return nil, status.Error(codes.FailedPrecondition, "replay controls require replay mode")
+	}
+	data := req.GetData()
+	if len(data) == 0 {
+		return nil, nil
+	}
+	if len(data)%2 != 0 {
+		return nil, status.Error(codes.InvalidArgument, "unaligned PCM audio")
+	}
+	if len(data) > maxChunkBytes {
+		return nil, status.Error(codes.ResourceExhausted, "audio chunk limit exceeded")
+	}
+	return data, nil
 }
 
 // finishSegment 正常刷新当前流、排空尾部并发送 final；不释放或换流。
 // 任一步失败直接返回，发送失败不重试，不补发成功结果。
 func (w *Worker) finishSegment(stream asrv1.ASRService_StreamingRecognizeServer, engine Engine, mapper *snapshotMapper,
-	endOffset uint64, origin asrv1.ResultInputAnchor_Origin) error {
+	endOffset uint64, origin asrv1.ResultInputAnchor_Origin, emitAnchors bool) error {
 	ctx := stream.Context()
 	if err := contextFailure(ctx); err != nil {
 		return err
@@ -279,16 +285,16 @@ func (w *Worker) finishSegment(stream asrv1.ASRService_StreamingRecognizeServer,
 	if finishErr != nil {
 		return modelFailure(finishErr, "model finish failed")
 	}
-	if err := w.drain(stream, engine, mapper, endOffset, origin); err != nil {
+	if err := w.drain(stream, engine, mapper, endOffset, origin, emitAnchors); err != nil {
 		return err
 	}
-	return w.sendSnapshot(stream, engine, mapper, true, endOffset, origin)
+	return w.sendSnapshot(stream, engine, mapper, true, endOffset, origin, emitAnchors)
 }
 
 // drain 执行当前可运行的解码步骤，每步之后尝试发送 partial。
 // 这里的排空仅指暂时没有可执行解码步骤，不是已处理字节确认。
 func (w *Worker) drain(stream asrv1.ASRService_StreamingRecognizeServer,
-	engine Engine, mapper *snapshotMapper, endOffset uint64, origin asrv1.ResultInputAnchor_Origin) error {
+	engine Engine, mapper *snapshotMapper, endOffset uint64, origin asrv1.ResultInputAnchor_Origin, emitAnchors bool) error {
 	ctx := stream.Context()
 
 	for {
@@ -328,7 +334,7 @@ func (w *Worker) drain(stream asrv1.ASRService_StreamingRecognizeServer,
 			stream,
 			engine,
 			mapper,
-			false, endOffset, origin,
+			false, endOffset, origin, emitAnchors,
 		); err != nil {
 			return err
 		}
@@ -339,7 +345,7 @@ func (w *Worker) drain(stream asrv1.ASRService_StreamingRecognizeServer,
 // final=true 只用于 Finish 和最终 drain 均成功之后。
 // endOffset 是原始输入前缀，origin 在整轮 drain/Finish 中保持不变。
 func (w *Worker) sendSnapshot(stream asrv1.ASRService_StreamingRecognizeServer,
-	engine Engine, mapper *snapshotMapper, final bool, endOffset uint64, origin asrv1.ResultInputAnchor_Origin) error {
+	engine Engine, mapper *snapshotMapper, final bool, endOffset uint64, origin asrv1.ResultInputAnchor_Origin, emitAnchors bool) error {
 	ctx := stream.Context()
 
 	if err := contextFailure(ctx); err != nil {
@@ -365,7 +371,7 @@ func (w *Worker) sendSnapshot(stream asrv1.ASRService_StreamingRecognizeServer,
 		return nil
 	}
 	// 每次实际输出冻结一份独立元数据，不引用以后会变化的输入计数。
-	if w.cfg.EmitInputAnchors {
+	if emitAnchors {
 		resp.InputAnchor = &asrv1.ResultInputAnchor{EndOffset: endOffset, Origin: origin}
 	}
 

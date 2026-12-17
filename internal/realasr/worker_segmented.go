@@ -9,12 +9,26 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// segmentedRunOptions 允许 Replay 模式在不复制 Worker 的前提下注入工厂包装、强制输入锚点与建流后握手钩子。
+type segmentedRunOptions struct {
+	factory          SegmentedEngineFactory
+	emitInputAnchors bool
+	onEngineReady    func(SegmentedEngine) error
+}
+
 // recognizeSegmented 串行拥有整场模型、当前片段快照和原始输入计数。
 // 每场仅调用工厂一次；无论成功或失败，Close 返回后才离开此分支。
-func (w *Worker) recognizeSegmented(stream asrv1.ASRService_StreamingRecognizeServer) (runErr error) {
+func (w *Worker) recognizeSegmented(stream asrv1.ASRService_StreamingRecognizeServer) error {
+	return w.recognizeSegmentedWithOptions(stream, segmentedRunOptions{
+		factory:          w.segmentedFactory,
+		emitInputAnchors: w.cfg.EmitInputAnchors,
+	})
+}
+
+func (w *Worker) recognizeSegmentedWithOptions(stream asrv1.ASRService_StreamingRecognizeServer, opts segmentedRunOptions) (runErr error) {
 	ctx := stream.Context()
-	engine, factoryErr := w.segmentedFactory(ctx)
-	if factoryErr == nil && engine != nil {
+	engine, factoryErr := opts.factory(ctx)
+	if factoryErr == nil && !executorIsNil(engine) {
 		defer finishEngine(engine, &runErr)
 	}
 	if err := contextFailure(ctx); err != nil {
@@ -23,8 +37,13 @@ func (w *Worker) recognizeSegmented(stream asrv1.ASRService_StreamingRecognizeSe
 	if factoryErr != nil {
 		return modelFailure(factoryErr, "model creation failed")
 	}
-	if engine == nil {
+	if executorIsNil(engine) {
 		return status.Error(codes.Internal, "model factory returned nil engine")
+	}
+	if opts.onEngineReady != nil {
+		if err := opts.onEngineReady(engine); err != nil {
+			return err
+		}
 	}
 	cursor, err := newSegmentCursor(w.cfg.MaxAudioBytes, w.maxSegmentBytes)
 	if err != nil {
@@ -49,7 +68,7 @@ func (w *Worker) recognizeSegmented(stream asrv1.ASRService_StreamingRecognizeSe
 				return status.Error(codes.InvalidArgument, "audio stream is empty")
 			}
 			if segmentActive {
-				if err := w.finishSegment(stream, engine, mapper, uint64(cursor.totalBytes), asrv1.ResultInputAnchor_INPUT_END); err != nil {
+				if err := w.finishSegment(stream, engine, mapper, uint64(cursor.totalBytes), asrv1.ResultInputAnchor_INPUT_END, opts.emitInputAnchors); err != nil {
 					return err
 				}
 				engine.ReleaseSegment()
@@ -60,21 +79,12 @@ func (w *Worker) recognizeSegmented(stream asrv1.ASRService_StreamingRecognizeSe
 		if recvErr != nil {
 			return recvErr
 		}
-		if req == nil {
-			return status.Error(codes.InvalidArgument, "nil audio request")
+		data, err := validateAudioRequest(req, w.cfg.MaxChunkBytes)
+		if err != nil {
+			return err
 		}
-		if req.Start != nil || req.Fence != nil {
-			return status.Error(codes.FailedPrecondition, "replay controls require replay mode")
-		}
-		data := req.GetData()
 		if len(data) == 0 {
 			continue
-		}
-		if len(data)%2 != 0 {
-			return status.Error(codes.InvalidArgument, "unaligned PCM audio")
-		}
-		if len(data) > w.cfg.MaxChunkBytes {
-			return status.Error(codes.ResourceExhausted, "audio chunk limit exceeded")
 		}
 		// 在提交任何前缀或创建下一流之前，拒绝整份超出总预算的请求。
 		if _, err := cursor.plan(len(data)); err != nil {
@@ -119,11 +129,11 @@ func (w *Worker) recognizeSegmented(stream asrv1.ASRService_StreamingRecognizeSe
 			if err := cursor.commit(n); err != nil {
 				return status.Error(codes.Internal, "segment cursor commit failed")
 			}
-			if err := w.drain(stream, engine, mapper, uint64(cursor.totalBytes), asrv1.ResultInputAnchor_AUDIO_CHUNK); err != nil {
+			if err := w.drain(stream, engine, mapper, uint64(cursor.totalBytes), asrv1.ResultInputAnchor_AUDIO_CHUNK, opts.emitInputAnchors); err != nil {
 				return err
 			}
 			if cursor.segmentBytes == cursor.maxSegmentBytes {
-				if err := w.finishSegment(stream, engine, mapper, uint64(cursor.totalBytes), asrv1.ResultInputAnchor_SEGMENT_END); err != nil {
+				if err := w.finishSegment(stream, engine, mapper, uint64(cursor.totalBytes), asrv1.ResultInputAnchor_SEGMENT_END, opts.emitInputAnchors); err != nil {
 					return err
 				}
 				engine.ReleaseSegment()
