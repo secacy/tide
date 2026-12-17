@@ -14,7 +14,8 @@
 | [../observability/README.md](../observability/README.md) | Prometheus 指标口径与 Grafana 仪表盘说明 | 指标或面板变动时 |
 | [adr/README.md](adr/README.md) | 长期架构决策索引（`ADR-001`–`ADR-013`，含替代关系） | 重大决策变更时 |
 | [MILESTONES.md](MILESTONES.md) | 阶段级里程碑总览与能力边界 | 跨阶段收口时 |
-| [TODO.md](TODO.md) | 尚未定案或尚未落地的开放方向（可选备忘） | 按需 |
+
+> 开放待办与后续路线使用 GitHub Issues 跟踪，不再在仓库内维护静态 `TODO.md`。
 
 ## 2. 只读历史档案与本地笔记（无需维护）
 
