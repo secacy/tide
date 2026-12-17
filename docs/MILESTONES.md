@@ -1,10 +1,17 @@
 # Tide Milestones
 
-**2026-12-01 当前：Worker迁移可靠性评估已按用户要求收口。** 161个计划点全部归档分析；159次注入可确认，156次测量有效、155次节点恢复；3次测量未决、1次退出导致注入未知。160次可确认注入目标未达成，不再追加实验。SLO未全通过，后续回执竞态修复单独验证，详见[统一报告](experiments/results/reliability-fixed160-2026-11-30/README.md)。以下历史进度不作为当前状态。
+**2026-12-17 当前状态**：当前架构真相见 [ARCHITECTURE.md](ARCHITECTURE.md)。自 2026-12-01 收口 Worker 迁移可靠性评估后，已完成三项主线推进并进入架构整理：
+1. **P2C+EWMA 自适应调度与两级慢节点迁移（2026-12-01）**：落地 `WorkerTiming` Peak-EWMA、`p2c_ewma`/`fullscan_ewma`/`swrr` 统一调度池、`Healthy`/`SlowDegraded`/`HalfOpen` 健康状态机与 `slow_drain`/`slow_prefuse` 主动迁移，完成真实 6×2 Sherpa 集群 E1–E6（含 OS 限速与 30 分钟 E3 soak），见 [P2C+EWMA 与慢迁移记录](worklog/2026-12-01-p2c-ewma-slow-migration-log.md)。
+2. **Gateway 高并发容量与 Go 运行时调优（2026-12-02–03）**：新增 Mock Replay 压测模式与 `/debug/runtime`、pprof 归因，消除 `selectgo` 锁争抢（-94%~-96%）与 WS 音频分配（-56%），稳态容量提升至 1,250 路（I1–I4 达 1,750 路）并通过 15 分钟 95,688 会话零泄漏 soak，见 [Gateway 容量调优记录](worklog/2026-12-02-gateway-capacity-runtime-log.md)。
+3. **非确定性重放水位去重与代码库瘦身（2026-12-17）**：以 `(committedFinalSeg, deliveredEnd, replayWatermark)` 替换 SHA-256 修订账本（见 [replay-watermark-dedup](worklog/2026-12-17-replay-watermark-dedup.md)），并启动架构重构分支（已下线过时 v1 链路、旧采样器/loadgen 与实验性 `FuseAcceptReady`）。
 
-最后核对：2026-11-30。本文记录阶段目标、当前进度和完成依据；日期表示本次核对时间，不代表各阶段的完成日期。
+以下历史条目按当时时间归档保留，不作为当前状态依据。
 
-## 当前进度
+最后核对：2026-12-17。本文记录阶段目标、里程碑演进和完成依据；日期表示本次核对时间，不代表各阶段的完成日期。
+
+## 历史进度归档
+
+2026-12-01 Worker迁移可靠性评估已按用户要求收口：161个计划点全部归档分析；159次注入可确认，156次测量有效、155次节点恢复；3次测量未决、1次退出导致注入未知。160次可确认注入目标未达成，不再追加实验。SLO未全通过，后续回执竞态修复单独验证，详见[统一报告](experiments/results/reliability-fixed160-2026-11-30/README.md)。
 
 2026-11-30 可靠性批次暂停后诊断：原23对已封存，剩余377次故障与376次对照，失败对照不重跑。[暂停审计](experiments/results/reliability-pause-audit-2026-11-30/README.md)确认身份/原值未变。独立采集分环节计时已实现，8类可控延迟、并发重叠、真实TCP/RSS及错误清理通过，Sherpa完整默认race通过；尚未接入真实负载诊断、未查明418ms根因，400计划仍未完成。
 
