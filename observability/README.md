@@ -1,6 +1,6 @@
 # Tide 流式链路观测
 
-Gateway 在独立 HTTP 地址暴露活跃会话、入口拒绝、v2 会话终态、音频和结果保留量以及 gRPC Send 耗时。v2 压测客户端暴露首条文字、整场收尾、发送排期落后和恢复指标，并在 stdout 保存逐场 JSON Lines。Gateway、客户端及两个 Worker 命令各有 Go 运行时和进程指标。端口默认采用显式启用，以下示例均绑定回环地址。
+Gateway 在独立 HTTP 地址暴露活跃会话、入口拒绝、v2 会话终态、音频和结果保留量、内部上下行转发延迟、gRPC Send 耗时、Failover 迁移以及 Adaptive Worker（P2C + Peak-EWMA + 健康态）指标。v2 压测客户端暴露首条文字、整场收尾、逐条锚点延迟、发送排期落后和恢复指标，并在 stdout 保存逐场 JSON Lines 或稳态汇总 JSON。Gateway、客户端及两个 Worker 命令各有 Go 运行时和进程指标（Mock Worker 另暴露 `tide_mock_worker_*`，Sherpa shared 模式暴露 `tide_asr_executor_*`）。端口默认采用显式启用，以下示例均绑定回环地址。
 
 ## 本机运行
 
@@ -8,7 +8,7 @@ Gateway 在独立 HTTP 地址暴露活跃会话、入口拒绝、v2 会话终态
 
 ```sh
 go run ./cmd/asr-worker -listen 127.0.0.1:50051 -metrics-listen 127.0.0.1:9093
-go run ./cmd/gateway -workers 127.0.0.1:50051 -enable-v2 -metrics-listen 127.0.0.1:9091 -max-pending-audio-bytes 32000
+go run ./cmd/gateway -workers 127.0.0.1:50051 -metrics-listen 127.0.0.1:9091 -max-pending-audio-bytes 32000
 prometheus --config.file observability/prometheus.yml --web.listen-address 127.0.0.1:9090 --storage.tsdb.path /tmp/tide-prometheus-data
 go run ./cmd/v2-loadgen -sessions 6 -interval 2s -scrape-linger 12s > /tmp/tide-v2.jsonl
 ```
@@ -21,7 +21,7 @@ go run ./cmd/v2-loadgen -sessions 6 -interval 2s -scrape-linger 12s > /tmp/tide-
 
 ## 读数口径
 
-- Gateway 的活跃数包括 v1/v2，包含尚未结束清理和等待恢复的逻辑会话。缓冲及 Send 指标仅来自 v2。一场 Gateway `completed` 终态表示已收到整场 ACK 且本地正常清理。
+- Gateway 现已统一为 v2 协议（v1 链路已下线），活跃数包含尚未结束清理和等待恢复的逻辑会话。一场 Gateway `completed` 终态表示已收到整场 ACK 且本地正常清理。
 - 网关缓冲统计本地保留量。音频包含在途块，结果包含未确认的更新。按处理确认触发的 `processing_backlog` 属于另一类限制，gRPC Send 计时也只覆盖发送操作。
 - 客户端从 Run 开始计首条非空结果，从首次成功写出 end 的开始计到已核实 completed 的接收。客户端在一场结束后上报时延样本。观察到首条文字或 completed 的场次可以进入相应直方图，即使随后失败。缺失时长在 JSONL 为 null。
 - 发送落后按首次尝试写入的音频位置计算，每场报告最大值。重放不会重复计样本。恢复的拨号次数与接回次数均在整场退出后上报。
@@ -59,7 +59,7 @@ histogram_quantile(0.95,
 
 `tide_loadgen_v2_result_latency_samples_total{kind,status,outcome}` 统计保留观测的有效或缺失状态，`tide_loadgen_v2_timing_dropped_total{kind="chunks"或"results"}` 统计预算超限丢弃的测量。每场 `results_seen = len(samples) + dropped_results`。`-max-timing-chunks`、`-max-timing-results` 默认各 4096 条，只保存元数据，不额外保留 PCM。超限不终止转录，不能将保留前缀伪称为全场分布。
 
-时长统一结束于完整结果消息的客户端 Read 返回，包含模型解码、链路及恢复等待。锚点表示已提交音频前缀，不是该文字对应的真实音频位置，也不是处理确认。这一指标称为**音频块到结果的响应延迟**；网关内部开销需使用单独的同进程 trace 测量。此次新增查询尚未加入现有 Grafana 面板。
+时长统一结束于完整结果消息的客户端 Read 返回，包含模型解码、链路及恢复等待。锚点表示已提交音频前缀，不是该文字对应的真实音频位置，也不是处理确认。这一指标称为**音频块到结果的响应延迟**；网关内部开销可通过 `tide_gateway_internal_*` 直方图或同进程 trace 测量。上述查询已纳入 [grafana-tide.json](grafana-tide.json)（Panel 17–18）。
 
 同进程真实网络链路的首次完整逐条采集已完成，条件、分组分位数与原始证据见 [2026-11-23 结果响应实验](../docs/experiments/results/result-latency-2026-11-23/README.md)。
 
@@ -89,10 +89,36 @@ Sherpa Worker 显式使用 `-model-lifecycle=shared -max-sessions=N -metrics-lis
 | `tide_asr_executor_execution_seconds{command}` | owner 命令耗时；Decode 包括取快照及本地收尾，不能称纯 native Decode |
 | `tide_asr_executor_commands_total{command,outcome}` | 固定命令类别与 completed/failed/skipped 次数 |
 
-不以会话 ID 作为标签。缓存 Result 不额外排队，不新增队列样本。未启用 metrics 地址时，此适配器不安装命令计时观察器。模型初始化与建流不属于上述普通命令直方图；生命周期和容量判定仍结合结果、会话及进程指标阅读。这些新指标可直接查询，尚未增加到现有 Grafana 面板。
+不以会话 ID 作为标签。缓存 Result 不额外排队，不新增队列样本。未启用 metrics 地址时，此适配器不安装命令计时观察器。模型初始化与建流不属于上述普通命令直方图；生命周期和容量判定仍结合结果、会话及进程指标阅读。上述指标已纳入 [grafana-tide.json](grafana-tide.json)（Panel 23–24）。
 
 ```promql
 histogram_quantile(0.95,
   sum by (le, command) (rate(tide_asr_executor_queue_seconds_bucket[5m]))
 )
 ```
+
+## Gateway 内部延迟、Failover 迁移与 Adaptive Worker
+
+Gateway 启用 `-metrics-listen`（以及 `-enable-worker-failover`）后暴露以下核心指标，已全部纳入 [grafana-tide.json](grafana-tide.json)（Panel 17、19–22）：
+
+| 指标 | 类型 | 含义 |
+| --- | --- | --- |
+| `tide_gateway_internal_ingress_to_grpc_send_seconds` | Histogram | 上行内部延迟：WS 音频帧读出至物理 gRPC Send 完成 |
+| `tide_gateway_internal_grpc_recv_to_ws_write_seconds` | Histogram | 下行内部延迟：Worker gRPC Recv 至 WS Write 完成 |
+| `tide_gateway_replay_pcm_bytes` | Gauge | Failover 迁移历史保留的 PCM 字节数（含 staged 与 in-flight） |
+| `tide_gateway_migrations_active` / `tide_gateway_slow_migrations_active` | Gauge | 持有迁移许可的活跃会话数 / 慢迁移追赶中的会话数 |
+| `tide_gateway_migration_events_total{event}` | Counter | Worker 故障迁移与慢节点迁移事件累计（按固定 event 标签分类） |
+| `tide_gateway_worker_ewma_ms{worker}` | Gauge | 各 Worker 时间衰减 Peak-EWMA Decode 耗时（毫秒） |
+| `tide_gateway_worker_active_leases{worker}` / `catching_up{worker}` | Gauge | 各 Worker 当前持有的本地租约数与 Replay 追赶迁移数 |
+| `tide_gateway_worker_health_state{worker}` | Gauge | 健康态枚举（`0=healthy`、`1=slow_degraded`、`2=half_open`、`3=unhealthy`） |
+| `tide_gateway_worker_admissions_total{worker}` / `decode_samples_total{worker}` | Counter | 各 Worker 累计新会话路由次数与真实 Decode 样本数 |
+
+## Mock Worker 指标
+
+`cmd/asr-worker` 启用 `-metrics-listen` 后暴露以下 6 项运行时指标：
+
+- `tide_mock_worker_active_streams`（Gauge）：当前活跃识别流数量
+- `tide_mock_worker_streams_total`（Counter）：累计受理的识别流总数
+- `tide_mock_worker_chunks_processed_total`（Counter）：累计处理的音频块总数
+- `tide_mock_worker_fences_processed_total`（Counter）：累计处理的 Replay Fence 总数
+- `tide_mock_worker_processing_in_use` / `tide_mock_worker_processing_waiting`（Gauge）：受限处理槽位占用数与等待队列长度
