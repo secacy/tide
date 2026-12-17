@@ -1,9 +1,11 @@
 package gateway
 
 import (
-	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
+	"sort"
 	"strconv"
 	"time"
+
+	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
 )
 
 // replayMeta 是通过结构校验的单条识别结果坐标。
@@ -50,7 +52,7 @@ func (h *replayHistory) reserveOwnedAt(offset uint64, owned []byte, receivedAt t
 func (h *replayHistory) reserveInternal(offset uint64, data []byte, copyData bool, receivedAt time.Time) error {
 	n := uint64(len(data))
 	c := h.runtime.cfg
-	if h.hasStaged || offset != h.end || n == 0 || n%2 != 0 || n > 3200 || offset > c.MaxAudioBytes || n > c.MaxAudioBytes-offset {
+	if h.hasStaged || offset != h.end || n == 0 || n%2 != 0 || n > replayMaxChunkBytes || offset > c.MaxAudioBytes || n > c.MaxAudioBytes-offset {
 		return errReplayProtocol
 	}
 	if n > c.MaxReplayBytes-h.bytes || len(h.frames) >= c.MaxReplayChunks || !h.runtime.budget.reserve(n) {
@@ -85,9 +87,13 @@ func (h *replayHistory) discard() {
 	}
 }
 func (h *replayHistory) frame(offset uint64) (replayFrame, bool) {
-	for _, f := range h.frames {
-		end := f.offset + uint64(len(f.data))
-		if offset >= f.offset && offset < end {
+	// h.frames 按 offset 严格递增且不重叠，使用二分定位避免长重放历史上的 O(N) 线性扫描。
+	idx := sort.Search(len(h.frames), func(i int) bool {
+		return h.frames[i].offset+uint64(len(h.frames[i].data)) > offset
+	})
+	if idx < len(h.frames) {
+		f := h.frames[idx]
+		if offset >= f.offset && offset < f.offset+uint64(len(f.data)) {
 			return replayFrame{offset: offset, data: f.data[offset-f.offset:], charge: f.charge, receivedAt: f.receivedAt}, true
 		}
 	}
@@ -143,7 +149,7 @@ func (h *replayHistory) onFailover() {
 func (h *replayHistory) validate(r *asrv1.StreamingRecognizeResponse) (replayMeta, error) {
 	seg, e := strconv.ParseUint(r.SegmentId, 10, 64)
 	a := r.InputAnchor
-	if e != nil || seg == 0 || r.Revision == 0 || a == nil || r.Progress != nil || r.Ready != nil || r.FenceAck != nil || len(r.Text) > 4096 {
+	if e != nil || seg == 0 || r.Revision == 0 || a == nil || r.Progress != nil || r.Ready != nil || r.FenceAck != nil || len(r.Text) > replayMaxTextBytes {
 		return replayMeta{}, errReplayProtocol
 	}
 	c := h.runtime.cfg
@@ -211,5 +217,5 @@ func (h *replayHistory) close() {
 // caughtUp compares against logical admission, not just frames already handed
 // to the virtual stream. A staged reservation is not yet committed admission.
 func (h *replayHistory) caughtUp(acked uint64) bool {
-	return !h.hasStaged && acked <= h.end && h.end-acked <= 6400
+	return !h.hasStaged && acked <= h.end && h.end-acked <= replayCaughtUpToleranceBytes
 }

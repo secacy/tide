@@ -637,3 +637,41 @@ func TestMidSlowMigrationTargetCrashFallsBackToHardFaultAndZerosResources(t *tes
 		t.Fatalf("failover snapshot not zeroed: %+v", fs)
 	}
 }
+
+// TestSlowMigrationDrainLoopJoinedByGatewayWait 验证即使外部未先取消 Gateway ctx，
+// StopAccepting + Wait 也能确定性停止并等待慢排空后台协程退出，不遗留后台泄漏。
+func TestSlowMigrationDrainLoopJoinedByGatewayWait(t *testing.T) {
+	w0 := &recordingWorker{}
+	pool, err := workerpool.NewAdaptivePool([]workerpool.WorkerCapacity{
+		{Worker: workerpool.Worker{ID: "w0", Client: w0}, Limit: 2},
+	}, workerpool.AdaptiveConfig{Strategy: workerpool.StrategyP2CEWMA})
+	if err != nil {
+		t.Fatal(err)
+	}
+	gw, err := NewWithFailover(context.Background(), pool, Config{V2: &V2Config{}}, FailoverConfig{
+		Profile:       "p",
+		SegmentBytes:  64,
+		MaxAudioBytes: 512,
+		SlowMigration: SlowMigrationConfig{
+			Enabled:           true,
+			DrainScanInterval: 10 * time.Millisecond,
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !gw.failover.slow.started.Load() {
+		t.Fatal("expected drain loop to be started")
+	}
+	gw.StopAccepting()
+	waitCtx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if err := gw.Wait(waitCtx); err != nil {
+		t.Fatalf("Gateway.Wait failed: %v", err)
+	}
+	select {
+	case <-gw.failover.slow.done:
+	default:
+		t.Fatal("drain loop goroutine still running after Gateway.Wait")
+	}
+}

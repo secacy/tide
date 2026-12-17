@@ -140,9 +140,15 @@ func (g *Gateway) StopAccepting() {
 	g.gate.stopAccepting()
 }
 
-// Wait 等待本 Gateway 停止接入且所有会话完成清理。
+// Wait 等待本 Gateway 停止接入且所有会话及后台排空协程完成清理。
 // 调用方应先调用 StopAccepting。
 // ctx 只控制本次等待；取消等待不会取消已有会话。
 func (g *Gateway) Wait(ctx context.Context) error {
-	return g.gate.wait(ctx)
+	if err := g.gate.wait(ctx); err != nil {
+		return err
+	}
+	if g.failover != nil && g.failover.slow != nil {
+		return g.failover.slow.stopAndWait(ctx)
+	}
+	return nil
 }

@@ -158,7 +158,10 @@ type slowMigrationController struct {
 	activeSlow int
 	events     []SlowMigrationEvent
 
-	started atomic.Bool
+	started  atomic.Bool
+	stopCh   chan struct{}
+	done     chan struct{}
+	stopOnce sync.Once
 }
 
 func newSlowMigrationController(r *failoverRuntime, cfg SlowMigrationConfig) *slowMigrationController {
@@ -166,6 +169,8 @@ func newSlowMigrationController(r *failoverRuntime, cfg SlowMigrationConfig) *sl
 		runtime: r,
 		cfg:     cfg,
 		streams: map[uint64]*trackedStreamState{},
+		stopCh:  make(chan struct{}),
+		done:    make(chan struct{}),
 	}
 }
 
@@ -317,17 +322,34 @@ func (c *slowMigrationController) startDrainLoop(ctx context.Context) {
 		return
 	}
 	go func() {
+		defer close(c.done)
 		ticker := time.NewTicker(c.cfg.DrainScanInterval)
 		defer ticker.Stop()
 		for {
 			select {
 			case <-ctx.Done():
 				return
+			case <-c.stopCh:
+				return
 			case now := <-ticker.C:
 				c.drainOnce(ctx, now)
 			}
 		}
 	}()
+}
+
+// stopAndWait 通知后台排空协程退出并等待其完成；未启动时立即返回 nil，可重复调用。
+func (c *slowMigrationController) stopAndWait(ctx context.Context) error {
+	if !c.started.Load() {
+		return nil
+	}
+	c.stopOnce.Do(func() { close(c.stopCh) })
+	select {
+	case <-c.done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // drainOnce 扫描稳定变慢的节点，按未确认积压从高到低挑选 1 场活跃会话发起慢迁移。

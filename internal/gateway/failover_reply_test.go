@@ -18,7 +18,7 @@ func TestReplayCommandReplySurvivesStreamCompletion(t *testing.T) {
 				for i := 0; i < 64; i++ {
 					s := &failoverStream{ctx: context.Background(), commands: make(chan replayCommand), done: make(chan struct{})}
 					result := make(chan error, 1)
-					go func() { result <- s.submit(replayCommand{kind: "commit"}) }()
+					go func() { result <- s.submit(replayCommand{kind: replayCmdCommit}) }()
 					synctest.Wait() // submit is blocked handing the command to its owner.
 					command := <-s.commands
 					command.reply <- reply
@@ -37,7 +37,7 @@ func TestReplayCommandWithoutReplyReportsTerminal(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		s := &failoverStream{ctx: context.Background(), commands: make(chan replayCommand), done: make(chan struct{})}
 		result := make(chan error, 1)
-		go func() { result <- s.submit(replayCommand{kind: "commit"}) }()
+		go func() { result <- s.submit(replayCommand{kind: replayCmdCommit}) }()
 		synctest.Wait()
 		<-s.commands // Owner exits without processing the command.
 		close(s.done)
