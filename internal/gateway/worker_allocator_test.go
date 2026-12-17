@@ -91,11 +91,7 @@ func newLeaseGatewayFixture(t *testing.T, allocator WorkerAllocator, cfg Config)
 	t.Cleanup(stop)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() { f.returned <- struct{}{} }()
-		if r.URL.Path == "/v1/asr" {
-			g.ServeHTTP(w, r)
-		} else {
-			g.ServeV2HTTP(w, r)
-		}
+		g.ServeV2HTTP(w, r)
 	}))
 	f.url = "ws" + strings.TrimPrefix(server.URL, "http")
 	t.Cleanup(func() {
@@ -348,71 +344,57 @@ func TestGatewayLeaseV2ResumeAndRetentionKeepReservation(t *testing.T) {
 }
 
 func TestGatewayLeaseWaitsForLocalIOOnShutdown(t *testing.T) {
-	for _, version := range []string{"v1", "v2"} {
-		t.Run(version, func(t *testing.T) {
-			entered, release := make(chan struct{}), make(chan struct{})
-			var once sync.Once
-			unblock := func() { once.Do(func() { close(release) }) }
-			opened := make(chan context.Context, 1)
-			client := v2OpenFunc(func(ctx context.Context) (grpc.BidiStreamingClient[asrv1.StreamingRecognizeRequest, asrv1.StreamingRecognizeResponse], error) {
-				opened <- ctx
-				return &v2StreamAdapter{stream: &uploadTestStream{
-					send: func(*asrv1.StreamingRecognizeRequest) error {
-						close(entered)
-						<-ctx.Done()
-						<-release
-						return ctx.Err()
-					},
-					recv: func() (*asrv1.StreamingRecognizeResponse, error) { <-ctx.Done(); return nil, ctx.Err() },
-				}}, nil
-			})
-			a := newLeaseAllocator(t, client)
-			f := newLeaseGatewayFixture(t, a, Config{V2: &V2Config{}})
-			defer unblock() // 先解除测试阻塞，再让 fixture 兜底清理。
-			var c *websocket.Conn
-			if version == "v2" {
-				c, _ = startLeaseV2(t, f)
-			} else {
-				c = f.dial(t, "/v1/asr")
-				v2WriteJSON(t, f.ctx, c, wsprotocol.StartMessage{Type: wsprotocol.MessageTypeStart, Version: "v1"})
-			}
-			payload := []byte("ab")
-			if version == "v2" {
-				payload = readerAudioFrame(0, "ab")
-			}
-			if err := c.Write(f.ctx, websocket.MessageBinary, payload); err != nil {
-				t.Fatal(err)
-			}
-			select {
-			case <-entered:
-			case <-f.ctx.Done():
-				t.Fatal("upload did not start")
-			}
-			rpc := <-opened
-			f.g.StopAccepting()
-			f.cancel()
-			_ = c.CloseNow()
-			select {
-			case <-rpc.Done():
-			case <-f.ctx.Done():
-				t.Fatal("RPC was not canceled")
-			}
-			requireLeaseOccupied(t, a.pool)
-			if f.g.Snapshot().ActiveSessions != 1 {
-				t.Fatal("Gateway forgot a still-cleaning session")
-			}
-			waitCtx, stop := context.WithCancel(context.Background())
-			stop()
-			if err := f.g.Wait(waitCtx); !errors.Is(err, context.Canceled) {
-				t.Fatalf("Wait passed blocked cleanup: %v", err)
-			}
-			unblock()
-			if err := f.g.Wait(f.ctx); err != nil {
-				t.Fatal(err)
-			}
-			requireLeaseReusable(t, a.pool)
-		})
+	entered, release := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	unblock := func() { once.Do(func() { close(release) }) }
+	opened := make(chan context.Context, 1)
+	client := v2OpenFunc(func(ctx context.Context) (grpc.BidiStreamingClient[asrv1.StreamingRecognizeRequest, asrv1.StreamingRecognizeResponse], error) {
+		opened <- ctx
+		return &v2StreamAdapter{stream: &uploadTestStream{
+			send: func(*asrv1.StreamingRecognizeRequest) error {
+				close(entered)
+				<-ctx.Done()
+				<-release
+				return ctx.Err()
+			},
+			recv: func() (*asrv1.StreamingRecognizeResponse, error) { <-ctx.Done(); return nil, ctx.Err() },
+		}}, nil
+	})
+	a := newLeaseAllocator(t, client)
+	f := newLeaseGatewayFixture(t, a, Config{V2: &V2Config{}})
+	defer unblock() // 先解除测试阻塞，再让 fixture 兜底清理。
+	c, _ := startLeaseV2(t, f)
+	if err := c.Write(f.ctx, websocket.MessageBinary, readerAudioFrame(0, "ab")); err != nil {
+		t.Fatal(err)
 	}
+	select {
+	case <-entered:
+	case <-f.ctx.Done():
+		t.Fatal("upload did not start")
+	}
+	rpc := <-opened
+	f.g.StopAccepting()
+	f.cancel()
+	_ = c.CloseNow()
+	select {
+	case <-rpc.Done():
+	case <-f.ctx.Done():
+		t.Fatal("RPC was not canceled")
+	}
+	requireLeaseOccupied(t, a.pool)
+	if f.g.Snapshot().ActiveSessions != 1 {
+		t.Fatal("Gateway forgot a still-cleaning session")
+	}
+	waitCtx, stop := context.WithCancel(context.Background())
+	stop()
+	if err := f.g.Wait(waitCtx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Wait passed blocked cleanup: %v", err)
+	}
+	unblock()
+	if err := f.g.Wait(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	requireLeaseReusable(t, a.pool)
 }
 
 // waitLeaseActive 只等待本地清理计数，不把轮询耗时解释为性能数据。
@@ -430,108 +412,51 @@ func waitLeaseActive(t *testing.T, f *v2EntryFixture, want int) {
 }
 
 func TestGatewayLeaseStaggeredRouting(t *testing.T) {
-	for _, version := range []string{"v1", "v2"} {
-		t.Run(version, func(t *testing.T) {
-			workers, backends := newRoutingBackends(t)
-			a := newLeaseAllocator(t, workers[0].Client, workers[1].Client)
-			f := newLeaseGatewayFixture(t, a, Config{MaxSessions: 2, V2: &V2Config{}})
-			start := func(id, worker string) *websocket.Conn {
-				var c *websocket.Conn
-				if version == "v2" {
-					c, _ = startLeaseV2(t, f)
-				} else {
-					c = f.dial(t, "/v1/asr")
-					v2WriteJSON(t, f.ctx, c, wsprotocol.StartMessage{Type: wsprotocol.MessageTypeStart, Version: "v1"})
-				}
-				payload := []byte(id + ":first")
-				if version == "v2" {
-					payload = readerAudioFrame(0, string(payload))
-				}
-				if err := c.Write(f.ctx, websocket.MessageBinary, payload); err != nil {
-					t.Fatal(err)
-				}
-				if version == "v2" {
-					v2ReadResult(t, f.ctx, c, 1, worker+":"+id+":first")
-				} else {
-					routingResult(t, f.ctx, c, id, worker, "first", false)
-				}
-				return c
-			}
-			finish := func(c *websocket.Conn, id, worker string) {
-				if version == "v1" {
-					finishRoutingSession(t, f.ctx, c, id, worker)
-					f.waitReturn(t)
-				} else {
-					offset := uint64(len(id + ":first"))
-					v2WriteJSON(t, f.ctx, c, wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: fmt.Sprint(offset)})
-					v2ReadResult(t, f.ctx, c, 2, worker+":"+id+":tail")
-					readCompletionNetwork(t, f.ctx, c, 1, offset, 2)
-					v2WriteJSON(t, f.ctx, c, wsprotocol.CompletedAckMessage{Type: wsprotocol.MessageTypeCompletedAck, FinalOffset: offset, LastSeq: 2})
-				}
-			}
-			long := start("L", "A")
-			short := start("S", "B")
-			finish(short, "S", "B")
-			waitLeaseActive(t, f, 1)
-			next := start("N", "B") // A 仍被 L 占用，扫描必须跳到已归还的 B。
-			if backends[0].started.Load() != 1 || backends[1].started.Load() != 2 {
-				t.Fatal("new session did not use idle Worker B")
-			}
-			finish(next, "N", "B")
-			waitLeaseActive(t, f, 1)
-			// 原 L 在新场完成后仍能正常发送和收尾。
-			finish(long, "L", "A")
-			v2RequireIdle(t, f)
-			if a.calls.Load() != 3 {
-				t.Fatal("session acquired more than one reservation")
-			}
-			first, err := a.pool.TryAcquire()
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer first.Release()
-			second, err := a.pool.TryAcquire()
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer second.Release()
-			requireLeaseOccupied(t, a.pool)
-		})
+	workers, backends := newRoutingBackends(t)
+	a := newLeaseAllocator(t, workers[0].Client, workers[1].Client)
+	f := newLeaseGatewayFixture(t, a, Config{MaxSessions: 2, V2: &V2Config{}})
+	start := func(id, worker string) *websocket.Conn {
+		c, _ := startLeaseV2(t, f)
+		payload := readerAudioFrame(0, id+":first")
+		if err := c.Write(f.ctx, websocket.MessageBinary, payload); err != nil {
+			t.Fatal(err)
+		}
+		v2ReadResult(t, f.ctx, c, 1, worker+":"+id+":first")
+		return c
 	}
-}
-
-func TestGatewayLeaseV1OpenFailureAndCapacityRejection(t *testing.T) {
-	failure := &routingOpenFailure{contexts: make(chan context.Context, 1), cause: errors.New("open failure")}
-	a := newLeaseAllocator(t, failure)
-	f := newLeaseGatewayFixture(t, a, Config{MaxSessions: 2})
-	c := f.dial(t, "/v1/asr")
-	v2WriteJSON(t, f.ctx, c, wsprotocol.StartMessage{Type: wsprotocol.MessageTypeStart, Version: "v1"})
-	_, _, err := c.Read(f.ctx)
-	if websocket.CloseStatus(err) != websocket.StatusInternalError {
-		t.Fatalf("open failure close: %v", err)
+	finish := func(c *websocket.Conn, id, worker string) {
+		offset := uint64(len(id + ":first"))
+		v2WriteJSON(t, f.ctx, c, wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: fmt.Sprint(offset)})
+		v2ReadResult(t, f.ctx, c, 2, worker+":"+id+":tail")
+		readCompletionNetwork(t, f.ctx, c, 1, offset, 2)
+		v2WriteJSON(t, f.ctx, c, wsprotocol.CompletedAckMessage{Type: wsprotocol.MessageTypeCompletedAck, FinalOffset: offset, LastSeq: 2})
 	}
-	f.waitReturn(t)
-	waitLeaseActive(t, f, 0)
-	if rpc := <-failure.contexts; rpc.Err() == nil {
-		t.Fatal("open failure returned capacity before canceling RPC")
+	long := start("L", "A")
+	short := start("S", "B")
+	finish(short, "S", "B")
+	waitLeaseActive(t, f, 1)
+	next := start("N", "B") // A 仍被 L 占用，扫描必须跳到已归还的 B。
+	if backends[0].started.Load() != 1 || backends[1].started.Load() != 2 {
+		t.Fatal("new session did not use idle Worker B")
 	}
-	requireLeaseReusable(t, a.pool)
-	held, err := a.pool.TryAcquire()
+	finish(next, "N", "B")
+	waitLeaseActive(t, f, 1)
+	// 原 L 在新场完成后仍能正常发送和收尾。
+	finish(long, "L", "A")
+	v2RequireIdle(t, f)
+	if a.calls.Load() != 3 {
+		t.Fatal("session acquired more than one reservation")
+	}
+	first, err := a.pool.TryAcquire()
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer held.Release()
-	c = f.dial(t, "/v1/asr")
-	v2WriteJSON(t, f.ctx, c, wsprotocol.StartMessage{Type: wsprotocol.MessageTypeStart, Version: "v1"})
-	_, _, err = c.Read(f.ctx)
-	if websocket.CloseStatus(err) != websocket.StatusInternalError {
-		t.Fatalf("capacity failure close: %v", err)
+	defer first.Release()
+	second, err := a.pool.TryAcquire()
+	if err != nil {
+		t.Fatal(err)
 	}
-	f.waitReturn(t)
-	waitLeaseActive(t, f, 0)
-	if failure.calls.Load() != 1 {
-		t.Fatal("full pool opened another RPC")
-	}
+	defer second.Release()
 	requireLeaseOccupied(t, a.pool)
 }
 

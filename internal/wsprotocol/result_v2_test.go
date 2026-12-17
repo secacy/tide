@@ -57,13 +57,3 @@ func TestSequencedResultOptionalAnchor(t *testing.T) {
 		t.Fatal("lost offset precision", string(data))
 	}
 }
-
-func TestSequencedResultMessageKeepsV1Wire(t *testing.T) {
-	data, err := json.Marshal(ResultMessage{Type: MessageTypeResult, SegmentID: "s", Text: "old", IsFinal: false})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(data) != `{"type":"result","segmentId":"s","text":"old","isFinal":false}` {
-		t.Fatalf("v1 wire changed: %s", data)
-	}
-}

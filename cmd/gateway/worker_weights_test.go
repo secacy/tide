@@ -97,7 +97,7 @@ func TestGatewayWorkerStrategyValues(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := parseGatewayConfig(tc.args)
-			want := gatewayConfig{WorkerAddrs: tc.addrs, WorkerStrategy: tc.strategy, WorkerWeights: tc.weights, Gateway: gateway.Config{MaxMessageBytes: 1024 * 1024, MaxPendingAudioBytes: tc.budget}}
+			want := gatewayConfig{WorkerAddrs: tc.addrs, WorkerStrategy: tc.strategy, WorkerWeights: tc.weights, Gateway: gateway.Config{MaxMessageBytes: 1024 * 1024, MaxPendingAudioBytes: tc.budget, V2: &gateway.V2Config{}}}
 			if err != nil || !reflect.DeepEqual(got, want) {
 				t.Fatalf("config=%+v err=%v want=%+v", got, err, want)
 			}

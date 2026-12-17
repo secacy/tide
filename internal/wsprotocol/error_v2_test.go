@@ -19,10 +19,3 @@ func TestV2ErrorWireContract(t *testing.T) {
 		t.Fatal(decoded, err)
 	}
 }
-
-func TestV2ErrorKeepsV1WireContract(t *testing.T) {
-	data, err := json.Marshal(ErrorMessage{Type: MessageTypeError, Message: "session limit exceeded"})
-	if err != nil || string(data) != `{"type":"error","message":"session limit exceeded"}` {
-		t.Fatal("v1 error format changed", string(data), err)
-	}
-}

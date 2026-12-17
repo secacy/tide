@@ -86,7 +86,7 @@ func parseGatewayConfig(args []string) (gatewayConfig, error) {
 	fs.DurationVar(&fc.SlowMigration.SessionCooldown, "slow-session-cooldown", 0, "per-session cooldown between slow migrations")
 	fs.IntVar(&fc.SlowMigration.MaxSlowAttempts, "slow-max-attempts", 0, "maximum slow migrations per logical session")
 	fs.Float64Var(&fc.SlowMigration.MinGainRatio, "slow-min-gain-ratio", 0, "required target_ewma / current_ewma improvement ratio for slow migration")
-	fs.BoolVar(&enableV2, "enable-v2", false, "enable the experimental resumable /v2/asr endpoint")
+	fs.BoolVar(&enableV2, "enable-v2", true, "enable the resumable /v2/asr endpoint")
 	fs.Int64Var(
 		&cfg.Gateway.MaxPendingAudioBytes,
 		"max-pending-audio-bytes",

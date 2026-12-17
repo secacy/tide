@@ -3,15 +3,9 @@ package gateway
 import (
 	"context"
 	"errors"
-	"net/http"
-	"net/http/httptest"
-	"strings"
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/coder/websocket"
-	"github.com/secacy/tide-artisan/internal/mockasr"
 )
 
 // newSnapshotGateway 使用正式构造路径，避免快照测试绕过默认配置。
@@ -159,98 +153,4 @@ func TestGatewaySnapshotConcurrent(t *testing.T) {
 	close(start)
 	wg.Wait()
 	assertGatewaySnapshot(t, g, GatewaySnapshot{MaxSessions: writers, Stopping: true})
-}
-
-// snapshotUpgradeRecorder 在升级失败写 HTTP 响应时观察已登记的名额。
-type snapshotUpgradeRecorder struct {
-	*httptest.ResponseRecorder
-	g        *Gateway
-	observed GatewaySnapshot
-}
-
-func (w *snapshotUpgradeRecorder) WriteHeader(code int) {
-	w.observed = w.g.Snapshot()
-	w.ResponseRecorder.WriteHeader(code)
-}
-
-// TestGatewaySnapshotUpgradeFailure 验证登记早于升级，升级失败后归还名额。
-func TestGatewaySnapshotUpgradeFailure(t *testing.T) {
-	g := newSnapshotGateway(t, 1)
-	w := &snapshotUpgradeRecorder{ResponseRecorder: httptest.NewRecorder(), g: g}
-	g.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/v1/asr", nil))
-	if w.Code < 400 || w.observed != (GatewaySnapshot{ActiveSessions: 1, MaxSessions: 1}) {
-		t.Fatalf("upgrade response=%d snapshot=%+v", w.Code, w.observed)
-	}
-	assertGatewaySnapshot(t, g, GatewaySnapshot{MaxSessions: 1})
-}
-
-// TestGatewaySnapshotConnections 验证真实 WebSocket 等待 start 时占位，拒绝不加计数，
-// 正常尾部完成或客户端断开后，在 handler 清理结束时归零。
-func TestGatewaySnapshotConnections(t *testing.T) {
-	for _, mode := range []string{"complete_after_stop", "disconnect_before_start"} {
-		t.Run(mode, func(t *testing.T) {
-			worker := newBaselineTCPWorkerClient(t, mustMockWorker(t, mockasr.Config{FinalText: "final"}))
-			app, stop := context.WithCancel(context.Background())
-			defer stop()
-			g, err := New(app, singleWorkerPool(t, worker), Config{MaxSessions: 1})
-			if err != nil {
-				t.Fatal(err)
-			}
-			returned := make(chan struct{}, 4)
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				defer func() { returned <- struct{}{} }()
-				g.ServeHTTP(w, r)
-			}))
-			var conn *websocket.Conn
-			t.Cleanup(func() {
-				stop()
-				if conn != nil {
-					_ = conn.CloseNow()
-				}
-				server.Close()
-			})
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			waitHandler := func() {
-				select {
-				case <-returned:
-				case <-ctx.Done():
-					t.Fatal("handler did not finish")
-				}
-			}
-			url := "ws" + strings.TrimPrefix(server.URL, "http")
-			conn, _, err = websocket.Dial(ctx, url, nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			assertGatewaySnapshot(t, g, GatewaySnapshot{ActiveSessions: 1, MaxSessions: 1})
-			rejected, resp, err := websocket.Dial(ctx, url, nil)
-			if rejected != nil {
-				_ = rejected.CloseNow()
-			}
-			if resp != nil && resp.Body != nil {
-				_ = resp.Body.Close()
-			}
-			if err == nil || resp == nil || resp.StatusCode != http.StatusServiceUnavailable {
-				t.Fatalf("capacity rejection: response=%v err=%v", resp, err)
-			}
-			waitHandler()
-			assertGatewaySnapshot(t, g, GatewaySnapshot{ActiveSessions: 1, MaxSessions: 1})
-			stopping := mode == "complete_after_stop"
-			if stopping {
-				g.StopAccepting()
-				assertGatewaySnapshot(t, g, GatewaySnapshot{ActiveSessions: 1, MaxSessions: 1, Stopping: true})
-				if err := finishAdmission(ctx, conn); err != nil {
-					t.Fatal(err)
-				}
-			} else {
-				_ = conn.CloseNow()
-			}
-			waitHandler()
-			assertGatewaySnapshot(t, g, GatewaySnapshot{MaxSessions: 1, Stopping: stopping})
-			if app.Err() != nil {
-				t.Fatal("application canceled before cleanup assertion")
-			}
-		})
-	}
 }

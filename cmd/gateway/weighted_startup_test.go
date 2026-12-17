@@ -72,23 +72,19 @@ func testWeightedGatewayExecutable(t *testing.T, binary string) {
 	backends := []*startupBackend{b, a}
 	for i, index := range []int{0, 1, 0, 0, 1, 0} {
 		backend := backends[index]
-		conn, _, err := websocket.Dial(ctx, "ws://127.0.0.1:8080/v1/asr", nil)
+		conn, _, err := websocket.Dial(ctx, "ws://127.0.0.1:8080/v2/asr", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { conn.CloseNow() })
-		startupWrite(t, ctx, conn, websocket.MessageText, `{"type":"start","version":"v1"}`)
+		startupStartV2(t, ctx, conn)
+		var offset uint64
 		for _, part := range []string{"first", "second"} {
 			data := fmt.Sprintf("cli-%d:%s", i, part)
-			startupWrite(t, ctx, conn, websocket.MessageBinary, data)
+			offset = startupWriteV2Audio(t, ctx, conn, offset, data)
 			startupResult(t, ctx, conn, backend.id, data, false)
 		}
-		startupWrite(t, ctx, conn, websocket.MessageText, `{"type":"end"}`)
-		startupResult(t, ctx, conn, backend.id, "tail", true)
-		_, _, err = conn.Read(ctx)
-		if websocket.CloseStatus(err) != websocket.StatusNormalClosure {
-			t.Fatalf("normal close: %v", err)
-		}
+		startupFinishV2(t, ctx, conn, backend.id, offset)
 		startupExit(t, ctx, backend, codes.OK)
 	}
 	if b.streams.Load() != 4 || a.streams.Load() != 2 || a.opened.Load() != 1 || b.opened.Load() != 1 || a.closed.Load() != 0 || b.closed.Load() != 0 {

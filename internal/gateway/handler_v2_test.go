@@ -81,11 +81,7 @@ func newV2EntryFixture(t *testing.T, client asrv1.ASRServiceClient, cfg Config) 
 	t.Cleanup(stopTest)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() { f.returned <- struct{}{} }()
-		if r.URL.Path == "/v1/asr" {
-			g.ServeHTTP(w, r)
-		} else {
-			g.ServeV2HTTP(w, r)
-		}
+		g.ServeV2HTTP(w, r)
 	}))
 	f.url = "ws" + strings.TrimPrefix(server.URL, "http")
 	t.Cleanup(func() {
@@ -460,63 +456,6 @@ func TestV2EntryOpenCancellationAndFailure(t *testing.T) {
 			if rpcCtx.Err() == nil || f.pool.picks.Load() != 1 {
 				t.Fatal("failed startup did not cancel exactly one RPC")
 			}
-		})
-	}
-}
-
-func TestV2EntrySharedV1Budget(t *testing.T) {
-	for _, firstV2 := range []bool{false, true} {
-		name := "v1_occupies_budget"
-		if firstV2 {
-			name = "v2_occupies_budget"
-		}
-		t.Run(name, func(t *testing.T) {
-			backend := &v2EntryBackend{}
-			f := newV2EntryFixture(t, newBaselineTCPWorkerClient(t, backend), Config{MaxSessions: 1, V2: &V2Config{}})
-			path, version := "/v1/asr", "v1"
-			if firstV2 {
-				path, version = "/v2/asr", "v2"
-			}
-			first := f.dial(t, path)
-			v2WriteJSON(t, f.ctx, first, wsprotocol.StartMessage{Type: wsprotocol.MessageTypeStart, Version: version})
-			if firstV2 {
-				var ready wsprotocol.ReadyMessage
-				v2ReadJSON(t, f.ctx, first, &ready)
-				f.waitReturn(t)
-			} else {
-				if err := first.Write(f.ctx, websocket.MessageBinary, []byte("ab")); err != nil {
-					t.Fatal(err)
-				}
-				var result wsprotocol.ResultMessage
-				v2ReadJSON(t, f.ctx, first, &result)
-				if result.Text != "ab" {
-					t.Fatal("v1 did not start")
-				}
-			}
-			if firstV2 {
-				c, resp, err := websocket.Dial(f.ctx, f.url+"/v1/asr", nil)
-				if c != nil {
-					_ = c.CloseNow()
-				}
-				if err == nil || resp == nil || resp.StatusCode != 503 {
-					t.Fatal("v1 exceeded shared budget", err)
-				}
-				f.waitReturn(t)
-			} else {
-				next := f.dial(t, "/v2/asr")
-				v2WriteJSON(t, f.ctx, next, wsprotocol.StartMessage{Type: wsprotocol.MessageTypeStart, Version: "v2"})
-				v2ExpectError(t, f, next, wsprotocol.V2ErrorSessionLimit, "session limit exceeded")
-			}
-			if f.pool.picks.Load() != 1 || f.g.Snapshot().ActiveSessions != 1 {
-				t.Fatal("mixed versions exceeded logical budget")
-			}
-			f.g.StopAccepting()
-			f.cancel()
-			_, _, _ = first.Read(f.ctx)
-			if err := f.g.Wait(f.ctx); err != nil {
-				t.Fatal(err)
-			}
-			v2RequireIdle(t, f)
 		})
 	}
 }

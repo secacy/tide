@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -127,19 +128,106 @@ func startupWrite(t *testing.T, ctx context.Context, conn *websocket.Conn, kind 
 		t.Fatal(err)
 	}
 }
-func startupResult(t *testing.T, ctx context.Context, conn *websocket.Conn, worker, text string, final bool) {
+
+func startupWriteV2Audio(t *testing.T, ctx context.Context, conn *websocket.Conn, offset uint64, data string) uint64 {
 	t.Helper()
+	frame := make([]byte, 8+len(data))
+	binary.BigEndian.PutUint64(frame[:8], offset)
+	copy(frame[8:], data)
+	if err := conn.Write(ctx, websocket.MessageBinary, frame); err != nil {
+		t.Fatal(err)
+	}
+	return offset + uint64(len(data))
+}
+
+func startupStartV2(t *testing.T, ctx context.Context, conn *websocket.Conn) wsprotocol.ReadyMessage {
+	t.Helper()
+	startupWrite(t, ctx, conn, websocket.MessageText, `{"type":"start","version":"v2"}`)
 	kind, data, err := conn.Read(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got wsprotocol.ResultMessage
-	if err := json.Unmarshal(data, &got); err != nil {
+	var ready wsprotocol.ReadyMessage
+	if err := json.Unmarshal(data, &ready); err != nil {
 		t.Fatal(err)
 	}
-	want := wsprotocol.ResultMessage{Type: wsprotocol.MessageTypeResult, SegmentID: worker, Text: worker + "/" + text, IsFinal: final}
-	if kind != websocket.MessageText || got != want {
-		t.Fatalf("result=%+v kind=%v want=%+v", got, kind, want)
+	if kind != websocket.MessageText || ready.Type != wsprotocol.MessageTypeReady || ready.SessionID == "" {
+		t.Fatalf("ready=%+v kind=%v", ready, kind)
+	}
+	return ready
+}
+
+func startupResult(t *testing.T, ctx context.Context, conn *websocket.Conn, worker, text string, final bool) uint64 {
+	t.Helper()
+	for {
+		kind, data, err := conn.Read(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if kind != websocket.MessageText {
+			t.Fatalf("unexpected binary frame while waiting for result")
+		}
+		var env struct {
+			Type wsprotocol.MessageType `json:"type"`
+		}
+		if err := json.Unmarshal(data, &env); err != nil {
+			t.Fatal(err)
+		}
+		if env.Type == wsprotocol.MessageTypeAudioAck {
+			continue
+		}
+		var got wsprotocol.SequencedResultMessage
+		if err := json.Unmarshal(data, &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Type != wsprotocol.MessageTypeResult || got.SegmentID != worker || got.Text != worker+"/"+text || got.IsFinal != final || got.Seq == 0 {
+			t.Fatalf("result=%+v want worker=%q text=%q final=%v", got, worker, worker+"/"+text, final)
+		}
+		return got.Seq
+	}
+}
+
+func startupFinishV2(t *testing.T, ctx context.Context, conn *websocket.Conn, worker string, finalOffset uint64) {
+	t.Helper()
+	startupWrite(t, ctx, conn, websocket.MessageText, fmt.Sprintf(`{"type":"end","finalOffset":"%d"}`, finalOffset))
+	lastSeq := startupResult(t, ctx, conn, worker, "tail", true)
+	for {
+		kind, data, err := conn.Read(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if kind != websocket.MessageText {
+			t.Fatalf("unexpected binary frame while waiting for completed")
+		}
+		var env struct {
+			Type wsprotocol.MessageType `json:"type"`
+		}
+		if err := json.Unmarshal(data, &env); err != nil {
+			t.Fatal(err)
+		}
+		if env.Type == wsprotocol.MessageTypeAudioAck {
+			continue
+		}
+		var completed wsprotocol.CompletedMessage
+		if err := json.Unmarshal(data, &completed); err != nil {
+			t.Fatal(err)
+		}
+		if completed.Type != wsprotocol.MessageTypeCompleted || completed.FinalOffset != finalOffset || completed.LastSeq != lastSeq {
+			t.Fatalf("completed=%+v want finalOffset=%d lastSeq=%d", completed, finalOffset, lastSeq)
+		}
+		break
+	}
+	ack, err := json.Marshal(wsprotocol.CompletedAckMessage{
+		Type:        wsprotocol.MessageTypeCompletedAck,
+		FinalOffset: finalOffset,
+		LastSeq:     lastSeq,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	startupWrite(t, ctx, conn, websocket.MessageText, string(ack))
+	if _, _, err := conn.Read(ctx); err == nil {
+		t.Fatal("expected connection close after completed_ack")
 	}
 }
 func startupExit(t *testing.T, ctx context.Context, w *startupBackend, want codes.Code) {
@@ -221,28 +309,23 @@ func TestGatewayMultiWorkerStartup(t *testing.T) {
 			var held []*websocket.Conn
 			for i := range 6 {
 				w := backends[tc.selection[i]]
-				conn, _, err := websocket.Dial(ctx, "ws://127.0.0.1:8080/v1/asr", nil)
+				conn, _, err := websocket.Dial(ctx, "ws://127.0.0.1:8080/v2/asr", nil)
 				if err != nil {
 					t.Fatal(err)
 				}
 				t.Cleanup(func() { conn.CloseNow() })
-				startupWrite(t, ctx, conn, websocket.MessageText, `{"type":"start","version":"v1"}`)
+				startupStartV2(t, ctx, conn)
 				data := fmt.Sprintf("session-%d:first", i)
-				startupWrite(t, ctx, conn, websocket.MessageBinary, data)
+				offset := startupWriteV2Audio(t, ctx, conn, 0, data)
 				startupResult(t, ctx, conn, w.id, data, false)
 				if i >= 4 {
 					held = append(held, conn)
 					continue
 				}
 				data = fmt.Sprintf("session-%d:second", i)
-				startupWrite(t, ctx, conn, websocket.MessageBinary, data)
+				offset = startupWriteV2Audio(t, ctx, conn, offset, data)
 				startupResult(t, ctx, conn, w.id, data, false)
-				startupWrite(t, ctx, conn, websocket.MessageText, `{"type":"end"}`)
-				startupResult(t, ctx, conn, w.id, "tail", true)
-				_, _, err = conn.Read(ctx)
-				if websocket.CloseStatus(err) != websocket.StatusNormalClosure {
-					t.Fatalf("normal close: %v", err)
-				}
+				startupFinishV2(t, ctx, conn, w.id, offset)
 				startupExit(t, ctx, w, codes.OK)
 			}
 			for i, w := range backends {
@@ -252,9 +335,8 @@ func TestGatewayMultiWorkerStartup(t *testing.T) {
 			}
 			stop()
 			for _, conn := range held {
-				_, _, err := conn.Read(ctx)
-				if websocket.CloseStatus(err) != websocket.StatusGoingAway {
-					t.Fatalf("shutdown close: %v", err)
+				if _, _, err := conn.Read(ctx); err == nil {
+					t.Fatal("expected held connection close on shutdown")
 				}
 			}
 			select {

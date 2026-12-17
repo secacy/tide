@@ -124,8 +124,4 @@ func TestV2InputMessageWire(t *testing.T) {
 			t.Fatalf("outgoing control cannot decode: %s: %v", data, err)
 		}
 	}
-	data, err := json.Marshal(EndMessage{Type: MessageTypeEnd})
-	if err != nil || string(data) != `{"type":"end"}` {
-		t.Fatalf("v1 end changed: %s, %v", data, err)
-	}
 }

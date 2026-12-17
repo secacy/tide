@@ -2,12 +2,8 @@ package gateway
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"net/http"
 	"time"
-
-	"github.com/coder/websocket"
 )
 
 // Config 描述 WebSocket Gateway 配置。
@@ -136,53 +132,6 @@ func newGateway(ctx context.Context, allocator WorkerAllocator, cfg Config) (*Ga
 		registry:  newSessionRegistry(),
 		v2:        v2,
 	}, nil
-}
-
-// sessionConfig 从 Gateway.New 已校验并填充默认值的配置提取会话参数。
-// MaxPendingAudioBytes 已保证非负，此处转换为会话计数使用的 uint64。
-// 不重复校验或填充默认值，不包含网关准入与消息大小设置。
-func (c Config) sessionConfig() sessionConfig {
-	return sessionConfig{
-		StartTimeout:         c.StartTimeout,
-		InputIdleTimeout:     c.InputIdleTimeout,
-		WorkerSendTimeout:    c.WorkerSendTimeout,
-		TailTimeout:          c.TailTimeout,
-		ResultWriteTimeout:   c.ResultWriteTimeout,
-		MaxPendingAudioBytes: uint64(c.MaxPendingAudioBytes),
-	}
-}
-
-// ServeHTTP 只负责建立 WebSocket Connection。
-//
-// Session 的协议校验、gRPC stream、错误分类和关闭流程全部由 session.run 负责。
-func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	// 登记会话
-	enterErr := g.tracker.tryEnter()
-	if errors.Is(enterErr, errGatewayStopping) {
-		g.cfg.Metrics.reject("v1", "service_stopping")
-		http.Error(w, "service is stopping", http.StatusServiceUnavailable)
-		return
-	}
-	if errors.Is(enterErr, errSessionLimit) {
-		g.cfg.Metrics.reject("v1", "session_limit")
-		http.Error(w, "session limit exceeded", http.StatusServiceUnavailable)
-		return
-	}
-	defer g.tracker.leave()
-
-	// 升级 WebSocket
-	conn, err := websocket.Accept(w, r, nil)
-	if err != nil {
-		return
-	}
-	// 正常情况下 session.run 已经完成 WebSocket close handshake，
-	// 此处只是资源兜底。
-	defer conn.CloseNow()
-
-	conn.SetReadLimit(g.cfg.MaxMessageBytes)
-
-	s := newSession(conn, g.allocator, g.cfg.sessionConfig())
-	_ = s.run(g.ctx)
 }
 
 // StopAccepting 停止本 Gateway 接纳新会话。

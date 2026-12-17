@@ -18,6 +18,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/secacy/tide-artisan/internal/gateway"
 	"github.com/secacy/tide-artisan/internal/workerpool"
+	"github.com/secacy/tide-artisan/internal/wsprotocol"
 	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -40,7 +41,7 @@ func newSnapshotHTTPGateway(t *testing.T, client asrv1.ASRServiceClient, limit i
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	g, err := gateway.New(ctx, pool, gateway.Config{MaxSessions: limit})
+	g, err := gateway.New(ctx, pool, gateway.Config{MaxSessions: limit, V2: &gateway.V2Config{}})
 	if err != nil {
 		cancel()
 		t.Fatal(err)
@@ -178,7 +179,7 @@ func TestSnapshotHTTPActiveSession(t *testing.T) {
 	appRoutes := routes(g)
 	returned := make(chan struct{}, 4)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/v1/asr" {
+		if r.URL.Path == "/v2/asr" {
 			defer func() { returned <- struct{}{} }()
 		}
 		appRoutes.ServeHTTP(w, r)
@@ -186,11 +187,20 @@ func TestSnapshotHTTPActiveSession(t *testing.T) {
 	t.Cleanup(srv.Close)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+"/v1/asr", nil)
+	waitReturn := func() {
+		select {
+		case <-returned:
+		case <-ctx.Done():
+			t.Fatal("ASR handler did not return")
+		}
+	}
+	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+"/v2/asr", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = conn.CloseNow() })
+	startupStartV2(t, ctx, conn)
+	waitReturn()
 	httpClient := &http.Client{Timeout: 3 * time.Second}
 	query := func(active int, stopping bool) error {
 		resp, err := httpClient.Get(srv.URL + "/debug/gateway")
@@ -202,7 +212,7 @@ func TestSnapshotHTTPActiveSession(t *testing.T) {
 	if err := query(1, false); err != nil {
 		t.Fatal(err)
 	}
-	// 查询不受已经占满的名额限制，也不会启动等待 start 的连接对应的 RPC。
+	// 查询不受已经占满的名额限制，也不会启动额外 RPC。
 	var wg sync.WaitGroup
 	for range 4 {
 		wg.Go(func() {
@@ -215,25 +225,25 @@ func TestSnapshotHTTPActiveSession(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	if backend.streams.Load() != 0 {
-		t.Fatal("queries started RPC before start")
+	if backend.streams.Load() != 1 {
+		t.Fatalf("streams=%d, want 1", backend.streams.Load())
 	}
-	rejected, resp, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+"/v1/asr", nil)
-	if rejected != nil {
-		_ = rejected.CloseNow()
+	rejected, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+"/v2/asr", nil)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if resp != nil && resp.Body != nil {
-		_ = resp.Body.Close()
+	t.Cleanup(func() { _ = rejected.CloseNow() })
+	startupWrite(t, ctx, rejected, websocket.MessageText, `{"type":"start","version":"v2"}`)
+	_, rejData, err := rejected.Read(ctx)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if err == nil || resp == nil || resp.StatusCode != 503 {
-		t.Fatalf("expected capacity rejection: %v %v", resp, err)
+	var rejErr wsprotocol.V2ErrorMessage
+	if err := json.Unmarshal(rejData, &rejErr); err != nil {
+		t.Fatal(err)
 	}
-	waitReturn := func() {
-		select {
-		case <-returned:
-		case <-ctx.Done():
-			t.Fatal("ASR handler did not return")
-		}
+	if rejErr.Type != wsprotocol.MessageTypeError || rejErr.Code != wsprotocol.V2ErrorSessionLimit {
+		t.Fatalf("expected session_limit rejection, got %+v", rejErr)
 	}
 	waitReturn()
 	if err := query(1, false); err != nil {
@@ -243,8 +253,7 @@ func TestSnapshotHTTPActiveSession(t *testing.T) {
 	if err := query(1, true); err != nil {
 		t.Fatal(err)
 	}
-	startupWrite(t, ctx, conn, websocket.MessageText, `{"type":"start","version":"v1"}`)
-	startupWrite(t, ctx, conn, websocket.MessageBinary, "ab")
+	offset := startupWriteV2Audio(t, ctx, conn, 0, "ab")
 	startupResult(t, ctx, conn, "snapshot", "ab", false)
 	// 查询与已有会话的收尾并发，允许读到清理前或清理后的活动数。
 	wg.Go(func() {
@@ -266,15 +275,13 @@ func TestSnapshotHTTPActiveSession(t *testing.T) {
 			}
 		}
 	})
-	startupWrite(t, ctx, conn, websocket.MessageText, `{"type":"end"}`)
-	startupResult(t, ctx, conn, "snapshot", "tail", true)
-	_, _, err = conn.Read(ctx)
-	if websocket.CloseStatus(err) != websocket.StatusNormalClosure {
-		t.Fatalf("ASR closure: %v", err)
-	}
-	waitReturn()
+	defer wg.Wait()
+	startupFinishV2(t, ctx, conn, "snapshot", offset)
 	wg.Wait()
 	startupExit(t, ctx, backend, codes.OK)
+	if err := g.Wait(ctx); err != nil {
+		t.Fatal(err)
+	}
 	if err := query(0, true); err != nil {
 		t.Fatal(err)
 	}

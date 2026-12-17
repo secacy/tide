@@ -16,7 +16,7 @@ func TestGatewayV2OptInRoute(t *testing.T) {
 		args    []string
 		enabled bool
 	}{
-		{"default", nil, false},
+		{"default", nil, true},
 		{"enabled", []string{"-enable-v2"}, true},
 		{"explicit_false", []string{"-enable-v2=false"}, false},
 	} {
@@ -44,6 +44,11 @@ func TestGatewayV2OptInRoute(t *testing.T) {
 			} // 进入真实 handler，但没有 WebSocket 升级头。
 			if w.Code != want || g.Snapshot().ActiveSessions != 0 {
 				t.Fatalf("route status=%d want=%d", w.Code, want)
+			}
+			v1 := httptest.NewRecorder()
+			routes(g).ServeHTTP(v1, httptest.NewRequest(http.MethodGet, "/v1/asr", nil))
+			if v1.Code != http.StatusNotFound {
+				t.Fatalf("/v1/asr status=%d want=404", v1.Code)
 			}
 			g.StopAccepting()
 			if err := g.Wait(context.Background()); err != nil {

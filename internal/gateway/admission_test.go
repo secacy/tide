@@ -3,9 +3,6 @@ package gateway
 import (
 	"context"
 	"errors"
-	"net/http"
-	"net/http/httptest"
-	"strings"
 	"sync"
 	"testing"
 )
@@ -126,70 +123,4 @@ func TestAdmissionStopWithOutstandingReservation(t *testing.T) {
 	if err := tracker.tryEnter(); !errors.Is(err, errGatewayStopping) {
 		t.Fatalf("stopping with free slot: %v", err)
 	}
-}
-
-// TestAdmissionRejectedRequestPreservesReservations 使用已有登记模拟名额已满。
-// HTTP 503 之外还检查计数，防止拒绝请求误调用 leave、释放别人的名额。
-func TestAdmissionRejectedRequestPreservesReservations(t *testing.T) {
-	for _, stopping := range []bool{false, true} {
-		name := "full"
-		if stopping {
-			name = "stopping"
-		}
-		t.Run(name, func(t *testing.T) {
-			worker := &recordingWorker{}
-			g, err := New(context.Background(), singleWorkerPool(t, worker), Config{MaxSessions: 1})
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := g.tracker.tryEnter(); err != nil {
-				t.Fatal(err)
-			}
-			if stopping {
-				g.StopAccepting()
-			}
-			for range 3 {
-				recorder := httptest.NewRecorder()
-				g.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
-				if recorder.Code != http.StatusServiceUnavailable {
-					t.Fatalf("HTTP status=%d", recorder.Code)
-				}
-				if !strings.Contains(recorder.Body.String(), map[bool]string{false: "session limit", true: "service is stopping"}[stopping]) {
-					t.Fatalf("rejection body=%q", recorder.Body.String())
-				}
-				if got := admissionActive(g.tracker); got != 1 {
-					t.Fatalf("rejected request changed active: got=%d want=1", got)
-				}
-				if worker.called.Load() {
-					t.Fatal("rejected request created a Worker stream")
-				}
-			}
-			g.tracker.leave()
-			g.StopAccepting()
-		})
-	}
-}
-
-// TestAdmissionUpgradeFailureReturnsSlot 验证登记成功但升级失败时也归还名额。
-// 重复无效握手不能逐渐占满 Gateway。
-func TestAdmissionUpgradeFailureReturnsSlot(t *testing.T) {
-	worker := &recordingWorker{}
-	g, err := New(context.Background(), singleWorkerPool(t, worker), Config{MaxSessions: 1})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for range 3 {
-		recorder := httptest.NewRecorder()
-		g.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
-		if recorder.Code < 400 || recorder.Code == http.StatusServiceUnavailable {
-			t.Fatalf("upgrade failure status=%d", recorder.Code)
-		}
-		if got := admissionActive(g.tracker); got != 0 {
-			t.Fatalf("failed upgrade retained %d reservations", got)
-		}
-	}
-	if worker.called.Load() {
-		t.Fatal("failed upgrade created a Worker stream")
-	}
-	g.StopAccepting()
 }
