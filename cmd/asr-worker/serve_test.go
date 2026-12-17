@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -14,7 +16,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/secacy/tide-artisan/internal/loadgen"
 	"github.com/secacy/tide-artisan/internal/mockasr"
 	asrv1 "github.com/secacy/tide-artisan/proto/tide/asr/v1"
 	"google.golang.org/grpc"
@@ -325,6 +326,26 @@ func TestShutdownWorkerServers(t *testing.T) {
 	}
 }
 
+func fetchWorkerSnapshot(ctx context.Context, client *http.Client, url string) (workerSnapshotJSON, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return workerSnapshotJSON{}, err
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return workerSnapshotJSON{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return workerSnapshotJSON{}, fmt.Errorf("unexpected status: %d", resp.StatusCode)
+	}
+	var snapshot workerSnapshotJSON
+	if err := json.NewDecoder(resp.Body).Decode(&snapshot); err != nil {
+		return workerSnapshotJSON{}, err
+	}
+	return snapshot, nil
+}
+
 // waitProcessState 从真实 HTTP 查询等待 Worker 占用和等待计数；失败或未采集不当作零。
 func waitProcessState(t *testing.T, address string, wantInUse, wantWaiting int) {
 	t.Helper()
@@ -335,9 +356,9 @@ func waitProcessState(t *testing.T, address string, wantInUse, wantWaiting int) 
 	tick := time.NewTicker(5 * time.Millisecond)
 	defer tick.Stop()
 	for {
-		// 使用正式客户端查询真实 Worker 路由，协议错误和网络错误都不伪造零计数。
-		value, err := loadgen.FetchWorkerSnapshot(context.Background(), client, "http://"+address+"/debug/worker")
-		if err == nil && value.ProcessingLimitEnabled && value.Processing.Limit == 1 && value.Processing.InUse == wantInUse && value.Processing.Waiting == wantWaiting {
+		// 直接通过真实 HTTP 路由查询 Worker 快照，协议错误和网络错误都不伪造零计数。
+		value, err := fetchWorkerSnapshot(context.Background(), client, "http://"+address+"/debug/worker")
+		if err == nil && value.ProcessingLimitEnabled && value.Processing != nil && value.Processing.Limit == 1 && value.Processing.InUse == wantInUse && value.Processing.Waiting == wantWaiting {
 			return
 		}
 		select {
