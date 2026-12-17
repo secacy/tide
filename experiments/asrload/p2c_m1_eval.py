@@ -24,9 +24,9 @@ from slow_migration_check import (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MODEL_DIR = REPO_ROOT / "artifacts/worker-failover-reliability/model-assets-bilingual-2023"
-DEFAULT_PCM_6S = REPO_ROOT / "data/pcm/test6s.pcm"
-DEFAULT_PCM_12S = REPO_ROOT / "data/pcm/test12s.pcm"
-DEFAULT_PCM_60S = REPO_ROOT / "data/pcm/test.pcm"
+DEFAULT_PCM_6S = REPO_ROOT / "testdata/pcm/test6s.pcm"
+DEFAULT_PCM_12S = REPO_ROOT / "testdata/pcm/test12s.pcm"
+DEFAULT_PCM_60S = REPO_ROOT / "testdata/pcm/test.pcm"
 SEGMENT_BYTES = 640_000
 MAX_AUDIO_BYTES = 19_200_000
 
