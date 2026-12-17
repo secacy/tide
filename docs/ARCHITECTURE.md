@@ -25,16 +25,30 @@ flowchart LR
 | --- | --- |
 | `cmd/gateway/` | Gateway 进程装配：38+ 启动参数、多连接 gRPC 客户端、`/v2/asr` 与 `/debug/*`、Prometheus `/metrics`、pprof 与优雅停服 |
 | `cmd/asr-worker/` | 可控 Mock ASR Worker（支持常规流式与 Replay/Fence/Timing 压测模式） |
-| `cmd/v2-loadgen/` | v2 WebSocket 压测工具（支持 staggered batch 与 rolling steady 并发、cancel 注入、锚点延迟统计与 Prometheus 导出） |
+| `cmd/v2-loadgen/` | v2 WebSocket 压测轻量 CLI（底层引擎位于 `internal/loadgen/`） |
 | `workers/sherpa/` | **独立 Go module**，隔离 macOS/cgo `sherpa-onnx-go-macos` 原生绑定，实现共享模型多流真实 ASR Worker |
 | `internal/gateway/` | 核心引擎：逻辑会话注册表、v2 握手与恢复、有界音频/结果缓冲、连接代次切换、分段 Worker Failover 与两级慢节点迁移 |
 | `internal/workerpool/` | 统一调度池（`FailoverPool`/`AdaptivePool`：支持 `p2c_ewma`/`fullscan_ewma`/`swrr`/`healthy_max_free`、Peak-EWMA、3 态健康 FSM、隔离与租约管理）及多连接 gRPC 封装 |
 | `internal/realasr/` | 真实 ASR 服务层：单写者串行多流 `Executor`（有界 float32 命令载荷预算）、固定分段切换、快照替换映射、`Replay`/`Fence`/`WorkerTiming` 与运行时 `SlowInjector` |
 | `internal/mockasr/` | 可控延迟、共享处理名额与高并发 Replay 模拟后端 |
-| `internal/wsprotocol/` | WebSocket v2 协议帧与服务端严格解码（`start`/`resume`/`ready`/`audio_ack`/`result`/`result_ack`/`end`/`completed`/`completed_ack`/`cancel`/`cancelled`/`failed`） |
-| `internal/wsclient/` | v2 客户端引擎：音频重放缓冲、有限重连退避/滑动窗口预算、显式取消与延迟观测 |
+| `internal/loadgen/` | 可复用 v2 压测引擎（staggered batch / rolling steady 并发、cancel 注入、分位数统计与 Prometheus 观测） |
+| `internal/wsprotocol/` | WebSocket v2 协议帧与双端严格编解码（`start`/`resume`/`ready`/`audio_ack`/`result`/`result_ack`/`end`/`completed`/`completed_ack`/`cancel`/`cancelled`/`failed`） |
+| `internal/wsclient/` | v2 客户端引擎：音频重放缓冲、有限重连退避/滑动窗口预算、显式取消、按次回调选项与延迟观测 |
 | `internal/audio/`、`telemetry/`、`streamtrace/` | 16kHz mono S16LE PCM 格式与节拍器、可确定性关闭的 Prometheus HTTP 封装、诊断事件追踪 |
 | `proto/tide/asr/v1/` | gRPC `ASRService.StreamingRecognize` 接口定义与生成代码 |
+
+### Gateway HTTP / Debug 端点
+
+| 端点 | 说明 |
+| --- | --- |
+| `GET /v2/asr` | WebSocket v2 升级入口（支持 `start` / `resume` / `cancel`） |
+| `GET /healthz` | 进程存活检查（返回 `200 ok`） |
+| `GET /debug/gateway` | 逻辑会话计数快照（`active_sessions` / `max_sessions` / `stopping`） |
+| `GET /debug/workers` | 各 Worker EWMA、健康态、租约与追赶计数快照（failover 模式返回详情） |
+| `GET /debug/runtime` | Go 运行时内存/goroutine/GC 与 Gateway 内部转发延迟快照 |
+| `POST /debug/gc` | 强制两次 GC 并返回运行时快照（须显式传 `-enable-debug-gc`，默认 404） |
+
+> 各二进制完整启动参数以 `-h` 输出为准（如 `go run ./cmd/gateway -h`）；Mock Worker 开启 `-debug-listen` 时另暴露 `/debug/worker` 与 `/debug/mock`，Sherpa Worker 开启 `-slow-inject-listen` 时另暴露 `/debug/slow`。
 
 ---
 
@@ -102,8 +116,7 @@ flowchart LR
 ## 5. 相关文档索引
 
 - 快速开始与项目概览：[README.md](../README.md)
-- 命令参数与接口参考：[command.md](command.md)
-- 测试入口与实验开关：[testing.md](testing.md)
 - 架构决策记录（ADR）：[adr/README.md](adr/README.md)
-- 里程碑与历史阶段记录：[MILESTONES.md](MILESTONES.md)
+- 阶段里程碑总览：[MILESTONES.md](MILESTONES.md)
+- 真实 Sherpa Worker 构建与运行：[workers/sherpa/README.md](../workers/sherpa/README.md)
 - Prometheus / Grafana 观测配置：[observability/README.md](../observability/README.md)

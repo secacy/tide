@@ -1,4 +1,4 @@
-.PHONY: help test-fast test test-race test-sherpa test-tools
+.PHONY: help test-fast test test-race test-sherpa test-tools proto
 
 help:
 	@echo 'test-fast   Run audio and worker selection checks (limited scope)'
@@ -6,7 +6,7 @@ help:
 	@echo 'test-race   Run default Go tests with the race detector'
 	@echo 'test-sherpa Run nested workers/sherpa Go tests'
 	@echo 'test-tools  Run Python experiment-tool correctness tests'
-	@echo 'See docs/testing.md for opt-in experiments and scope.'
+	@echo 'proto       Regenerate gRPC/Protobuf code from proto/tide/asr/v1/asr.proto'
 
 test-fast:
 	go test ./internal/audio ./internal/workerpool -count=1 -timeout=60s
@@ -27,3 +27,6 @@ test-tools:
 			PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$$d" -p 'test_*.py'; \
 		fi; \
 	done
+
+proto:
+	protoc --go_out=. --go_opt=paths=source_relative --go-grpc_out=. --go-grpc_opt=paths=source_relative proto/tide/asr/v1/asr.proto

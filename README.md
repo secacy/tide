@@ -58,8 +58,8 @@ go run ./cmd/v2-loadgen \
 
 成功时会向标准输出打印每场 JSON 报告，两场 `outcome` 均为 `completed`。Mock 返回预设中文文本，与静音输入无关。
 
+- 完整 CLI 启动参数以各二进制 `-h` 为准：`go run ./cmd/gateway -h`、`go run ./cmd/asr-worker -h`、`go run ./cmd/v2-loadgen -h`
 - 真实 Sherpa ASR Worker 构建与运行见 [workers/sherpa/README.md](workers/sherpa/README.md)
-- 完整 CLI 参数、Failover/慢迁移与 `/debug/*` 接口见 [运行命令文档](docs/command.md)
 - Prometheus 抓取与 Grafana 仪表盘见 [流式链路观测](observability/README.md)
 
 ## 代表性实验结果
@@ -81,9 +81,10 @@ make test        # 主模块默认 Go 测试
 make test-race   # 主模块全量竞态检测（按包串行）
 make test-sherpa # 嵌套模块 workers/sherpa 默认测试
 make test-tools  # 全仓 Python 实验与分析工具单测
+make proto       # 修改 asr.proto 后重新生成 gRPC/Protobuf 代码
 ```
 
-测试范围与显式实验开关见 [测试说明](docs/testing.md)。
+长时恢复与真实模型实验默认跳过（需显式 `TIDE_RUN_*` 或 `TIDE_SHERPA_MODEL_DIR` 环境变量开启，详见 `experiments/*/README.md`）。
 
 ```text
 cmd/                       gateway、asr-worker（Mock）、v2-loadgen
@@ -92,6 +93,7 @@ internal/gateway/          v2 会话生命周期、恢复、背压、分段 Fail
 internal/workerpool/       自适应调度池（P2C+EWMA/SWRR/FullScan）、健康 FSM 与多连接封装
 internal/realasr/          单写者共享模型 Executor、分段识别与 Replay 服务端
 internal/mockasr/          可控延迟、处理名额与 Replay 模拟后端
+internal/loadgen/          v2 压测引擎（batch/steady 并发、分位数统计与 Prometheus 观测）
 internal/wsclient/         v2 流式客户端、音频重放与恢复协调
 internal/wsprotocol/       WebSocket v2 消息与协议校验
 internal/audio/            PCM 格式与发送节拍
