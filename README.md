@@ -101,6 +101,6 @@ internal/telemetry/        Prometheus HTTP 暴露封装
 internal/streamtrace/      有界诊断事件追踪
 proto/tide/asr/v1/         gRPC 流式接口及生成代码
 observability/             Prometheus 与 Grafana 配置
-experiments/               阶段 7–9 自动化压测、调度与容量验证脚本
+experiments/               实验与工具脚本：asrload（压测/调度/Failover）、v2resume（v2 恢复）、asrprobe（模型资产）
 docs/                      架构说明、ADR、里程碑、工程记录与实验文档
 ```

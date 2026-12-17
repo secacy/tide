@@ -21,7 +21,6 @@ test-sherpa:
 	cd workers/sherpa && go test ./... -count=1 -timeout=5m
 
 test-tools:
-	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s docs/experiments/scripts -p 'test_*.py'
 	@set -e; for d in experiments/*; do \
 		if [ -d "$$d" ] && ls "$$d"/test_*.py >/dev/null 2>&1; then \
 			PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$$d" -p 'test_*.py'; \

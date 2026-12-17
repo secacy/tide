@@ -22,7 +22,7 @@
 | 位置 | 内容 | Git 管理 |
 | --- | --- | --- |
 | `worklog/` | 历史工程记录（`YYYY-MM-DD-<topic>.md`）；新建可参考 [worklog/TEMPLATE.md](worklog/TEMPLATE.md) | 是（只读封存） |
-| `experiments/` | 历史实验方案、编排脚本与归档原始证据（新增结果由 `.gitignore` 忽略） | 是（只读封存） |
+| `experiments/` | 历史实验方案与归档原始证据（不含可执行脚本；新增结果由 `.gitignore` 忽略） | 是（只读封存） |
 | `personal/`、`development.md`、`PROJECT.md` | 个人笔记、面试复盘与本地草稿 | 否（`.gitignore` 忽略） |
 
 ## 3. 引用与归档原则
