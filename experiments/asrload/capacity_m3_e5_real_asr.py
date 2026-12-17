@@ -31,6 +31,7 @@ def main() -> int:
         try:
             gw = GatewayInstance(bins["gateway"], cluster, "p2c_ewma", out_dir / "gateway.log")
             gw.extra_flags.append("-enable-slow-migration")
+            gw.extra_flags.append("-enable-debug-gc")
             gw.start()
             try:
                 reports = run_loadgen_transcript(

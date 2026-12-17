@@ -22,7 +22,6 @@ func TestSharedConfigValidation(t *testing.T) {
 		{"-model-lifecycle=resident", "-max-sessions=2"}, {"-max-sessions=0"}, {"-max-sessions=-1"},
 		{"-shared-sample-bytes=6400"}, {"-model-lifecycle=shared", "-shared-sample-bytes=6399"},
 		{"-model-lifecycle=shared", "-segment-audio-bytes=32000", "-observe-segments"},
-		{"-fuse-accept-ready"}, {"-model-lifecycle=resident", "-fuse-accept-ready"},
 	} {
 		if _, err := parseConfig(append([]string{"-model-dir=x"}, args...), io.Discard); err == nil {
 			t.Fatal(args)
@@ -35,17 +34,6 @@ func TestSharedConfigValidation(t *testing.T) {
 	limits, executor, err := sharedLimits(cfg)
 	if err != nil || limits.MaxSessions != 3 || executor.MaxSessions != 3 || executor.MaxRetainedSampleBytes != 19200 || !limits.EmitInputAnchors {
 		t.Fatal(limits, executor, err)
-	}
-	if cfg.fuseAcceptReady || executor.FuseAcceptReady {
-		t.Fatal("fusion enabled by default")
-	}
-	cfg, err = parseConfig([]string{"-model-dir=x", "-model-lifecycle=shared", "-max-sessions=4", "-fuse-accept-ready"}, io.Discard)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, executor, err = sharedLimits(cfg)
-	if err != nil || !executor.FuseAcceptReady || executor.MaxSessions != 4 || executor.MaxRetainedSampleBytes != 25600 {
-		t.Fatal(executor, err)
 	}
 }
 
@@ -199,8 +187,8 @@ func TestSharedExecutorMetricsBoundedLabels(t *testing.T) {
 	}
 }
 
-func TestReplayCLIRequiresSharedSegmentedUnfusedMode(t *testing.T) {
-	for _, args := range [][]string{{"-model-dir=x", "-enable-replay"}, {"-model-dir=x", "-enable-replay", "-model-lifecycle=shared"}, {"-model-dir=x", "-enable-replay", "-model-lifecycle=shared", "-segment-audio-bytes=640000", "-fuse-accept-ready"}} {
+func TestReplayCLIRequiresSharedSegmentedMode(t *testing.T) {
+	for _, args := range [][]string{{"-model-dir=x", "-enable-replay"}, {"-model-dir=x", "-enable-replay", "-model-lifecycle=shared"}} {
 		if _, err := parseConfig(args, io.Discard); err == nil {
 			t.Fatal("accepted invalid replay CLI", args)
 		}

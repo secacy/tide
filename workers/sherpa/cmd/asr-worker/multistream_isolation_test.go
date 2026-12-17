@@ -379,7 +379,7 @@ func TestRealMultistreamIsolation(t *testing.T) {
 				}
 			})
 		} else {
-			p := startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", "-max-sessions=4", "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-result-input-anchors", "-fuse-accept-ready=false", "-metrics-listen=127.0.0.1:0")
+			p := startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", "-max-sessions=4", "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-result-input-anchors", "-metrics-listen=127.0.0.1:0")
 			address, url, pid = p.address, sharedMetricsURL(t, dir), p.cmd.Process.Pid
 			stopWorkers = append(stopWorkers, func() { p.stop(t) })
 		}

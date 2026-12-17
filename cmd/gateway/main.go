@@ -5,7 +5,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"log"
 	"log/slog"
 	"net"
 	"net/http"
@@ -36,7 +35,8 @@ func main() {
 		return
 	}
 	if err != nil {
-		log.Fatal(err)
+		slog.Error("invalid gateway configuration", "error", err)
+		os.Exit(1)
 	}
 
 	// SIGINT 对应 Ctrl+C，SIGTERM 通常用于容器或进程管理器停止服务。
@@ -44,7 +44,8 @@ func main() {
 	defer stop()
 
 	if err := run(ctx, cfg); err != nil {
-		log.Fatal(err)
+		slog.Error("gateway exited with error", "error", err)
+		os.Exit(1)
 	}
 }
 
@@ -106,7 +107,7 @@ func run(ctx context.Context, cfg gatewayConfig) error {
 				conns = append(conns, conn)
 				subClients = append(subClients, asrv1.NewASRServiceClient(conn))
 			}
-			client = &multiConnASRClient{clients: subClients}
+			client = workerpool.NewMultiConnASRClient(subClients)
 		}
 
 		workers = append(workers, workerpool.Worker{
@@ -196,15 +197,19 @@ func run(ctx context.Context, cfg gatewayConfig) error {
 	}
 	server := &http.Server{
 		Addr:              listenAddr,
-		Handler:           routes(wsGateway),
+		Handler:           routesWithOptions(wsGateway, cfg.EnableDebugGC),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
 	return serve(ctx, server, wsGateway, cancelSessions)
 }
 
-// routes 负责声明 Gateway 暴露的 HTTP 接口。
+// routes 负责声明 Gateway 默认暴露的 HTTP 接口（不开启 POST /debug/gc）。
 func routes(wsGateway *gateway.Gateway) http.Handler {
+	return routesWithOptions(wsGateway, false)
+}
+
+func routesWithOptions(wsGateway *gateway.Gateway, enableDebugGC bool) http.Handler {
 	mux := http.NewServeMux()
 
 	// WebSocket v2 可恢复逻辑会话入口；显式禁用时返回 404。
@@ -214,7 +219,9 @@ func routes(wsGateway *gateway.Gateway) http.Handler {
 	mux.HandleFunc("GET /debug/gateway", gatewaySnapshotHandler(wsGateway))
 	mux.HandleFunc("GET /debug/workers", workerSnapshotsHandler(wsGateway))
 	mux.HandleFunc("GET /debug/runtime", runtimeSnapshotHandler(wsGateway))
-	mux.HandleFunc("POST /debug/gc", forceGCHandler(wsGateway))
+	if enableDebugGC {
+		mux.HandleFunc("POST /debug/gc", forceGCHandler(wsGateway))
+	}
 
 	// 简单的进程存活检查
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -242,7 +249,7 @@ func serve(ctx context.Context, server *http.Server, wsGateway *gateway.Gateway,
 		return fmt.Errorf("listen on %s: %w", server.Addr, err)
 	}
 
-	log.Printf("websocket gateway listening on %s", server.Addr)
+	slog.Info("websocket gateway listening on " + server.Addr)
 
 	group, groupCtx := errgroup.WithContext(ctx)
 
@@ -264,7 +271,7 @@ func serve(ctx context.Context, server *http.Server, wsGateway *gateway.Gateway,
 	group.Go(func() error {
 		<-groupCtx.Done()
 		var errs []error
-		log.Printf("shutting down websocket gateway")
+		slog.Info("shutting down websocket gateway")
 
 		// 停止接纳新会话
 		wsGateway.StopAccepting()

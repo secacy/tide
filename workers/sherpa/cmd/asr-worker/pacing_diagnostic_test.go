@@ -547,7 +547,7 @@ func TestRealPacingDiagnostic(t *testing.T) {
 		if e := os.Mkdir(dir, 0700); e != nil {
 			t.Fatal(e)
 		}
-		p := startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", fmt.Sprintf("-max-sessions=%d", streams), "-threads=2", "-fuse-accept-ready=false", "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-result-input-anchors", "-metrics-listen=127.0.0.1:0")
+		p := startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", fmt.Sprintf("-max-sessions=%d", streams), "-threads=2", "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-result-input-anchors", "-metrics-listen=127.0.0.1:0")
 		workers = append(workers, p)
 		workerMeta = append(workerMeta, map[string]any{"pid": p.cmd.Process.Pid, "address": p.address})
 		addresses = append(addresses, p.address)

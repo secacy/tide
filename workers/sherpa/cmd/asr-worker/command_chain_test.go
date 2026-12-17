@@ -179,10 +179,6 @@ func TestCommandChainWorkerProcess(t *testing.T) {
 	if err := os.Mkdir(out, 0700); err != nil {
 		t.Fatal(err)
 	}
-	fusion := os.Getenv("TIDE_CHAIN_FUSE_ACCEPT_READY")
-	if fusion == "" {
-		fusion = "false"
-	}
 	threads := os.Getenv("TIDE_CHAIN_THREADS")
 	if threads == "" {
 		threads = "2"
@@ -191,7 +187,7 @@ func TestCommandChainWorkerProcess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := parseConfig([]string{"-model-dir=" + os.Getenv("TIDE_SHERPA_MODEL_DIR"), "-model-lifecycle=shared", fmt.Sprintf("-max-sessions=%d", streams), "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-threads=" + threads, "-result-input-anchors", "-fuse-accept-ready=" + fusion}, io.Discard)
+	cfg, err := parseConfig([]string{"-model-dir=" + os.Getenv("TIDE_SHERPA_MODEL_DIR"), "-model-lifecycle=shared", fmt.Sprintf("-max-sessions=%d", streams), "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-threads=" + threads, "-result-input-anchors"}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -244,7 +240,7 @@ func TestCommandChainWorkerProcess(t *testing.T) {
 	asrv1.RegisterASRServiceServer(server, &chainService{w: w, epoch: time.Now(), out: out, ids: make(map[string]bool)})
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
-	writeGatewayJSON(t, filepath.Join(out, "ready.json"), map[string]any{"address": listener.Addr().String(), "metrics_url": "http://" + metrics.Addr + "/metrics", "pid": os.Getpid(), "fuse_accept_ready": ecfg.FuseAcceptReady, "max_sessions": ecfg.MaxSessions, "threads": cfg.model.Threads})
+	writeGatewayJSON(t, filepath.Join(out, "ready.json"), map[string]any{"address": listener.Addr().String(), "metrics_url": "http://" + metrics.Addr + "/metrics", "pid": os.Getpid(), "fuse_accept_ready": false, "max_sessions": ecfg.MaxSessions, "threads": cfg.model.Threads})
 	_, _ = io.Copy(io.Discard, os.Stdin)
 	server.GracefulStop()
 	if err := <-done; err != nil && err != grpc.ErrServerStopped {

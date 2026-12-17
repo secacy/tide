@@ -13,15 +13,14 @@ import (
 type executorCommandKind string
 
 const (
-	executorAccept      executorCommandKind = "accept"
-	executorAcceptReady executorCommandKind = "accept_ready"
-	executorFence       executorCommandKind = "execution_fence"
-	executorReady       executorCommandKind = "ready"
-	executorDecode      executorCommandKind = "decode_snapshot"
-	executorResult      executorCommandKind = "result"
-	executorFinish      executorCommandKind = "finish"
-	executorRelease     executorCommandKind = "release_segment"
-	executorStart       executorCommandKind = "start_segment"
+	executorAccept  executorCommandKind = "accept"
+	executorFence   executorCommandKind = "execution_fence"
+	executorReady   executorCommandKind = "ready"
+	executorDecode  executorCommandKind = "decode_snapshot"
+	executorResult  executorCommandKind = "result"
+	executorFinish  executorCommandKind = "finish"
+	executorRelease executorCommandKind = "release_segment"
+	executorStart   executorCommandKind = "start_segment"
 )
 
 // executorCommand 占据一个场的唯一普通命令槽，排队/执行期间均保留载荷预算。
@@ -109,11 +108,11 @@ func (e *Executor) submit(s *executorSlot, kind executorCommandKind, samples []f
 		e.mu.Unlock()
 		return executorReply{err: ErrExecutorCommandBusy}
 	}
-	if (kind == executorAccept || kind == executorAcceptReady) && (len(samples) == 0 || len(samples) > e.cfg.MaxChunkSamples) {
+	if kind == executorAccept && (len(samples) == 0 || len(samples) > e.cfg.MaxChunkSamples) {
 		e.mu.Unlock()
 		return executorReply{err: ErrExecutorInput}
 	}
-	bytes := uint64(len(samples)) * 4 // 单块长度先校验；仅两种接纳命令携带样本。
+	bytes := uint64(len(samples)) * 4 // 单块长度先校验；仅 Accept 携带样本。
 	if bytes > e.cfg.MaxRetainedSampleBytes-e.retainedSampleBytes {
 		e.mu.Unlock()
 		return executorReply{err: ErrExecutorBudget}
@@ -219,7 +218,7 @@ func (e *Executor) executeCommand(model SharedModel, s *executorSlot, c *executo
 	switch c.kind {
 	case executorFence:
 		return executorReply{}, false
-	case executorAccept, executorAcceptReady:
+	case executorAccept:
 		if s.inputFinished {
 			return executorReply{err: ErrExecutorState}, false
 		}
@@ -228,17 +227,7 @@ func (e *Executor) executeCommand(model SharedModel, s *executorSlot, c *executo
 		if err == nil {
 			s.hasAudio = true
 		}
-		if err != nil || c.kind == executorAccept {
-			return executorReply{err: err}, err != nil
-		}
-		// Accept may be uninterruptible. Do not start a second native call if
-		// this session retired while it ran; retain the payload until completion.
-		if err := e.sessionError(s); err != nil {
-			return executorReply{err: err}, false
-		}
-		ready, err := s.stream.Ready()
-		s.readyKnown, s.ready = err == nil, ready
-		return executorReply{ready: ready, err: err}, err != nil
+		return executorReply{err: err}, err != nil
 	case executorReady:
 		ready, err := s.stream.Ready()
 		s.readyKnown, s.ready = err == nil, ready

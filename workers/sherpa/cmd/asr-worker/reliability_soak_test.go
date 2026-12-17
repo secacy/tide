@@ -537,7 +537,7 @@ func TestRealReliabilitySoak(t *testing.T) {
 		if err = os.Mkdir(dir, 0700); err != nil {
 			t.Fatal(err)
 		}
-		process := startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", "-max-sessions=2", "-threads=2", fmt.Sprintf("-max-audio-bytes=%d", seconds*32000), "-segment-audio-bytes=640000", "-enable-replay", "-result-input-anchors", "-fuse-accept-ready=false", "-metrics-listen=127.0.0.1:0")
+		process := startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", "-max-sessions=2", "-threads=2", fmt.Sprintf("-max-audio-bytes=%d", seconds*32000), "-segment-audio-bytes=640000", "-enable-replay", "-result-input-anchors", "-metrics-listen=127.0.0.1:0")
 		workers = append(workers, process)
 		cfg.Addresses = append(cfg.Addresses, process.address)
 		urls = append(urls, sharedMetricsURL(t, dir))

@@ -286,6 +286,7 @@ class CapacityGateway:
             f"-listen={self.listen}",
             f"-metrics-listen=127.0.0.1:{self.metrics_port}",
             "-enable-v2",
+            "-enable-debug-gc",
             f"-max-sessions={self.max_sessions}",
             f"-v2-max-handshakes={self.max_handshakes}",
             f"-workers={','.join(self.cluster.grpc_addrs)}",

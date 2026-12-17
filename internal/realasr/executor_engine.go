@@ -10,12 +10,9 @@ import (
 type executorEngine struct {
 	executor             *Executor
 	slot                 *executorSlot
-	mu                   sync.Mutex // 保护重入/关闭、文本/Ready缓存及Decode许可，不覆盖等待或后端调用。
+	mu                   sync.Mutex // 保护重入/关闭与文本缓存，不覆盖等待或后端调用。
 	busy, closed, cached bool
 	text                 string
-	prefetchedReadyValid bool // h.mu: one unconsumed value; false is a valid value.
-	prefetchedReady      bool // h.mu: meaningful only while prefetchedReadyValid.
-	decodeAllowed        bool // h.mu: explicit Ready returned true since last mutation attempt.
 }
 
 var _ SegmentedEngine = (*executorEngine)(nil)
@@ -53,11 +50,6 @@ func (h *executorEngine) invoke(kind executorCommandKind, samples []float32) exe
 	if kind == executorResult {
 		if err := h.executor.sessionError(h.slot); err != nil {
 			h.clearCache()
-			if h.executor.cfg.FuseAcceptReady {
-				h.mu.Lock()
-				h.clearReadyLocked()
-				h.mu.Unlock()
-			}
 			return executorReply{err: err}
 		}
 		h.mu.Lock()
@@ -70,29 +62,7 @@ func (h *executorEngine) invoke(kind executorCommandKind, samples []float32) exe
 	} else if kind != executorReady {
 		h.clearCache()
 	}
-	if h.executor.cfg.FuseAcceptReady {
-		if result, handled := h.prepareFusedCommand(kind); handled {
-			return result
-		}
-		if kind == executorAccept {
-			kind = executorAcceptReady
-		}
-	}
 	result := h.executor.submit(h.slot, kind, samples)
-	if h.executor.cfg.FuseAcceptReady {
-		h.mu.Lock()
-		if result.err != nil || h.closed {
-			h.clearReadyLocked()
-		} else {
-			switch kind {
-			case executorAcceptReady:
-				h.prefetchedReadyValid, h.prefetchedReady = true, result.ready
-			case executorReady:
-				h.decodeAllowed = result.ready
-			}
-		}
-		h.mu.Unlock()
-	}
 	if kind == executorStart && result.err == nil {
 		// 回复与调用方收到之间也可能取消，失败时等晚到流实际关闭。
 		if err := h.executor.sessionError(h.slot); err != nil {
@@ -116,63 +86,7 @@ func (h *executorEngine) clearCache() {
 	h.mu.Unlock()
 }
 
-// clearReadyLocked invalidates readiness and explicit Decode permission.
-// h.mu must be held; this never touches owner state or the text snapshot.
-func (h *executorEngine) clearReadyLocked() {
-	h.prefetchedReadyValid, h.prefetchedReady, h.decodeAllowed = false, false, false
-}
-
-// takePrefetchedReady consumes at most one value after the caller has checked
-// sessionError. A miss clears any previous Decode permission before querying.
-func (h *executorEngine) takePrefetchedReady() (hit, ready bool, err error) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if h.closed {
-		h.clearReadyLocked()
-		return false, false, errExecutorSessionClosed
-	}
-	hit, ready = h.prefetchedReadyValid, h.prefetchedReady
-	h.clearReadyLocked()
-	if hit {
-		h.decodeAllowed = ready
-	}
-	return hit, ready, nil
-}
-
-// prepareFusedCommand runs only after begin and without holding h.mu. A local
-// result has the same busy/end protection as a queued operation. In particular,
-// eager owner readiness cannot authorize Decode before an explicit Ready call.
-func (h *executorEngine) prepareFusedCommand(kind executorCommandKind) (executorReply, bool) {
-	if kind == executorReady || kind == executorDecode {
-		if err := h.executor.sessionError(h.slot); err != nil {
-			h.mu.Lock()
-			h.clearReadyLocked()
-			h.mu.Unlock()
-			return executorReply{err: err}, true
-		}
-	}
-	if kind == executorReady {
-		hit, ready, err := h.takePrefetchedReady()
-		return executorReply{ready: ready, err: err}, hit || err != nil
-	}
-	switch kind {
-	case executorAccept, executorDecode, executorFinish, executorRelease, executorStart:
-		h.mu.Lock()
-		allowed, closed := h.decodeAllowed, h.closed
-		h.clearReadyLocked()
-		h.mu.Unlock()
-		if closed {
-			return executorReply{err: errExecutorSessionClosed}, true
-		}
-		if kind == executorDecode && !allowed {
-			return executorReply{err: ErrExecutorState}, true
-		}
-	}
-	return executorReply{}, false
-}
-
 // Accept 复制并提交一个有界样本块；实际命令返回后才归还预算。
-// FuseAcceptReady开启时命令包括预取Ready，任一步失败均在此返回。
 func (h *executorEngine) Accept(samples []float32) error {
 	return h.invoke(executorAccept, samples).err
 }
@@ -211,7 +125,6 @@ func (h *executorEngine) StartSegment() error { return h.invoke(executorStart, n
 func (h *executorEngine) Close() {
 	h.mu.Lock()
 	h.closed, h.cached, h.text = true, false, ""
-	h.clearReadyLocked()
 	h.mu.Unlock()
 	h.executor.closeSession(h.slot)
 }
@@ -219,6 +132,5 @@ func (h *executorEngine) Close() {
 // terminalError 只在 Close/released 后使用，为 Worker 接入保留清理终态。
 func (h *executorEngine) terminalError() error { return h.slot.terminalError() }
 
-// Fence passes through the unique owner even when no segment is open. It does
-// not inspect or discard model caches and never uses the prefetched Ready cache.
+// Fence passes through the unique owner even when no segment is open.
 func (h *executorEngine) Fence() error { return h.invoke(executorFence, nil).err }

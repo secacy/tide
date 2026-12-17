@@ -36,7 +36,7 @@ func TestGatewayCommandWorkerProcess(t *testing.T) {
 	}
 	defer file.Close()
 	logger := slog.New(slog.NewJSONHandler(file, nil))
-	cfg, err := parseConfig([]string{"-model-dir=" + os.Getenv("TIDE_SHERPA_MODEL_DIR"), "-model-lifecycle=shared", "-max-sessions=4", "-threads=2", "-fuse-accept-ready=false", "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-result-input-anchors"}, io.Discard)
+	cfg, err := parseConfig([]string{"-model-dir=" + os.Getenv("TIDE_SHERPA_MODEL_DIR"), "-model-lifecycle=shared", "-max-sessions=4", "-threads=2", "-max-audio-bytes=3840000", "-segment-audio-bytes=640000", "-result-input-anchors"}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}

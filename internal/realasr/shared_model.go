@@ -29,13 +29,9 @@ type ExecutorConfig struct {
 	MaxSessions            int    // 包括建流、存活及实际关闭中的会话。
 	MaxChunkSamples        int    // 单次 Accept 的 float32 样本数上限。
 	MaxRetainedSampleBytes uint64 // 命令副本有效载荷预算，包含在途块。
-	MaxTextBytes           int    // 每条文本快照预算；缓存与回复不含原生指针。
-	// FuseAcceptReady使Accept等待Accept+Ready整笔事务，默认false保持分离。
-	// 仅为Ready/Result不推进就绪状态、且查询值在本流修改前稳定的后端开启。
-	// 预取Ready失败立即由Accept返回，不将错误延迟到下次Ready。
-	FuseAcceptReady bool
-	Observe         func(ExecutorObservation) // 可选，owner 锁外调用；须快速有界，不得阻塞或重入 Open/Close/Wait/Engine 方法。
-	SlowInjector    *SlowInjector             // 可选，默认 nil 零开销；仅测试/实验动态注入 Decode 降速。
+	MaxTextBytes int                       // 每条文本快照预算；缓存与回复不含原生指针。
+	Observe      func(ExecutorObservation) // 可选，owner 锁外调用；须快速有界，不得阻塞或重入 Open/Close/Wait/Engine 方法。
+	SlowInjector *SlowInjector             // 可选，默认 nil 零开销；仅测试/实验动态注入 Decode 降速。
 }
 
 // ExecutorObservation 记录一次命令的排队与执行边界，不含音频或文本。

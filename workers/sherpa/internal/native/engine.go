@@ -52,6 +52,12 @@ func (e *engine) checkStream() error {
 	return nil
 }
 
+var (
+	// 复用包级只读全零样本，避免每段开启/收尾重复分配 19.2KB + 38.4KB padding。
+	leadingPaddingSamples  = make([]float32, 4800)
+	trailingPaddingSamples = make([]float32, 9600)
+)
+
 // Accept 接收非空原始样本；每段首次输入前添加一次 300ms 零 padding。
 // 每个同步调用前后检查取消，观察到取消后不再提交下一块。
 func (e *engine) Accept(samples []float32) error {
@@ -68,7 +74,7 @@ func (e *engine) Accept(samples []float32) error {
 		return err
 	}
 	if !e.leadingPadded {
-		e.stream.AcceptWaveform(sampleRate, make([]float32, 4800))
+		e.stream.AcceptWaveform(sampleRate, leadingPaddingSamples)
 		e.leadingPadded = true
 		if err := e.check(); err != nil {
 			return err
@@ -135,7 +141,7 @@ func (e *engine) Finish() error {
 	if err := e.checkStream(); err != nil {
 		return err
 	}
-	e.stream.AcceptWaveform(sampleRate, make([]float32, 9600))
+	e.stream.AcceptWaveform(sampleRate, trailingPaddingSamples)
 	if err := e.check(); err != nil {
 		return err
 	}

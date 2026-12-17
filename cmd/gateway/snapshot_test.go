@@ -129,6 +129,7 @@ func TestSnapshotHTTPRoutes(t *testing.T) {
 		{"post", http.MethodPost, "/debug/gateway", 405},
 		{"delete", http.MethodDelete, "/debug/gateway", 405},
 		{"child", http.MethodGet, "/debug/gateway/child", 404},
+		{"debug_gc_disabled_by_default", http.MethodPost, "/debug/gc", 404},
 		{"health", http.MethodGet, "/healthz", 200},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

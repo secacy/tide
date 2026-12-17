@@ -30,6 +30,7 @@ type gatewayConfig struct {
 
 	MetricsListenAddr         string         // 空字符串关闭 Prometheus 抓取入口。
 	PprofListenAddr           string         // 空字符串关闭独立 pprof HTTP 入口。
+	EnableDebugGC             bool           // 显式启用 POST /debug/gc 强制 GC 端点；默认关闭。
 	MutexProfileFraction      int            // >0 时开启 runtime.SetMutexProfileFraction。
 	BlockProfileRate          int            // >0 时开启 runtime.SetBlockProfileRate。
 	GRPCInitialWindowSize     int            // gRPC 客户端单流初始窗口（字节）；0 使用默认。
@@ -56,6 +57,7 @@ func parseGatewayConfig(args []string) (gatewayConfig, error) {
 	fs.StringVar(&cfg.ListenAddr, "listen", "", "HTTP/WebSocket listen address; empty uses :8080")
 	fs.StringVar(&cfg.MetricsListenAddr, "metrics-listen", "", "Prometheus scrape address, e.g. 127.0.0.1:9091; empty disables it")
 	fs.StringVar(&cfg.PprofListenAddr, "pprof-listen", "", "pprof HTTP listen address, e.g. 127.0.0.1:6060; empty disables it")
+	fs.BoolVar(&cfg.EnableDebugGC, "enable-debug-gc", false, "opt in to POST /debug/gc forced-GC debug endpoint for soak verification")
 	fs.IntVar(&cfg.MutexProfileFraction, "mutex-profile-fraction", 0, "runtime.SetMutexProfileFraction value; 0 disables it")
 	fs.IntVar(&cfg.BlockProfileRate, "block-profile-rate", 0, "runtime.SetBlockProfileRate nanoseconds value; 0 disables it")
 	fs.IntVar(&cfg.GRPCInitialWindowSize, "grpc-initial-window-size", 0, "gRPC client InitialWindowSize in bytes; 0 uses default")

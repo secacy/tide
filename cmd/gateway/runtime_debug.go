@@ -131,8 +131,23 @@ func forceGCHandler(wsGateway *gateway.Gateway) http.HandlerFunc {
 	}
 }
 
+type pprofServer struct {
+	Addr   string
+	server *http.Server
+	done   chan struct{}
+}
+
+func (s *pprofServer) Close() error {
+	if s == nil || s.server == nil {
+		return nil
+	}
+	err := s.server.Close()
+	<-s.done
+	return err
+}
+
 // startPprofServer 在独立地址暴露标准 net/http/pprof 接口，不影响主业务路由。
-func startPprofServer(addr string) (*http.Server, error) {
+func startPprofServer(addr string) (*pprofServer, error) {
 	listener, err := net.Listen("tcp", addr)
 	if err != nil {
 		return nil, err
@@ -148,10 +163,12 @@ func startPprofServer(addr string) (*http.Server, error) {
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		if err := srv.Serve(listener); err != nil && err != http.ErrServerClosed {
 			slog.Error("serve pprof", "error", err)
 		}
 	}()
-	return srv, nil
+	return &pprofServer{Addr: srv.Addr, server: srv, done: done}, nil
 }

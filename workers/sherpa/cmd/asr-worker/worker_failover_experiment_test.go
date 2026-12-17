@@ -365,7 +365,7 @@ func TestRealWorkerFailover(t *testing.T) {
 		if e = os.Mkdir(dir, 0700); e != nil {
 			t.Fatal(e)
 		}
-		workers[i] = startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", "-max-sessions=2", "-threads=2", "-max-audio-bytes=19200000", "-segment-audio-bytes=640000", "-enable-replay", "-result-input-anchors", "-fuse-accept-ready=false", "-metrics-listen=127.0.0.1:0")
+		workers[i] = startRealWorkerProcess(t, os.Getenv("TIDE_SHERPA_WORKER_BIN"), os.Getenv("TIDE_SHERPA_MODEL_DIR"), dir, "-model-lifecycle=shared", "-max-sessions=2", "-threads=2", "-max-audio-bytes=19200000", "-segment-audio-bytes=640000", "-enable-replay", "-result-input-anchors", "-metrics-listen=127.0.0.1:0")
 		urls[i] = sharedMetricsURL(t, dir)
 		raw, err := os.ReadFile(filepath.Join(dir, "server.log"))
 		if err != nil {

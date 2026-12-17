@@ -1,4 +1,4 @@
-package main
+package workerpool
 
 import (
 	"context"
@@ -8,10 +8,19 @@ import (
 	"google.golang.org/grpc"
 )
 
-// multiConnASRClient 在单 Worker 配置多条独立 TCP/HTTP2 连接时按原子轮转分派流，用于 E0/Q3 对比验证。
 type multiConnASRClient struct {
 	clients []asrv1.ASRServiceClient
 	next    atomic.Uint64
+}
+
+// NewMultiConnASRClient 在单 Worker 配置多条独立 TCP/HTTP2 连接时按原子轮转分派流。
+func NewMultiConnASRClient(clients []asrv1.ASRServiceClient) asrv1.ASRServiceClient {
+	if len(clients) == 1 {
+		return clients[0]
+	}
+	copied := make([]asrv1.ASRServiceClient, len(clients))
+	copy(copied, clients)
+	return &multiConnASRClient{clients: copied}
 }
 
 func (m *multiConnASRClient) StreamingRecognize(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[asrv1.StreamingRecognizeRequest, asrv1.StreamingRecognizeResponse], error) {
