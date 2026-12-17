@@ -28,9 +28,13 @@ func TestFailoverPoolCapacityExclusionAndPermanentQuarantine(t *testing.T) {
 		t.Fatal(err)
 	}
 	lease.Release()
-	p.base.mu.Lock()
-	defer p.base.mu.Unlock()
-	for _, e := range p.base.entries {
+	p.Quarantine("unknown-worker")
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.quarantined["unknown-worker"] {
+		t.Fatal("unknown worker should not pollute quarantine map")
+	}
+	for _, e := range p.entries {
 		if e.inUse != 0 {
 			t.Fatal("duplicate release corrupted occupancy")
 		}
@@ -68,9 +72,9 @@ func TestFailoverPoolConcurrentReservationsAndWakeup(t *testing.T) {
 	for _, l := range leases {
 		l.Release()
 	}
-	p.base.mu.Lock()
-	defer p.base.mu.Unlock()
-	for _, e := range p.base.entries {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, e := range p.entries {
 		if e.inUse != 0 {
 			t.Fatal(e.inUse)
 		}

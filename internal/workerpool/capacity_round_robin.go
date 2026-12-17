@@ -38,15 +38,12 @@ type WorkerLease struct {
 	once    sync.Once // 防止多条清理路径或并发调用重复扣减。
 }
 
-// NewCapacityRoundRobin 创建轮询池。
-// 复制配置，计数从零开始；不连接后端、不启动任务。
-func NewCapacityRoundRobin(workers []WorkerCapacity) (*CapacityRoundRobin, error) {
+// buildCapacityEntries 校验并复制 WorkerCapacity 切片，供各容量调度池复用。
+func buildCapacityEntries(workers []WorkerCapacity) ([]capacityEntry, error) {
 	if len(workers) == 0 {
 		return nil, errors.New("worker list is empty")
 	}
-	p := &CapacityRoundRobin{
-		entries: make([]capacityEntry, len(workers)),
-	}
+	entries := make([]capacityEntry, len(workers))
 	seen := make(map[string]struct{}, len(workers))
 	for i, cfg := range workers {
 		w := cfg.Worker
@@ -63,14 +60,23 @@ func NewCapacityRoundRobin(workers []WorkerCapacity) (*CapacityRoundRobin, error
 			return nil, fmt.Errorf("worker %d ID %q: invalid limit %d", i, w.ID, cfg.Limit)
 		}
 		seen[w.ID] = struct{}{}
-
-		p.entries[i] = capacityEntry{
+		entries[i] = capacityEntry{
 			worker: w,
 			limit:  cfg.Limit,
 			inUse:  0,
 		}
 	}
-	return p, nil
+	return entries, nil
+}
+
+// NewCapacityRoundRobin 创建轮询池。
+// 复制配置，计数从零开始；不连接后端、不启动任务。
+func NewCapacityRoundRobin(workers []WorkerCapacity) (*CapacityRoundRobin, error) {
+	entries, err := buildCapacityEntries(workers)
+	if err != nil {
+		return nil, err
+	}
+	return &CapacityRoundRobin{entries: entries}, nil
 }
 
 // TryAcquire 从 next 开始至多扫描一轮，选择首个 inUse < limit 的条目。

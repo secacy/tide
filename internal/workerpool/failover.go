@@ -8,19 +8,21 @@ import (
 
 // FailoverPool 统一管理多 Worker 的本地容量占位、延迟观测、健康状态机与选路策略。
 type FailoverPool struct {
-	base        *CapacityRoundRobin
-	cfg         AdaptiveConfig
-	indexByID   map[string]int
-	quarantined map[string]bool
-	ewma        []PeakEWMA
-	health      []workerHealthState
+	mu            sync.Mutex
+	entries       []capacityEntry
+	next          int
+	cfg           AdaptiveConfig
+	indexByID     map[string]int
+	quarantined   map[string]bool
+	ewma          []PeakEWMA
+	health        []workerHealthState
 	catchingUp    []int
 	admissions    []uint64
 	healthHistory []HealthTransition
 	swrrWeight    []int64
-	swrrCurrent []int64
-	rng         *rand.Rand
-	changed     chan struct{}
+	swrrCurrent   []int64
+	rng           *rand.Rand
+	changed       chan struct{}
 }
 
 // NewFailoverPool 使用方向 4 原默认策略（healthy_max_free）创建调度池。
@@ -30,20 +32,20 @@ func NewFailoverPool(workers []WorkerCapacity) (*FailoverPool, error) {
 
 // NewAdaptivePool 按指定策略（swrr / p2c_ewma / fullscan_ewma / healthy_max_free）创建统一调度池。
 func NewAdaptivePool(workers []WorkerCapacity, cfg AdaptiveConfig) (*FailoverPool, error) {
-	p, err := NewCapacityRoundRobin(workers)
+	entries, err := buildCapacityEntries(workers)
 	if err != nil {
 		return nil, err
 	}
-	cfg, err = normalizeAdaptiveConfig(cfg, len(p.entries))
+	cfg, err = normalizeAdaptiveConfig(cfg, len(entries))
 	if err != nil {
 		return nil, err
 	}
-	n := len(p.entries)
+	n := len(entries)
 	indexByID := make(map[string]int, n)
 	ewmas := make([]PeakEWMA, n)
 	health := make([]workerHealthState, n)
 	weights := make([]int64, n)
-	for i, e := range p.entries {
+	for i, e := range entries {
 		indexByID[e.worker.ID] = i
 		ewmas[i] = NewPeakEWMA(cfg.EWMA)
 		health[i] = workerHealthState{
@@ -57,7 +59,7 @@ func NewAdaptivePool(workers []WorkerCapacity, cfg AdaptiveConfig) (*FailoverPoo
 		}
 	}
 	return &FailoverPool{
-		base:        p,
+		entries:     entries,
 		cfg:         cfg,
 		indexByID:   indexByID,
 		quarantined: map[string]bool{},
@@ -80,55 +82,55 @@ func (p *FailoverPool) ObserveDecodeTiming(workerID string, now time.Time, count
 	if count == 0 {
 		return
 	}
-	p.base.mu.Lock()
+	p.mu.Lock()
 	idx, ok := p.indexByID[workerID]
 	if !ok {
-		p.base.mu.Unlock()
+		p.mu.Unlock()
 		return
 	}
 	if p.health[idx].state != HealthHalfOpen {
 		p.ewma[idx].ObserveDecode(now, count, sumTotalUs, maxTotalUs)
 	}
 	transitions := p.evaluateWorkerOnObservationLocked(idx, now, count, sumTotalUs, maxTotalUs)
-	p.base.mu.Unlock()
+	p.mu.Unlock()
 	p.emitTransitions(transitions)
 }
 
 // ObserveFenceWait 上报无 Decode 时的 Fence 排队耗时，并推进健康状态机。
 func (p *FailoverPool) ObserveFenceWait(workerID string, now time.Time, fenceQueueWaitUs uint64) {
-	p.base.mu.Lock()
+	p.mu.Lock()
 	idx, ok := p.indexByID[workerID]
 	if !ok {
-		p.base.mu.Unlock()
+		p.mu.Unlock()
 		return
 	}
 	if p.health[idx].state != HealthHalfOpen {
 		p.ewma[idx].ObserveFencePeak(now, fenceQueueWaitUs)
 	}
 	transitions := p.evaluateWorkerOnObservationLocked(idx, now, 0, 0, 0)
-	p.base.mu.Unlock()
+	p.mu.Unlock()
 	p.emitTransitions(transitions)
 }
 
 // BeginCatchingUp 标记目标 Worker 增加一路迁移追赶，返回结束追赶的释放函数。
 func (p *FailoverPool) BeginCatchingUp(workerID string) func() {
-	p.base.mu.Lock()
+	p.mu.Lock()
 	idx, ok := p.indexByID[workerID]
 	if !ok {
-		p.base.mu.Unlock()
+		p.mu.Unlock()
 		return func() {}
 	}
 	p.catchingUp[idx]++
-	p.base.mu.Unlock()
+	p.mu.Unlock()
 	var once sync.Once
 	return func() {
 		once.Do(func() {
-			p.base.mu.Lock()
+			p.mu.Lock()
 			if p.catchingUp[idx] > 0 {
 				p.catchingUp[idx]--
 			}
 			p.notifyLocked()
-			p.base.mu.Unlock()
+			p.mu.Unlock()
 		})
 	}
 }
@@ -137,10 +139,10 @@ func (p *FailoverPool) healthyMedianLocked() (float64, bool) {
 	// 小集群（<=16 Worker）在栈上原地插入排序求中位数，消除持锁期间的堆分配。
 	var stack [16]float64
 	vals := stack[:0]
-	if len(p.base.entries) > len(stack) {
-		vals = make([]float64, 0, len(p.base.entries))
+	if len(p.entries) > len(stack) {
+		vals = make([]float64, 0, len(p.entries))
 	}
-	for i, e := range p.base.entries {
+	for i, e := range p.entries {
 		if p.quarantined[e.worker.ID] || p.health[i].state != HealthHealthy || p.ewma[i].Samples() == 0 {
 			continue
 		}
@@ -163,11 +165,11 @@ func (p *FailoverPool) healthyMedianLocked() (float64, bool) {
 
 // WorkerSnapshots 返回全部 Worker 的当前观测快照。
 func (p *FailoverPool) WorkerSnapshots() []WorkerStatsSnapshot {
-	p.base.mu.Lock()
+	p.mu.Lock()
 	transitions := p.advanceCooldownsLocked(p.now())
 	prior, _ := p.healthyMedianLocked()
-	out := make([]WorkerStatsSnapshot, len(p.base.entries))
-	for i, e := range p.base.entries {
+	out := make([]WorkerStatsSnapshot, len(p.entries))
+	for i, e := range p.entries {
 		health := p.health[i].state
 		if p.quarantined[e.worker.ID] {
 			health = HealthUnhealthy
@@ -189,7 +191,7 @@ func (p *FailoverPool) WorkerSnapshots() []WorkerStatsSnapshot {
 			CatchingUp:    p.catchingUp[i],
 		}
 	}
-	p.base.mu.Unlock()
+	p.mu.Unlock()
 	p.emitTransitions(transitions)
 	return out
 }
@@ -198,40 +200,37 @@ func (p *FailoverPool) notifyLocked() { close(p.changed); p.changed = make(chan 
 
 // Changed 返回状态变更通知通道，调用方须在尝试获取名额前先获取。
 func (p *FailoverPool) Changed() <-chan struct{} {
-	p.base.mu.Lock()
-	defer p.base.mu.Unlock()
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	return p.changed
 }
 
-// Quarantine 将硬故障 Worker 标记为永久 Unhealthy（优先级高于慢态状态机）。
+// Quarantine 将硬故障 Worker 标记为永久 Unhealthy（优先级高于慢态状态机）；未知 ID 静默忽略。
 func (p *FailoverPool) Quarantine(id string) {
-	p.base.mu.Lock()
-	var tr *HealthTransition
-	if !p.quarantined[id] {
-		p.quarantined[id] = true
-		if idx, ok := p.indexByID[id]; ok {
-			prev := p.health[idx].state
-			p.health[idx].state = HealthUnhealthy
-			p.health[idx].probeInFlight = false
-			median, _ := p.healthyMedianLocked()
-			t := HealthTransition{
-				At:       p.now(),
-				WorkerID: id,
-				From:     prev,
-				To:       HealthUnhealthy,
-				Reason:   "quarantined",
-				EWMAMs:   p.ewma[idx].ValueMs(),
-				MedianMs: median,
-			}
-			p.recordTransitionLocked(t)
-			tr = &t
-		}
-		p.notifyLocked()
+	p.mu.Lock()
+	idx, ok := p.indexByID[id]
+	if !ok || p.quarantined[id] {
+		p.mu.Unlock()
+		return
 	}
-	p.base.mu.Unlock()
-	if tr != nil {
-		p.emitTransitions([]HealthTransition{*tr})
+	p.quarantined[id] = true
+	prev := p.health[idx].state
+	p.health[idx].state = HealthUnhealthy
+	p.health[idx].probeInFlight = false
+	median, _ := p.healthyMedianLocked()
+	tr := HealthTransition{
+		At:       p.now(),
+		WorkerID: id,
+		From:     prev,
+		To:       HealthUnhealthy,
+		Reason:   "quarantined",
+		EWMAMs:   p.ewma[idx].ValueMs(),
+		MedianMs: median,
 	}
+	p.recordTransitionLocked(tr)
+	p.notifyLocked()
+	p.mu.Unlock()
+	p.emitTransitions([]HealthTransition{tr})
 }
 
 // TryAcquire 为新会话申请一个 Worker 本地名额。
@@ -245,8 +244,7 @@ func (p *FailoverPool) TryAcquireExcluding(excluded map[string]bool) (*WorkerLea
 }
 
 func (p *FailoverPool) tryAcquire(excluded map[string]bool, forMigration bool) (*WorkerLease, error) {
-	b := p.base
-	b.mu.Lock()
+	p.mu.Lock()
 	transitions := p.advanceCooldownsLocked(p.now())
 
 	chosen := -1
@@ -259,9 +257,9 @@ func (p *FailoverPool) tryAcquire(excluded map[string]bool, forMigration bool) (
 	default:
 		// StrategyHealthyMaxFree：选剩余本地名额最多者，同额轮转。
 		free := 0
-		for step := range len(b.entries) {
-			i := (b.next + step) % len(b.entries)
-			e := &b.entries[i]
+		for step := range len(p.entries) {
+			i := (p.next + step) % len(p.entries)
+			e := &p.entries[i]
 			n := e.limit - e.inUse
 			if !p.quarantined[e.worker.ID] && !excluded[e.worker.ID] && n > free {
 				chosen, free = i, n
@@ -270,33 +268,38 @@ func (p *FailoverPool) tryAcquire(excluded map[string]bool, forMigration bool) (
 	}
 
 	if chosen < 0 {
-		b.mu.Unlock()
+		p.mu.Unlock()
 		p.emitTransitions(transitions)
 		return nil, ErrNoWorkerCapacity
 	}
 
-	b.entries[chosen].inUse++
+	p.entries[chosen].inUse++
 	if !forMigration {
 		p.admissions[chosen]++
 	}
-	b.next = (chosen + 1) % len(b.entries)
+	p.next = (chosen + 1) % len(p.entries)
 	if isHalfOpenProbe {
 		p.health[chosen].probeInFlight = true
 	}
-	worker := b.entries[chosen].worker
-	b.mu.Unlock()
+	worker := p.entries[chosen].worker
+	p.mu.Unlock()
 	p.emitTransitions(transitions)
 
+	return p.newLease(chosen, worker), nil
+}
+
+// newLease 构造统一释放语义的本地租约：归还槽位、必要时复位 HalfOpen 探针占位并广播变更。
+func (p *FailoverPool) newLease(idx int, worker Worker) *WorkerLease {
 	return &WorkerLease{
 		worker: worker,
 		release: func() {
-			b.mu.Lock()
-			b.entries[chosen].inUse--
-			if b.entries[chosen].inUse == 0 && p.health[chosen].state == HealthHalfOpen {
-				p.health[chosen].probeInFlight = false
+			p.mu.Lock()
+			p.entries[idx].inUse--
+			if p.entries[idx].inUse == 0 && p.health[idx].state == HealthHalfOpen {
+				p.health[idx].probeInFlight = false
 			}
 			p.notifyLocked()
-			b.mu.Unlock()
+			p.mu.Unlock()
 		},
-	}, nil
+	}
 }
