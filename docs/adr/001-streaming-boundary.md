@@ -1,10 +1,12 @@
 # ADR-001：通过双向流接口分离 Gateway 与 ASR Worker
 
-- 状态：Accepted
-- 记录日期：2026-10-04
+- 状态：Accepted（已由 [ADR-008](008-v2-resumable-session-cancel.md) 与 [ADR-011](011-segmented-worker-failover.md) 扩展）
+- 记录日期：2026-10-04（演进注记：2026-12-17）
 - 覆盖阶段：第一、二阶段；引用后续接入和验证
 - 依据性质：回溯记录。现有依据未确认原始选型日期，受版本管理的资料未提供完整的早期方案比较；本文依据现有协议、代码和 Milestones 说明当前选择，备选方案分析为本次补充。
-- 关联：[ADR-002](002-session-lifecycle.md)、[ADR-007](007-session-worker-selection.md)
+- 关联：[ADR-002](002-session-lifecycle.md)、[ADR-007](007-session-worker-selection.md)、[ADR-008](008-v2-resumable-session-cancel.md)、[ADR-011](011-segmented-worker-failover.md)
+
+> **2026-12-17 演进注记**：Gateway 与 Worker 通过 `ASRService.StreamingRecognize` 分离的核心边界继续有效；但原“一连接对应一识别流、无跨连接恢复标识”的 v1 约束已被替代——v1 入口已下线，v2 逻辑会话支持跨连接恢复（ADR-008），Failover 模式下单逻辑会话可映射到跨 Worker 的多个物理 gRPC `attempt` 流（ADR-011）。
 
 ## 问题与约束
 

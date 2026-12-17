@@ -1,10 +1,12 @@
 # ADR-002：由会话协调者统一判定结束并执行清理
 
-- 状态：Accepted
-- 记录日期：2026-10-04
+- 状态：Accepted（已由 [ADR-008](008-v2-resumable-session-cancel.md) 扩展）
+- 记录日期：2026-10-04（演进注记：2026-12-17）
 - 覆盖阶段：第三阶段；纳入第四阶段新增退出原因
 - 依据性质：依据 Milestones、当前代码与既有测试回溯整理。未确认独立原始决策日期；本文的备选方案表为本次补充分析。
-- 关联：[ADR-001](001-streaming-boundary.md)、[ADR-003](003-session-admission.md)、[ADR-004](004-operation-deadlines.md)
+- 关联：[ADR-001](001-streaming-boundary.md)、[ADR-003](003-session-admission.md)、[ADR-004](004-operation-deadlines.md)、[ADR-008](008-v2-resumable-session-cancel.md)
+
+> **2026-12-17 演进注记**：“单一协调者判定结束并收拢清理”的原则在 v2 `runCoordinator` 中继续成立；但“客户端断开即立即清理整场”的 v1 规则已触发重审条件并由 [ADR-008](008-v2-resumable-session-cancel.md) 替代，现支持有限断线保留、连接代次切换、显式 `cancel`/`cancelled` 与运行期 `failed` 通知。
 
 ## 问题与约束
 

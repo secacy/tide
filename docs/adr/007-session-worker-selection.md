@@ -1,10 +1,12 @@
 # ADR-007：按新会话选择并绑定 Worker，支持轮询与静态加权
 
-- 状态：Accepted
-- 记录日期：2026-10-04
+- 状态：Partially Superseded（Failover 与自适应调度模式已由 [ADR-011](011-segmented-worker-failover.md) 与 [ADR-012](012-adaptive-routing-slow-migration.md) 替代）
+- 记录日期：2026-10-04（演进注记：2026-12-17）
 - 覆盖阶段：第五阶段
 - 依据性质：2026-09-27 路由设计先采用轮询；2026-10-03 根据异速观察增加平滑加权及选择接口；策略对照、延长和过载为后续验证。
-- 关联：[ADR-001](001-streaming-boundary.md)、[ADR-003](003-session-admission.md)、[ADR-006](006-mock-shared-capacity.md)
+- 关联：[ADR-001](001-streaming-boundary.md)、[ADR-003](003-session-admission.md)、[ADR-006](006-mock-shared-capacity.md)、[ADR-011](011-segmented-worker-failover.md)、[ADR-012](012-adaptive-routing-slow-migration.md)
+
+> **2026-12-17 演进注记**：非 Failover 默认路径仍保留单次选路与整场绑定；开启 Failover 后，原“不感知动态健康、不归还名额、不自动重放迁移”的约束已被 [ADR-011](011-segmented-worker-failover.md)（分段重放与 Quarantine）和 [ADR-012](012-adaptive-routing-slow-migration.md)（`WorkerLease`、P2C+EWMA、三态健康 FSM 与主动慢迁移）替代。
 
 ## 问题与约束
 

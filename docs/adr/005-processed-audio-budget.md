@@ -1,10 +1,12 @@
 # ADR-005：以累计处理确认控制未确认音频预算
 
-- 状态：Accepted
-- 记录日期：2026-10-04
+- 状态：Accepted（仅限 Mock 非 Failover 路径；真实 ASR 与 Failover 路径由 [ADR-009](009-realasr-snapshot-segmentation.md) 与 [ADR-012](012-adaptive-routing-slow-migration.md) 替代）
+- 记录日期：2026-10-04（演进注记：2026-12-17）
 - 覆盖阶段：第四阶段；引用第五阶段过载观察
 - 依据性质：基于 2026-09-22 至 2026-09-25 处理进度、预算设计及实验记录；第五阶段结果作为后续验证。
-- 关联：[ADR-002](002-session-lifecycle.md)、[ADR-004](004-operation-deadlines.md)、[ADR-006](006-mock-shared-capacity.md)
+- 关联：[ADR-002](002-session-lifecycle.md)、[ADR-004](004-operation-deadlines.md)、[ADR-006](006-mock-shared-capacity.md)、[ADR-009](009-realasr-snapshot-segmentation.md)、[ADR-012](012-adaptive-routing-slow-migration.md)
+
+> **2026-12-17 演进注记**：真实 Sherpa Worker 不提供字节级 `AudioProgress`（ADR-009），Failover 模式强制要求 `-max-pending-audio-bytes=0`；慢流积压保护改由有序 `FenceAck` 未确认水位触发软水位主动迁移（`slow_prefuse`）与新鲜 `FenceAck` 门控的硬熔断（ADR-012）。
 
 ## 问题与约束
 

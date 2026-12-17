@@ -1,10 +1,12 @@
 # ADR-006：以跨流共享处理名额构建可控 Mock 容量模型
 
-- 状态：Accepted
-- 记录日期：2026-10-04
+- 状态：Accepted（仅限 Mock 非 Replay 实验基础设施；真实多流模型见 [ADR-010](010-shared-serial-executor.md)，Mock Replay 见 [ADR-013](013-gateway-high-concurrency-runtime.md)）
+- 记录日期：2026-10-04（演进注记：2026-12-17）
 - 覆盖阶段：第五阶段实验基础设施
 - 依据性质：共享处理容量依据 2026-09-27 设计；观测约定依据 2026-10-01 至 2026-10-02 记录；容量实验为后续证据。
-- 关联：[ADR-005](005-processed-audio-budget.md)、[ADR-007](007-session-worker-selection.md)
+- 关联：[ADR-005](005-processed-audio-budget.md)、[ADR-007](007-session-worker-selection.md)、[ADR-010](010-shared-serial-executor.md)、[ADR-013](013-gateway-high-concurrency-runtime.md)
+
+> **2026-12-17 演进注记**：本文描述的 `processing_slots` 仅用于传统 Mock 容量对照；真实多流 Sherpa Worker 采用单写者串行 `Executor` 与非阻塞整场准入（ADR-010），Gateway 极限压测另增 Mock Replay 模式（ADR-013）。
 
 ## 问题与约束
 

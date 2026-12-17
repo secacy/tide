@@ -1,10 +1,12 @@
 # ADR-003：以未完成清理的会话数执行单实例准入控制
 
-- 状态：Accepted
-- 记录日期：2026-10-04
+- 状态：Accepted（已由 [ADR-008](008-v2-resumable-session-cancel.md) 与 [ADR-012](012-adaptive-routing-slow-migration.md) 扩展）
+- 记录日期：2026-10-04（演进注记：2026-12-17）
 - 覆盖阶段：第三阶段计数与停服；第四阶段容量准入
 - 依据性质：准入选择依据来自 2026-09-22 工程记录；早期 tracker 职责依据 Milestones 和现有实现回溯，日期不合并为单一原始决策时间。
-- 关联：[ADR-002](002-session-lifecycle.md)、[ADR-007](007-session-worker-selection.md)
+- 关联：[ADR-002](002-session-lifecycle.md)、[ADR-007](007-session-worker-selection.md)、[ADR-008](008-v2-resumable-session-cancel.md)、[ADR-012](012-adaptive-routing-slow-migration.md)
+
+> **2026-12-17 演进注记**：按未完成清理会话数控制准入的基础原则不变；v2 新增了独立握手预算 `entryGate` 与逻辑会话注册表 `sessionRegistry`（含断线保留期占位，见 ADR-008），Failover/自适应调度新增了按 Worker 维度的本地名额租约（`WorkerLease`）与活跃数反馈（ADR-012）。
 
 ## 问题与约束
 

@@ -1,10 +1,12 @@
 # ADR-004：按操作与阶段设置等待期限
 
-- 状态：Accepted
-- 记录日期：2026-10-04
+- 状态：Accepted（已由 [ADR-008](008-v2-resumable-session-cancel.md) 与 [ADR-011](011-segmented-worker-failover.md) 扩展）
+- 记录日期：2026-10-04（演进注记：2026-12-17）
 - 覆盖阶段：第三、四阶段
 - 依据性质：start/输入等待依据第三阶段记录回溯；发送、尾部和结果写回依据 2026-09-21 至 2026-09-22 工程记录整理。后补分析不作为原始评测事实。
-- 关联：[ADR-002](002-session-lifecycle.md)、[ADR-003](003-session-admission.md)、[ADR-005](005-processed-audio-budget.md)
+- 关联：[ADR-002](002-session-lifecycle.md)、[ADR-003](003-session-admission.md)、[ADR-005](005-processed-audio-budget.md)、[ADR-008](008-v2-resumable-session-cancel.md)、[ADR-011](011-segmented-worker-failover.md)
+
+> **2026-12-17 演进注记**：分操作/分阶段设置等待期限的核心原则不变；v2 额外增加了断线保留窗口、结果保留期限与取消确认写回期限（ADR-008），Failover 增加了 `FenceInterval`/`FenceTimeout` 与迁移截止期限（ADR-011）。
 
 ## 问题与约束
 
