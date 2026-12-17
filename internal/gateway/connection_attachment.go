@@ -83,6 +83,11 @@ type connectionAttachment struct {
 	cancelReceipt    chan error               // 容量1，实际确认Write的唯一结果，不阻塞writer退出。
 }
 
+// writeTimeout 返回本连接附着配置的单次写回期限，避免外部直接穿透 writer 私有字段。
+func (a *connectionAttachment) writeTimeout() time.Duration {
+	return a.writer.config.writeTimeout
+}
+
 // validateConnectionCandidate 校验非 nil 候选、固定 socket 及正写期限/消息上限。
 // 只读配置，不操作 socket，也不转移其清理责任。
 func validateConnectionCandidate(candidate *connectionCandidate) error {

@@ -26,7 +26,7 @@ func (s *resumableSession) finishCancellation(ctx context.Context, connections *
 	}
 	a := connections.current
 	close(a.cancelRequested)
-	deadline := time.Now().Add(a.writer.config.writeTimeout)
+	deadline := time.Now().Add(a.writeTimeout())
 	timer := time.NewTimer(time.Until(deadline))
 	defer timer.Stop()
 	stopCause := func() error {

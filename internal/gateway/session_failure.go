@@ -35,7 +35,7 @@ func (s *resumableSession) finishFailure(ctx context.Context, connections *sessi
 	s.resume.close()
 	a.failureMessage = wsprotocol.FailedMessage{Type: wsprotocol.MessageTypeFailed, Generation: a.generation, Code: code}
 	close(a.failureRequested) // Publishes the immutable message to the writer.
-	timer := time.NewTimer(a.writer.config.writeTimeout)
+	timer := time.NewTimer(a.writeTimeout())
 	defer timer.Stop()
 	for {
 		select {
