@@ -31,7 +31,7 @@ func startCancelRun(t *testing.T, c *V2Client, signal <-chan struct{}) (*v2Clien
 	}
 	conn := newControlledV2Connection()
 	run.current = c.startV2Connection(run.ctx, conn, ready)
-	run.phase, run.cancelSignal = v2Streaming, signal
+	run.phase, run.cancellation.signal = v2Streaming, signal
 	run.startCapture()
 	done := make(chan cancelRunOutcome, 1)
 	go func() {
@@ -174,8 +174,8 @@ func TestV2ExplicitCancelBeforeEntryAndDuringRecovery(t *testing.T) {
 			t.Fatalf("phase=%v err=%v", phase, err)
 		}
 	}
-	run := &v2ClientRun{client: c, state: &v2ClientState{completed: true}, phase: v2Finishing, cancelSignal: signal}
-	if err := run.pollCancellation(); err != nil || run.phase != v2Finishing || run.cancelSignal != nil {
+	run := &v2ClientRun{client: c, state: &v2ClientState{completed: true}, phase: v2Finishing, cancellation: v2CancelState{signal: signal}}
+	if err := run.pollCancellation(); err != nil || run.phase != v2Finishing || run.cancellation.signal != nil {
 		t.Fatal("cancel changed verified completion")
 	}
 }

@@ -183,7 +183,7 @@ func TestV2ResultLatencyOptInAndConfig(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if (r.resultLatency != nil) != enabled || c.cfg.ObserveTimings != enabled {
+		if (r.observer.resultLatency != nil) != enabled || c.cfg.ObserveTimings != enabled {
 			t.Fatal("incorrect opt-in")
 		}
 		r.cancel()

@@ -102,7 +102,7 @@ func TestInputProgressPublicNetwork(t *testing.T) {
 				t.Fatal(err)
 			}
 			v2ReadResult(t, f.ctx, c, 2, "cd")
-			v2WriteJSON(t, f.ctx, c, wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: "4"})
+			v2WriteJSON(t, f.ctx, c, wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: 4})
 			v2ReadResult(t, f.ctx, c, 3, "complete")
 			readCompletionNetwork(t, f.ctx, c, 2, 4, 3)
 			v2WriteJSON(t, f.ctx, c, map[string]string{"type": "completed_ack", "finalOffset": "4", "lastSeq": "3"})

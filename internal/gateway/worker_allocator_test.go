@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -426,7 +425,7 @@ func TestGatewayLeaseStaggeredRouting(t *testing.T) {
 	}
 	finish := func(c *websocket.Conn, id, worker string) {
 		offset := uint64(len(id + ":first"))
-		v2WriteJSON(t, f.ctx, c, wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: fmt.Sprint(offset)})
+		v2WriteJSON(t, f.ctx, c, wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: offset})
 		v2ReadResult(t, f.ctx, c, 2, worker+":"+id+":tail")
 		readCompletionNetwork(t, f.ctx, c, 1, offset, 2)
 		v2WriteJSON(t, f.ctx, c, wsprotocol.CompletedAckMessage{Type: wsprotocol.MessageTypeCompletedAck, FinalOffset: offset, LastSeq: 2})

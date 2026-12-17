@@ -105,7 +105,7 @@ func TestV2ExplicitCancelAfterCompletedAndResumeDenied(t *testing.T) {
 	backend := &v2EntryBackend{}
 	f := newV2EntryFixture(t, newBaselineTCPWorkerClient(t, backend), Config{V2: &V2Config{ResumeWindow: time.Hour}})
 	c, ready := startLeaseV2(t, f)
-	v2WriteJSON(t, f.ctx, c, wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: "0"})
+	v2WriteJSON(t, f.ctx, c, wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: 0})
 	v2ReadResult(t, f.ctx, c, 1, "complete")
 	readCompletionNetwork(t, f.ctx, c, ready.Generation, 0, 1)
 	v2WriteJSON(t, f.ctx, c, wsprotocol.CancelMessage{Type: wsprotocol.MessageTypeCancel})

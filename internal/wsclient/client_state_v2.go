@@ -9,7 +9,7 @@ import (
 var (
 	errV2ClientState              = errors.New("invalid v2 client state")       // 当前操作阶段或本地提交顺序非法。
 	errV2ClientGenerationMismatch = errors.New("v2 client generation mismatch") // 事件所属连接不是当前代，不能修改本代状态。
-	errV2ClientProtocol           = errors.New("invalid v2 server message")     // 服务端消息与已知身份、授权或完成范围不一致。
+	errV2ClientProtocol           = wsprotocol.ErrInvalidV2ServerMessage       // 服务端消息与已知身份、授权或完成范围不一致。
 	errV2ClientResultGap          = errors.New("v2 client result gap")          // 结果序号跳过尚未应用的更新。
 	errV2ClientCompleted          = errors.New("v2 client already completed")   // 已记录成功，不再开始新的业务操作。
 )

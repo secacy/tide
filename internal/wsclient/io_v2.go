@@ -2,16 +2,14 @@ package wsclient
 
 import (
 	"context"
-	"encoding/binary"
 	"encoding/json"
 	"errors"
-	"github.com/secacy/tide-artisan/internal/streamtrace"
 	"io"
-	"strconv"
 	"time"
 
 	"github.com/coder/websocket"
 	"github.com/secacy/tide-artisan/internal/audio"
+	"github.com/secacy/tide-artisan/internal/streamtrace"
 	"github.com/secacy/tide-artisan/internal/wsprotocol"
 )
 
@@ -71,17 +69,28 @@ type v2WriteReceipt struct {
 func (c *V2Client) collectV2Audio(ctx context.Context, source io.Reader, events chan<- v2SourceEvent) {
 	planned := time.Now()
 	var traceOffset uint64
+	var timer *time.Timer
+	defer func() {
+		if timer != nil {
+			timer.Stop()
+		}
+	}()
 	for {
 		if err := ctx.Err(); err != nil {
 			return
 		}
 		if c.cfg.Realtime {
-			timer := time.NewTimer(time.Until(planned))
-			select {
-			case <-ctx.Done():
-				timer.Stop()
-				return
-			case <-timer.C:
+			if wait := time.Until(planned); wait > 0 {
+				if timer == nil {
+					timer = time.NewTimer(wait)
+				} else {
+					timer.Reset(wait)
+				}
+				select {
+				case <-ctx.Done():
+					return
+				case <-timer.C:
+				}
 			}
 		}
 		data := make([]byte, c.cfg.ChunkBytes)
@@ -181,17 +190,14 @@ func (c *V2Client) writeV2Jobs(ctx context.Context, conn v2Connection, jobs <-ch
 // encodeV2Job 创建帧，音频带大端位置头，控制消息沿用现有线格式。
 func encodeV2Job(job v2WriteJob) (websocket.MessageType, []byte, error) {
 	if job.kind == v2WriteAudio {
-		data := make([]byte, 8+len(job.data))
-		binary.BigEndian.PutUint64(data, job.offset)
-		copy(data[8:], job.data)
-		return websocket.MessageBinary, data, nil
+		return websocket.MessageBinary, wsprotocol.EncodeV2AudioFrame(job.offset, job.data), nil
 	}
 	var message any
 	switch job.kind {
 	case v2WriteEnd:
-		message = wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: strconv.FormatUint(job.offset, 10)}
+		message = wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: job.offset}
 	case v2WriteResultAck:
-		message = wsprotocol.ResultAckMessage{Type: wsprotocol.MessageTypeResultAck, Seq: strconv.FormatUint(job.seq, 10)}
+		message = wsprotocol.ResultAckMessage{Type: wsprotocol.MessageTypeResultAck, Seq: job.seq}
 	case v2WriteCompletedAck:
 		message = wsprotocol.CompletedAckMessage{Type: wsprotocol.MessageTypeCompletedAck, FinalOffset: job.offset, LastSeq: job.seq}
 	case v2WriteCancel:
@@ -201,57 +207,4 @@ func encodeV2Job(job v2WriteJob) (websocket.MessageType, []byte, error) {
 	}
 	data, err := json.Marshal(message)
 	return websocket.MessageText, data, err
-}
-
-// v2ServerMessage 指定唯一有效字段；ready 含凭据，不得整体记录日志。
-type v2ServerMessage struct {
-	typ        wsprotocol.MessageType
-	ready      wsprotocol.ReadyMessage
-	audioAck   wsprotocol.AudioAckMessage
-	result     wsprotocol.SequencedResultMessage
-	completed  wsprotocol.CompletedMessage
-	cancelled  wsprotocol.CancelledMessage
-	failed     wsprotocol.FailedMessage
-	entryError wsprotocol.V2ErrorMessage
-}
-
-// decodeV2Message 按 type 解析已有类型，阶段/业务合法性留给协调者。
-// 固定错误不回显 JSON 原文；两端受控范围内不另建必填字段校验层。
-func decodeV2Message(data []byte) (v2ServerMessage, error) {
-	var envelope struct {
-		Type wsprotocol.MessageType `json:"type"`
-	}
-	if err := json.Unmarshal(data, &envelope); err != nil {
-		return v2ServerMessage{}, errV2ClientProtocol
-	}
-	message := v2ServerMessage{typ: envelope.Type}
-	var target any
-	switch message.typ {
-	case wsprotocol.MessageTypeReady:
-		target = &message.ready
-	case wsprotocol.MessageTypeAudioAck:
-		target = &message.audioAck
-	case wsprotocol.MessageTypeResult:
-		target = &message.result
-	case wsprotocol.MessageTypeCompleted:
-		target = &message.completed
-	case wsprotocol.MessageTypeCancelled:
-		target = &message.cancelled
-	case wsprotocol.MessageTypeFailed:
-		target = &message.failed
-	case wsprotocol.MessageTypeError:
-		target = &message.entryError
-	default:
-		return v2ServerMessage{}, errV2ClientProtocol
-	}
-	if err := json.Unmarshal(data, target); err != nil {
-		return v2ServerMessage{}, errV2ClientProtocol
-	}
-	if message.typ == wsprotocol.MessageTypeError && message.entryError.Code == "" {
-		return v2ServerMessage{}, errV2ClientProtocol
-	}
-	if message.typ == wsprotocol.MessageTypeFailed && (message.failed.Code == "" || message.failed.Generation == 0) {
-		return v2ServerMessage{}, errV2ClientProtocol
-	}
-	return message, nil
 }

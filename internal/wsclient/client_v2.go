@@ -180,22 +180,44 @@ func NewV2(cfg V2Config) (*V2Client, error) {
 	return &V2Client{cfg: cfg}, nil
 }
 
-// Run 新建一次逻辑会话，启用 Resume 时在预算内接回已有身份的原场。
-// 非 nil source 交入后恰好 Close 一次，Close 须并发安全并解除阻塞 Read。
-// 回调也须响应取消；返回前等待所有自建任务和连接实际清理完成。
-// nil error 表示完成已核实、最终确认已写成功且清理成功。
-func (c *V2Client) Run(ctx context.Context, source io.ReadCloser) (result V2RunResult, runErr error) {
-	return c.RunWithCancel(ctx, source, nil)
+// V2RunOption 自定义单次 Run 的运行选项，不修改 V2Client 自身配置。
+type V2RunOption func(*v2RunOptions)
+
+type v2RunOptions struct {
+	onResult     V2ResultHandler
+	onResultSet  bool
+	cancelSignal <-chan struct{}
 }
 
-// RunWithCancel 接受本次运行独占的主动取消信号；收到值或关闭均请求取消。
-// nil等价Run；ctx仍表示强制本地退出，不自动发业务cancel。只在当前附着
-// 连接发送，不为取消重连，WriteTimeout覆盖在途写及确认。已核实completed
-// 保持正常确认。主动取消返回ErrV2Canceled，未确认还带ErrV2CancelUnconfirmed。
-// 返回前仍恰好关闭source一次并等待自建任务；确认不代表native已释放。
-func (c *V2Client) RunWithCancel(ctx context.Context, source io.ReadCloser, cancelRequested <-chan struct{}) (result V2RunResult, runErr error) {
+// WithV2OnResult 覆盖本次 Run 的结果回调；传入 nil 表示有意丢弃结果。
+func WithV2OnResult(handler V2ResultHandler) V2RunOption {
+	return func(o *v2RunOptions) {
+		o.onResult = handler
+		o.onResultSet = true
+	}
+}
+
+// WithV2CancelSignal 为本次 Run 提供独占的主动取消信号；收到值或关闭均请求取消。
+func WithV2CancelSignal(cancelRequested <-chan struct{}) V2RunOption {
+	return func(o *v2RunOptions) {
+		o.cancelSignal = cancelRequested
+	}
+}
+
+// Run 新建一次逻辑会话，启用 Resume 时在预算内接回已有身份的原场。
+// 非 nil source 交入后恰好 Close 一次，Close 须并发安全并解除阻塞 Read。
+// 可通过 V2RunOption 按次覆盖结果回调或传入主动取消信号，无需复制 V2Client。
+// 回调也须响应取消；返回前等待所有自建任务和连接实际清理完成。
+// nil error 表示完成已核实、最终确认已写成功且清理成功。
+func (c *V2Client) Run(ctx context.Context, source io.ReadCloser, opts ...V2RunOption) (result V2RunResult, runErr error) {
 	if source == nil {
 		return result, errors.New("audio source is nil")
+	}
+	var runOpts v2RunOptions
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&runOpts)
+		}
 	}
 	var startedAt time.Time
 	if c.cfg.ObserveTimings {
@@ -205,8 +227,11 @@ func (c *V2Client) RunWithCancel(ctx context.Context, source io.ReadCloser, canc
 	if err != nil {
 		return result, errors.Join(err, source.Close())
 	}
-	run.timings.RunStartedAt = startedAt
-	run.cancelSignal = cancelRequested
+	run.observer.timings.RunStartedAt = startedAt
+	run.cancellation.signal = runOpts.cancelSignal
+	if runOpts.onResultSet {
+		run.onResult = runOpts.onResult
+	}
 	defer func() {
 		runErr = errors.Join(runErr, run.cleanup())
 		result = run.result()
@@ -219,4 +244,13 @@ func (c *V2Client) RunWithCancel(ctx context.Context, source io.ReadCloser, canc
 	}
 	run.startHandshake(false)
 	return result, run.coordinate()
+}
+
+// RunWithCancel 接受本次运行独占的主动取消信号；收到值或关闭均请求取消。
+// nil等价Run；ctx仍表示强制本地退出，不自动发业务cancel。只在当前附着
+// 连接发送，不为取消重连，WriteTimeout覆盖在途写及确认。已核实completed
+// 保持正常确认。主动取消返回ErrV2Canceled，未确认还带ErrV2CancelUnconfirmed。
+// 返回前仍恰好关闭source一次并等待自建任务；确认不代表native已释放。
+func (c *V2Client) RunWithCancel(ctx context.Context, source io.ReadCloser, cancelRequested <-chan struct{}) (result V2RunResult, runErr error) {
+	return c.Run(ctx, source, WithV2CancelSignal(cancelRequested))
 }

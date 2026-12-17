@@ -113,8 +113,8 @@ func TestV2InputControlRejectsInvalidPositions(t *testing.T) {
 
 func TestV2InputMessageWire(t *testing.T) {
 	for _, message := range []any{
-		V2EndMessage{Type: MessageTypeEnd, FinalOffset: "18446744073709551615"},
-		ResultAckMessage{Type: MessageTypeResultAck, Seq: "9007199254740993"},
+		V2EndMessage{Type: MessageTypeEnd, FinalOffset: 18446744073709551615},
+		ResultAckMessage{Type: MessageTypeResultAck, Seq: 9007199254740993},
 	} {
 		data, err := json.Marshal(message)
 		if err != nil {

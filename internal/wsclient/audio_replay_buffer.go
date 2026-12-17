@@ -3,6 +3,7 @@ package wsclient
 import (
 	"errors"
 	"math"
+	"sort"
 )
 
 var (
@@ -145,7 +146,10 @@ func (b *audioReplayBuffer) chunkIndexAt(offset uint64) (int, error) {
 	if offset == b.nextOffset {
 		return -1, nil
 	}
-	for i := range b.count {
+	i := sort.Search(b.count, func(i int) bool {
+		return b.slots[(b.head+i)%len(b.slots)].offset >= offset
+	})
+	if i < b.count {
 		index := (b.head + i) % len(b.slots)
 		if b.slots[index].offset == offset {
 			return index, nil

@@ -39,11 +39,11 @@ type CancelledMessage struct {
 // FinalOffset 是客户端已发送连续音频的最终字节位置。
 type V2EndMessage struct {
 	Type        MessageType `json:"type"`
-	FinalOffset string      `json:"finalOffset"`
+	FinalOffset uint64      `json:"finalOffset,string"`
 }
 
 // ResultAckMessage 表示客户端已经连续应用到 Seq。
 type ResultAckMessage struct {
 	Type MessageType `json:"type"`
-	Seq  string      `json:"seq"`
+	Seq  uint64      `json:"seq,string"`
 }

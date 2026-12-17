@@ -368,8 +368,8 @@ func TestV2ReaderRetainsMessageOrder(t *testing.T) {
 		if message.err != nil || message.receivedAt.IsZero() {
 			t.Fatalf("message=%+v", message)
 		}
-		decoded, err := decodeV2Message(message.data)
-		if err != nil || decoded.typ != wsprotocol.MessageTypeCompleted {
+		decoded, err := wsprotocol.DecodeV2ServerMessage(message.data)
+		if err != nil || decoded.Type != wsprotocol.MessageTypeCompleted {
 			t.Fatal("completion lost")
 		}
 		terminal := <-events

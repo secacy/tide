@@ -163,17 +163,17 @@ func TestNewV2Config(t *testing.T) {
 
 func TestDecodeV2Message(t *testing.T) {
 	t.Run("exact_uint64", func(t *testing.T) {
-		message, err := decodeV2Message([]byte(`{"type":"result","seq":"18446744073709551615","segmentId":"","text":"","isFinal":false}`))
-		if err != nil || message.result.Seq != ^uint64(0) {
+		message, err := wsprotocol.DecodeV2ServerMessage([]byte(`{"type":"result","seq":"18446744073709551615","segmentId":"","text":"","isFinal":false}`))
+		if err != nil || message.Result.Seq != ^uint64(0) {
 			t.Fatalf("message=%+v err=%v", message, err)
 		}
 	})
 	t.Run("unknown_error_code", func(t *testing.T) {
-		message, err := decodeV2Message([]byte(`{"type":"error","code":"future_code","message":"secret"}`))
-		if err != nil || message.entryError.Code != "future_code" {
+		message, err := wsprotocol.DecodeV2ServerMessage([]byte(`{"type":"error","code":"future_code","message":"secret"}`))
+		if err != nil || message.EntryError.Code != "future_code" {
 			t.Fatalf("message=%+v err=%v", message, err)
 		}
-		if strings.Contains((&V2EntryError{Code: message.entryError.Code}).Error(), "secret") {
+		if strings.Contains((&V2EntryError{Code: message.EntryError.Code}).Error(), "secret") {
 			t.Fatal("error leaked prompt")
 		}
 	})
@@ -185,8 +185,8 @@ func TestDecodeV2Message(t *testing.T) {
 		"empty_code":                  `{"type":"error","code":""}`, "trailing": `{"type":"result"} {}`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			msg, err := decodeV2Message([]byte(data))
-			if !errors.Is(err, errV2ClientProtocol) || msg.typ != "" || strings.Contains(err.Error(), "secret") {
+			msg, err := wsprotocol.DecodeV2ServerMessage([]byte(data))
+			if !errors.Is(err, errV2ClientProtocol) || msg.Type != "" || strings.Contains(err.Error(), "secret") {
 				t.Fatalf("message=%+v err=%v", msg, err)
 			}
 		})
@@ -740,4 +740,77 @@ func TestV2RunCompletedThenTransportLoss(t *testing.T) {
 	}
 	v2CheckClosed(t, source)
 	v2WaitServer(t, done, false)
+}
+
+func TestV2RunWithPerRunOnResultOption(t *testing.T) {
+	var defaultCalls atomic.Int32
+	var overrideA, overrideB []uint64
+	url, done := v2TestServer(t, func(ctx context.Context, conn *websocket.Conn) error {
+		if err := v2SendReady(ctx, conn); err != nil {
+			return err
+		}
+		var total uint64
+		for {
+			input, err := v2ReadInput(ctx, conn)
+			if err != nil {
+				return err
+			}
+			switch input.Kind {
+			case wsprotocol.V2InputAudio:
+				total += uint64(len(input.Payload))
+				if err := v2Send(ctx, conn, wsprotocol.SequencedResultMessage{
+					Type: wsprotocol.MessageTypeResult, Seq: 1, SegmentID: "seg-1", Text: "ok", IsFinal: true,
+				}); err != nil {
+					return err
+				}
+			case wsprotocol.V2InputEnd:
+				if err := v2Send(ctx, conn, wsprotocol.CompletedMessage{
+					Type: wsprotocol.MessageTypeCompleted, Generation: 1, FinalOffset: total, LastSeq: 1,
+				}); err != nil {
+					return err
+				}
+			case wsprotocol.V2InputCompletedAck:
+				return nil
+			}
+		}
+	})
+	client := v2TestClient(t, V2Config{
+		URL:        url,
+		ChunkBytes: 4,
+		OnResult: func(context.Context, wsprotocol.SequencedResultMessage, time.Time) error {
+			defaultCalls.Add(1)
+			return nil
+		},
+	})
+
+	// Run 1: override callback A on shared client
+	if res, err := client.Run(v2TestContext(t), staticV2Source([]byte("aabb")), WithV2OnResult(func(_ context.Context, r wsprotocol.SequencedResultMessage, _ time.Time) error {
+		overrideA = append(overrideA, r.Seq)
+		return nil
+	})); err != nil || !res.Completed || res.AppliedSeq != 1 {
+		t.Fatalf("run 1: res=%+v err=%v", res, err)
+	}
+	v2WaitServer(t, done, true)
+	// Run 2: override with nil suppresses default callback without mutating client
+	if res, err := client.Run(v2TestContext(t), staticV2Source([]byte("ccdd")), WithV2OnResult(nil)); err != nil || !res.Completed || res.AppliedSeq != 1 {
+		t.Fatalf("run 2: res=%+v err=%v", res, err)
+	}
+	v2WaitServer(t, done, true)
+	// Run 3: override callback B
+	if res, err := client.Run(v2TestContext(t), staticV2Source([]byte("eeff")), WithV2OnResult(func(_ context.Context, r wsprotocol.SequencedResultMessage, _ time.Time) error {
+		overrideB = append(overrideB, r.Seq)
+		return nil
+	})); err != nil || !res.Completed || res.AppliedSeq != 1 {
+		t.Fatalf("run 3: res=%+v err=%v", res, err)
+	}
+	v2WaitServer(t, done, true)
+	// Run 4: no option still invokes original default callback
+	if res, err := client.Run(v2TestContext(t), staticV2Source([]byte("gghh"))); err != nil || !res.Completed || res.AppliedSeq != 1 {
+		t.Fatalf("run 4: res=%+v err=%v", res, err)
+	}
+	v2WaitServer(t, done, true)
+
+	if defaultCalls.Load() != 1 || len(overrideA) != 1 || overrideA[0] != 1 || len(overrideB) != 1 || overrideB[0] != 1 {
+		t.Fatalf("defaultCalls=%d overrideA=%v overrideB=%v", defaultCalls.Load(), overrideA, overrideB)
+	}
 }

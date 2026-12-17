@@ -87,7 +87,7 @@ func TestV2EntryErrorAuthenticationIndistinguishable(t *testing.T) {
 		t.Fatal(err)
 	}
 	v2ReadResult(t, f.ctx, original, 1, "ab")
-	v2WriteJSON(t, f.ctx, original, wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: "2"})
+	v2WriteJSON(t, f.ctx, original, wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: 2})
 	v2ReadResult(t, f.ctx, original, 2, "complete")
 	readCompletionNetwork(t, f.ctx, original, 1, 2, 2)
 	v2WriteJSON(t, f.ctx, original, map[string]string{"type": "completed_ack", "finalOffset": "2", "lastSeq": "2"})
@@ -115,7 +115,7 @@ func TestV2EntryErrorResumePositionPreservesOriginal(t *testing.T) {
 				t.Fatal(err)
 			}
 			v2ReadResult(t, f.ctx, original, 1, "ab")
-			v2WriteJSON(t, f.ctx, original, wsprotocol.ResultAckMessage{Type: wsprotocol.MessageTypeResultAck, Seq: "1"})
+			v2WriteJSON(t, f.ctx, original, wsprotocol.ResultAckMessage{Type: wsprotocol.MessageTypeResultAck, Seq: 1})
 			s, ok := f.g.registry.lookup(ready.SessionID)
 			if !ok {
 				t.Fatal("original session missing")
@@ -170,7 +170,7 @@ func TestV2EntryErrorResumePositionPreservesOriginal(t *testing.T) {
 				t.Fatal(err)
 			}
 			v2ReadResult(t, f.ctx, resumed, 2, "cd")
-			v2WriteJSON(t, f.ctx, resumed, wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: "4"})
+			v2WriteJSON(t, f.ctx, resumed, wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: 4})
 			v2ReadResult(t, f.ctx, resumed, 3, "complete")
 			readCompletionNetwork(t, f.ctx, resumed, 2, 4, 3)
 			v2WriteJSON(t, f.ctx, resumed, map[string]string{"type": "completed_ack", "finalOffset": "4", "lastSeq": "3"})

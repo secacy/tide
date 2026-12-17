@@ -110,7 +110,7 @@ func TestV2JitterRunOwnership(t *testing.T) {
 	t.Run("disabled_sequence", func(t *testing.T) {
 		c := v2TestClient(t, V2Config{URL: "ws://test", Resume: &V2ResumeConfig{}})
 		r := jitterRunForTest(t, c)
-		if r.backoffRand != nil {
+		if r.recovery.backoffRand != nil {
 			t.Fatal("disabled jitter allocated a random source")
 		}
 		for i, ms := range []time.Duration{100, 200, 400, 800, 1000, 1000, 1000} {
@@ -121,14 +121,14 @@ func TestV2JitterRunOwnership(t *testing.T) {
 	})
 	t.Run("nil_resume", func(t *testing.T) {
 		r := jitterRunForTest(t, v2TestClient(t, V2Config{URL: "ws://test"}))
-		if r.backoffRand != nil {
+		if r.recovery.backoffRand != nil {
 			t.Fatal("single connection client allocated a random source")
 		}
 	})
 	t.Run("auto_seed_ownership", func(t *testing.T) {
 		c := v2TestClient(t, V2Config{URL: "ws://test", Resume: &V2ResumeConfig{Jitter: true}})
 		a, b := jitterRunForTest(t, c), jitterRunForTest(t, c)
-		if a.backoffRand == nil || b.backoffRand == nil || a.backoffRand == b.backoffRand || c.cfg.Resume.JitterSeed != 0 {
+		if a.recovery.backoffRand == nil || b.recovery.backoffRand == nil || a.recovery.backoffRand == b.recovery.backoffRand || c.cfg.Resume.JitterSeed != 0 {
 			t.Fatal("automatic random state is not owned by each Run")
 		}
 		// 不断言随机输出必定不同；只验证合法范围和所有权。
@@ -167,7 +167,7 @@ func TestV2JitterRunOwnership(t *testing.T) {
 			}
 		}
 		for i := 1; i < n; i++ {
-			if runs[i].backoffRand == runs[0].backoffRand || !slices.Equal(got[i], got[0]) {
+			if runs[i].recovery.backoffRand == runs[0].recovery.backoffRand || !slices.Equal(got[i], got[0]) {
 				t.Fatal("concurrent Run changed another Run's seeded sequence")
 			}
 		}
@@ -189,7 +189,7 @@ func TestV2JitterCaptureAndCancel(t *testing.T) {
 		source := &trackedV2Source{reader: pr, close: pr.Close}
 		random := &countedJitterSource{pcg: rand.NewPCG(7, 11)}
 		f := newRecoveryFixture(t, V2Config{ChunkBytes: 2, Resume: &V2ResumeConfig{Jitter: true}}, source, func(f *recoveryFixture) {
-			f.run.backoffRand = rand.New(random)
+			f.run.recovery.backoffRand = rand.New(random)
 		})
 		began := time.Now()
 		f.first.reads <- v2ReadEvent{err: io.EOF}
@@ -199,7 +199,7 @@ func TestV2JitterCaptureAndCancel(t *testing.T) {
 		}
 		req.reply <- recoveryDialReply{err: io.ErrClosedPipe}
 		synctest.Wait()
-		until, calls := f.run.backoffUntil, random.calls
+		until, calls := f.run.recovery.backoffUntil, random.calls
 		if f.run.phase != v2Backoff || calls == 0 {
 			t.Fatal("failure did not schedule random backoff")
 		}
@@ -209,7 +209,7 @@ func TestV2JitterCaptureAndCancel(t *testing.T) {
 			}
 		}
 		synctest.Wait()
-		if f.run.state.audio.nextOffset != 6 || random.calls != calls || !f.run.backoffUntil.Equal(until) {
+		if f.run.state.audio.nextOffset != 6 || random.calls != calls || !f.run.recovery.backoffUntil.Equal(until) {
 			t.Fatal("capture stalled or resampled/extended the pending wait")
 		}
 		f.run.cancel()
@@ -249,13 +249,13 @@ func TestV2JitterBudgetLimits(t *testing.T) {
 				}
 				out := f.finish(t, ErrV2RecoveryExhausted)
 				// 退出后读取，避免测试读取与下一次握手清零该字段发生竞争。
-				if mode != "attempts" && !f.run.backoffUntil.Equal(began.Add(wait)) {
+				if mode != "attempts" && !f.run.recovery.backoffUntil.Equal(began.Add(wait)) {
 					t.Fatal("scheduled wait differs from seeded sample or was clipped to window")
 				}
 				if out.result.ResumeAttempts != wantAttempts || time.Since(began) != elapsed || errors.Is(out.err, context.DeadlineExceeded) != (mode != "attempts") {
 					t.Fatalf("out=%+v elapsed=%v", out, time.Since(began))
 				}
-				if f.run.backoffRand.Uint64() != oracle.Uint64() {
+				if f.run.recovery.backoffRand.Uint64() != oracle.Uint64() {
 					t.Fatal("budget exhaustion sampled an extra wait")
 				}
 				select {
@@ -293,7 +293,7 @@ func TestV2JitterSequenceAcrossRecovery(t *testing.T) {
 		}
 		old.reads <- v2ReadEvent{err: io.EOF}
 		out := f.finish(t, ErrV2RecoveryExhausted)
-		if out.result.ResumeAttempts != 4 || out.result.ResumedConnections != 2 || f.run.backoffRand.Uint64() != oracle.Uint64() {
+		if out.result.ResumeAttempts != 4 || out.result.ResumedConnections != 2 || f.run.recovery.backoffRand.Uint64() != oracle.Uint64() {
 			t.Fatalf("success changed total budget or random state: %+v", out)
 		}
 	})

@@ -111,8 +111,8 @@ func (c *V2Client) startV2Handshake(ctx context.Context, request any, deadline t
 					if response.Body != nil {
 						// coder/websocket 提供最多 1024 字节的失败响应副本，网络 Body 已关闭。
 						data, _ := io.ReadAll(io.LimitReader(response.Body, 1024))
-						if msg, parseErr := decodeV2Message(data); parseErr == nil && msg.typ == wsprotocol.MessageTypeError {
-							failure = v2AttemptFailure{kind: v2AttemptEntry, err: &V2EntryError{Code: msg.entryError.Code}}
+						if msg, parseErr := wsprotocol.DecodeV2ServerMessage(data); parseErr == nil && msg.Type == wsprotocol.MessageTypeError {
+							failure = v2AttemptFailure{kind: v2AttemptEntry, err: &V2EntryError{Code: msg.EntryError.Code}}
 						}
 					}
 				}
@@ -139,16 +139,16 @@ func (c *V2Client) startV2Handshake(ctx context.Context, request any, deadline t
 			attempt.result.failure = v2AttemptFailure{kind: v2AttemptTerminal, err: errV2ClientProtocol}
 			return
 		}
-		msg, err := decodeV2Message(data)
+		msg, err := wsprotocol.DecodeV2ServerMessage(data)
 		if err != nil {
 			attempt.result.failure = v2AttemptFailure{kind: v2AttemptTerminal, err: err}
 			return
 		}
-		if msg.typ == wsprotocol.MessageTypeError {
-			attempt.result.failure = v2AttemptFailure{kind: v2AttemptEntry, err: &V2EntryError{Code: msg.entryError.Code}}
+		if msg.Type == wsprotocol.MessageTypeError {
+			attempt.result.failure = v2AttemptFailure{kind: v2AttemptEntry, err: &V2EntryError{Code: msg.EntryError.Code}}
 			return
 		}
-		if msg.typ != wsprotocol.MessageTypeReady {
+		if msg.Type != wsprotocol.MessageTypeReady {
 			attempt.result.failure = v2AttemptFailure{kind: v2AttemptTerminal, err: errV2ClientProtocol}
 			return
 		}
@@ -156,7 +156,7 @@ func (c *V2Client) startV2Handshake(ctx context.Context, request any, deadline t
 			attempt.result.failure = v2AttemptFailure{kind: v2AttemptTransport, err: err}
 			return
 		}
-		attempt.result.conn, attempt.result.ready = conn, msg.ready
+		attempt.result.conn, attempt.result.ready = conn, msg.Ready
 	}()
 	return attempt
 }

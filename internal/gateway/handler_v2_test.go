@@ -258,12 +258,12 @@ func TestV2EntryNetworkLifecycle(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			v2WriteJSON(t, f.ctx, c, wsprotocol.ResultAckMessage{Type: wsprotocol.MessageTypeResultAck, Seq: "1"})
+			v2WriteJSON(t, f.ctx, c, wsprotocol.ResultAckMessage{Type: wsprotocol.MessageTypeResultAck, Seq: 1})
 			if err := c.Write(f.ctx, websocket.MessageBinary, readerAudioFrame(2, "cd")); err != nil {
 				t.Fatal(err)
 			}
 			v2ReadResult(t, f.ctx, c, 2, "cd")
-			v2WriteJSON(t, f.ctx, c, wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: "4"})
+			v2WriteJSON(t, f.ctx, c, wsprotocol.V2EndMessage{Type: wsprotocol.MessageTypeEnd, FinalOffset: 4})
 			v2ReadResult(t, f.ctx, c, 3, "complete")
 			readCompletionNetwork(t, f.ctx, c, ready.Generation, 4, 3)
 			v2WriteJSON(t, f.ctx, c, map[string]string{"type": "completed_ack", "finalOffset": "4", "lastSeq": "3"})
