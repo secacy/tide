@@ -23,7 +23,10 @@ from slow_migration_check import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_MODEL_DIR = REPO_ROOT / "artifacts/worker-failover-reliability/model-assets-bilingual-2023"
+DEFAULT_MODEL_DIR = Path(
+    os.environ.get("TIDE_SHERPA_MODEL_DIR")
+    or (REPO_ROOT / "testdata/models/sherpa-bilingual-2023")
+)
 DEFAULT_PCM_6S = REPO_ROOT / "testdata/pcm/test6s.pcm"
 DEFAULT_PCM_12S = REPO_ROOT / "testdata/pcm/test12s.pcm"
 DEFAULT_PCM_60S = REPO_ROOT / "testdata/pcm/test.pcm"
